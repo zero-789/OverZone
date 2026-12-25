@@ -14,6 +14,7 @@ export default function LiveMap({ controls = false, className = "" }: { controls
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const knobs = useRef<(HTMLSpanElement | null)[]>([]);
   const live = useRef<Live | null>(null);
   const [ready, setReady] = useState(false);
   const [phase, setPhase] = useState(-1);
@@ -39,6 +40,33 @@ export default function LiveMap({ controls = false, className = "" }: { controls
   }, []);
   // Space plays and pauses, 1-5 jump to a circle, like the buttons
   const jump = (i: number) => live.current?.seek(phaseStart(i) + 0.05);
+  // the bars together are one slider: hold and slide with the mouse or a finger. The map waits under it and goes on after
+  const slid = useRef(false), from = useRef<{ x: number; y: number } | null>(null); // from = where a finger came down, until it slides sideways
+  const slide = (e: React.PointerEvent) => {
+    const at = bars.current.map((b) => b!.parentElement!.getBoundingClientRect());
+    const i = Math.max(0, at.findLastIndex((r) => r.left <= e.clientX)); // the gap and the number before a bar are the end of the last one
+    const k = Math.min(0.99, Math.max(0, (e.clientX - at[i].left) / at[i].width));
+    live.current?.seek(phaseStart(i) + 5 * k);
+  };
+  const hold = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button) return;
+      slid.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      live.current?.pause(true);
+      from.current = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null; // a finger may only want to scroll the page
+      if (!from.current) slide(e);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+      const f = from.current, far = f ? Math.abs(e.clientX - f.x) : 0;
+      if (f && (far < 6 || far < Math.abs(e.clientY - f.y))) return;
+      from.current = null;
+      slide(e);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) slide(e); },
+    onLostPointerCapture: () => live.current?.pause(!moving),
+  };
   useKeys(controls && seen, (k) => {
     if (k === " ") {
       const el = document.activeElement as HTMLElement | null;
@@ -72,6 +100,8 @@ export default function LiveMap({ controls = false, className = "" }: { controls
         setPhase(phaseAt(time)); // React skips the render while it stays the same
         // every bar gets its own fill each frame: past circles full, later ones empty
         bars.current.forEach((b, i) => { if (b) b.style.transform = `scaleX(${Math.min(1, Math.max(0, (time - phaseStart(i)) / 5))})`; });
+        const now = Math.max(0, phaseAt(time)), part = Math.min(1, Math.max(0, (time - phaseStart(now)) / 5));
+        knobs.current.forEach((k, i) => { if (k) { k.style.opacity = i === now ? "1" : "0"; k.style.transform = `translateX(${part * 100}%)`; } });
       },
     });
     return () => live.current?.stop();
@@ -103,13 +133,14 @@ export default function LiveMap({ controls = false, className = "" }: { controls
                 {phase >= 0 && <span className="ml-2 tabular-nums">{zone.d.toLocaleString("en-US")} m</span>}</span>
               <span className="truncate tabular-nums">{phase < 0 ? t.home.example : `${t.home.closes} ${zone.closes}`}</span>
             </p>
-            <div className="mt-1 flex gap-1 pb-2">
+            <div {...hold} className="mt-1 flex cursor-pointer touch-pan-y select-none gap-1 pb-2">
               {circles.map((c, i) => (
-                <button key={c.r} onClick={() => jump(i)} aria-label={`${t.home.jump} ${i + 1}`}
+                <button key={c.r} onClick={(e) => { if (!e.detail || !slid.current) jump(i); }} aria-label={`${t.home.jump} ${i + 1}`}
                   aria-pressed={phase === i} className="group flex h-7 flex-1 pointer-coarse:h-10 items-center gap-1.5">
                   <kbd className={`text-sm font-bold ${phase === i ? "text-accent" : "text-muted"} max-md:hidden`}>{i + 1}</kbd>
-                  <span className="relative block h-1.5 w-full overflow-hidden bg-line group-hover:bg-muted">
+                  <span className="relative block h-1.5 w-full bg-line group-hover:bg-muted">
                     <span ref={(b) => { bars.current[i] = b; }} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
+                    <span ref={(b) => { knobs.current[i] = b; }} className="pointer-events-none absolute inset-0" style={{ opacity: 0 }}><span className="absolute -left-2 -top-[0.3125rem] size-4 rounded-full border-2 border-bg bg-white" /></span>
                   </span>
                 </button>
               ))}
