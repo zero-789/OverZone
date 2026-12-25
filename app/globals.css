@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+/* Blue-tinted greys share one hue (about 250) so surfaces feel like one family */
+@theme {
+  --color-bg: #080a10;
+  --color-panel: #10141e;
+  --color-line: #232b3c;
+  --color-edge: #5b6b8c; /* the edge of everything that floats over a map or a video */
+  --color-text: #e8edf6;
+  --color-muted: #94a0b6;
+  --color-accent: #ffb020;
+  --color-link: #7db4ff;
+
+  /* One corner style and one shadow for the whole site */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --shadow-lg: 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-xl: 0 4px 12px rgb(0 0 0 / 0.4);
+  --shadow-2xl: 0 4px 12px rgb(0 0 0 / 0.4);
+  --font-weight-bold: 600;
+}
+
+@theme inline {
+  --default-font-family: var(--font-barlow), system-ui, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+/* TV and very big screens: everything grows with the screen, so it reads from the sofa */
+@media (min-width: 120rem) { html { font-size: 0.8333vw; } }
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+::selection {
+  background: rgb(255 176 32 / 0.35);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main { scroll-behavior: smooth; }
+}
+html[data-motion="on"] main { scroll-behavior: smooth; }
+
+/* Keep a visible focus ring on everything you can tab to */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]) :is(*, *::before, *::after) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Press feedback for every small control: a line on hover, a small push on press */
+.glow {
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.glow:active:not(:disabled) {
+  transform: scale(0.95);
+}
+@media (hover: hover) and (pointer: fine) {
+  .glow:hover:not(:disabled, [aria-pressed="true"]) {
+    box-shadow: inset 0 0 0 1px var(--color-muted);
+  }
+}
+.glow[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+/* Windows and bars over a map or a video: a light edge with a dark line around it, so you always see where they end */
+.float {
+  border: 1px solid var(--color-edge);
+  background: var(--color-panel);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75), 0 10px 28px rgb(0 0 0 / 0.6);
+}
+.float-head {
+  background: #1f2a40;
+  border-top: 3px solid var(--color-accent);
+}
+
+/* Big headings and names: the condensed cut of the same family */
+.display {
+  font-family: var(--font-condensed), var(--font-barlow), sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+/* The one main action of a page */
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0 2rem;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-family: var(--font-condensed), var(--font-barlow), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.cta:hover { background: #fff; }
+.cta:active { transform: scale(0.97); }
+
+/* Own scroll bar everywhere: a slim amber bar on the page colour */
+@media (hover: hover) {
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track { background: var(--color-bg); }
+  ::-webkit-scrollbar-thumb { border: 4px solid var(--color-bg); border-radius: 7px; background: var(--color-accent); }
+  ::-webkit-scrollbar-thumb:hover { border-width: 3px; background: #fff; }
+  ::-webkit-scrollbar-corner { background: var(--color-bg); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--color-accent) var(--color-bg); }
+}
+
+/* Stats: the bars grow from the line, and a grey block breathes while a screenshot is read */
+.bar-up { transform-origin: bottom; animation: bar-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes bar-up { from { transform: scaleY(0); } }
+.shape-in { animation: shape-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes shape-in { from { transform: scale(0.3); opacity: 0; } }
+.drop-in { transform-origin: top right; animation: drop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes drop-in { from { opacity: 0; transform: scale(0.95) translateY(-6px); } }
+.view-in { animation: view-in 0.2s ease-out; }
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
+.load-pulse { animation: load-pulse 1.2s ease-in-out infinite; }
+@keyframes load-pulse { 50% { opacity: 0.45; } }
+
+.load-in { animation: page-in 0.2s ease-out 0.3s both; }
+
+/* Moving to another page. Not in the reduced-motion list below: switching motion on would play it again as a black flash */
+.page-in { animation: page-in 0.25s ease-out; }
+@keyframes page-in { from { opacity: 0; } }
+
+/* Home sections: heading and controls beside the content, so both fit on one screen */
+.side-by-side { display: grid; gap: 1.5rem; margin-inline: 1rem; }
+@media (min-width: 48rem) { .side-by-side { margin-inline: 2.5rem; } }
+@media (min-width: 64rem) { .side-by-side { grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; } }
+
+/* The lists beside the pictures on Home. The colored line fills while the list takes turns by itself (.turn) */
+.pick-row { position: relative; border-bottom: 1px solid var(--color-line); outline-offset: -2px; }
+.pick-row::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--c, var(--color-accent));
+  transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease-out;
+}
+.pick-row[aria-pressed="true"]::after { transform: none; }
+.pick-row.turn[aria-pressed="true"]::after { animation: pick-fill 3.8s linear; }
+@keyframes pick-fill { from { transform: scaleX(0); } }
+/* a light runs over the row of the result card that is read now */
+.read-light { transform: translateX(110%); background: linear-gradient(90deg, transparent, rgb(255 176 32 / 0.45), transparent); animation: read-light 0.7s ease-out; }
+@keyframes read-light { from { transform: translateX(-110%); } }
+
+/* Home maps: the badges of the Maps page. They pop in from left to right, and a map magnifies around the mouse */
+.map-zoom > * { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.spot {
+  position: absolute; display: grid; place-items: center;
+  width: 1.25rem; height: 1.25rem; margin: -0.625rem; border: 1.5px solid; border-radius: 50%;
+  color: #fff; font-size: 0.625rem; font-weight: 700; line-height: 1;
+  transition: opacity 0.2s ease-out var(--d), scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d);
+}
+@starting-style { .spot { opacity: 0; scale: 0.2; } }
+@media (hover: hover) {
+  .map-zoom:hover > * { transform: scale(2); }
+  .map-zoom:hover .spot { scale: 0.5; transition-delay: 0s; }
+}
+
+/* Moving map: town names, and the still picture under it */
+.town {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 0 3px rgb(0 0 0 / 0.9), 0 1px 2px rgb(0 0 0 / 0.9);
+  will-change: transform;
+}
+.live-still { background: url("/live/still.webp") 70% 50% / cover; }
+@media (max-width: 48rem) { .live-still { background-image: url("/live/still-small.webp"); } }
+
+/* Loading: the wall keeps closing on the white circle */
+.load-wall { animation: load-wall 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 0; }
+@keyframes load-wall {
+  0%, 12% { transform: none; opacity: 1; }
+  75% { transform: translate(39.5px, 27.5px) scale(0.37); opacity: 1; }
+  100% { transform: translate(39.5px, 27.5px) scale(0.37); opacity: 0; }
+}
+
+/* The arrow nods a few times, then rests */
+.scroll-cue { animation: scroll-cue 1.4s ease-in-out 4; }
+@keyframes scroll-cue { 50% { transform: translateY(8px); } }
+
+/* Event block: the bars run in, the team names keep moving (point at them to stop) */
+@keyframes grow-bar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@supports (animation-timeline: view()) {
+  .grow-bar { animation: grow-bar linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+}
+.ticker { transform: translateX(0); animation: ticker 40s linear infinite; }
+.ticker:hover { animation-play-state: paused; }
+/* left to right; three copies, so it never runs out on wide screens */
+@keyframes ticker { from { transform: translateX(-33.3333%); } }
+
+/* Home tool list: the sample of a tool draws itself when you point at it or use it */
+@media (hover: hover) { .tool-row:hover .tool-stroke { animation: grow-bar 0.45s ease-out; } }
+.tool-row[aria-pressed="true"] .tool-stroke { animation: grow-bar 0.45s ease-out; }
+
+/* Footer: the plane pulls its flight path across, and a link gets a line under it */
+.flight-line { transform: translateX(-30%); animation: flight-line 16s linear infinite; }
+@keyframes flight-line {
+  0% { transform: translateX(-100%); opacity: 1; }
+  85% { transform: none; opacity: 1; }
+  100% { transform: none; opacity: 0; }
+}
+.footer-link { background: linear-gradient(var(--color-accent), var(--color-accent)) 0 100% / 0 2px no-repeat; transition: background-size 0.2s ease-out, color 0.15s ease; }
+.footer-link:hover, .footer-link:focus-visible { background-size: 100% 2px; color: var(--color-accent); }
+
+/* iPhone: no "Save image" on a long press */
+img, a { -webkit-touch-callout: none; }
+
+/* The map is a tool surface: no text selection, no long-press callout, no browser pan or zoom */
+canvas {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="on"]) .glow:active:not(:disabled) {
+    transform: none;
+  }
+  html:not([data-motion="on"]) :is(.ticker, .grow-bar, .load-wall, .load-pulse, .scroll-cue, .flight-line) {
+    animation: none !important;
+  }
+}

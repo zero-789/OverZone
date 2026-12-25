@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
+import { circles, LiveMap as Live, phaseAt, phaseStart, startLiveMap, towns } from "@/lib/liveMap";
+import { pause, play, startsStill, useMotion, usePaused } from "@/lib/motion";
+import { useKeys } from "@/lib/useKeys";
+import { zones } from "@/lib/zones";
+import Icon from "./Icons";
+
+// The moving Erangel (lib/liveMap.ts). controls = the circle buttons and readout on Home.
+// Without WebGL2 or before the map has loaded, the still picture in public/live/still.webp shows.
+export default function LiveMap({ controls = false, className = "" }: { controls?: boolean; className?: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
+  const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const live = useRef<Live | null>(null);
+  const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState(-1);
+  const [seen, setSeen] = useState(true);
+  const still = useMotion() === "still";
+  const paused = usePaused();
+  // the pause button is on Home only, so login and signup don't follow it
+  const moving = !still && !(controls && paused);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.3 });
+    io.observe(canvas.current!);
+    return () => io.disconnect();
+  }, []);
+  // :focus-visible can't tell: the browser switches it on at the first key press, also after a click
+  const tabbed = useRef(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Tab") tabbed.current = true; };
+    const point = () => { tabbed.current = false; };
+    window.addEventListener("keydown", key);
+    window.addEventListener("pointerdown", point);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("pointerdown", point); };
+  }, []);
+  // Space plays and pauses, 1-5 jump to a circle, like the buttons
+  const jump = (i: number) => live.current?.seek(phaseStart(i) + 0.05);
+  useKeys(controls && seen, (k) => {
+    if (k === " ") {
+      const el = document.activeElement as HTMLElement | null;
+      if (tabbed.current && el?.matches("a, button")) return false; // reached with Tab: Space presses that one
+      el?.blur(); // clicked with the mouse before: it must not be pressed again
+      if (moving) pause(); else play();
+      return true;
+    }
+    const i = Number(k) - 1;
+    if (!circles[i]) return false;
+    jump(i);
+    return true;
+  });
+
+  useEffect(() => {
+    const el = canvas.current!;
+    const names = [...labels.current!.children] as HTMLElement[];
+    live.current = startLiveMap(el, {
+      still: startsStill(controls),
+      shift: (wide) => (wide ? [controls ? 0.34 : 0.3, controls ? 0.02 : 0] : [0, controls ? 0.34 : 0]),
+      onReady: () => setReady(true),
+      onFrame: (time, project) => {
+        const w = el.clientWidth, h = el.clientHeight;
+        const left = w >= 768 ? 0.46 : 0; // the headline sits there
+        names.forEach((n, i) => {
+          const p = project(towns[i][1], towns[i][2]);
+          const on = (controls || w >= 768) && p && p[0] > left && p[0] < 0.97 && p[1] > 0.06 && p[1] < (controls && w < 768 ? (h < 560 ? 0.12 : 0.4) : 0.84) && p[2] < 1.7;
+          n.style.opacity = on ? "1" : "0";
+          if (on) n.style.transform = `translate3d(${p[0] * w}px,${p[1] * h}px,0) translate(-50%,-50%)`;
+        });
+        setPhase(phaseAt(time)); // React skips the render while it stays the same
+        // every bar gets its own fill each frame: past circles full, later ones empty
+        bars.current.forEach((b, i) => { if (b) b.style.transform = `scaleX(${Math.min(1, Math.max(0, (time - phaseStart(i)) / 5))})`; });
+      },
+    });
+    return () => live.current?.stop();
+  }, [controls]);
+  useEffect(() => live.current?.pause(!moving), [moving]);
+
+  const zone = zones.erangel[Math.max(0, phase)];
+  return (
+    <div className={`overflow-hidden bg-[#0a1b29] ${className}`}>
+      <div className="live-still absolute inset-0" />
+      <canvas ref={canvas} role="img" aria-label={t.home.mapAlt} className={`absolute inset-0 size-full ${ready ? "" : "invisible"}`} />
+      <div ref={labels} aria-hidden className="pointer-events-none absolute inset-0">
+        {towns.map(([name]) => (
+          <span key={name} className="town absolute left-0 top-0 whitespace-nowrap opacity-0 transition-opacity duration-300">{name}</span>
+        ))}
+      </div>
+      {controls && <div className="absolute inset-0 bg-linear-to-t from-bg/90 via-bg/40 via-45% to-transparent to-70% md:bg-linear-to-r md:from-bg/75 md:via-bg/25 md:via-35% md:to-55%" />}
+      {controls && (
+        // not fully solid: some Chromium builds cut the canvas at the wrong end under a solid full-width bar
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-stretch bg-bg/99 text-text lg:left-auto lg:w-[36rem]">
+          <button onClick={moving ? pause : play} aria-label={moving ? t.home.pause : t.home.play} aria-keyshortcuts="Space"
+            className="flex w-14 shrink-0 flex-col items-center justify-center gap-1 bg-accent text-bg hover:bg-white">
+            <Icon name={moving ? "pause" : "play"} className="size-5" />
+            <kbd aria-hidden className="text-xs font-bold leading-none max-md:hidden">{t.home.space}</kbd>
+          </button>
+          <div className="min-w-0 flex-1 px-4 pt-2.5">
+            <p className="flex items-baseline justify-between gap-3 text-sm text-muted">
+              <span className="shrink-0"><b className="display text-xl text-text">{phase < 0 ? t.home.drop : `${t.map.zone} ${zone.z}`}</b>
+                {phase >= 0 && <span className="ml-2 tabular-nums">{zone.d.toLocaleString("en-US")} m</span>}</span>
+              <span className="truncate tabular-nums">{phase < 0 ? t.home.example : `${t.home.closes} ${zone.closes}`}</span>
+            </p>
+            <div className="mt-1 flex gap-1 pb-2">
+              {circles.map((c, i) => (
+                <button key={c.r} onClick={() => jump(i)} aria-label={`${t.home.jump} ${i + 1}`}
+                  aria-pressed={phase === i} className="group flex h-7 flex-1 pointer-coarse:h-10 items-center gap-1.5">
+                  <kbd className={`text-sm font-bold ${phase === i ? "text-accent" : "text-muted"} max-md:hidden`}>{i + 1}</kbd>
+                  <span className="relative block h-1.5 w-full overflow-hidden bg-line group-hover:bg-muted">
+                    <span ref={(b) => { bars.current[i] = b; }} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

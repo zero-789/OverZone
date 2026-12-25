@@ -1,0 +1,119 @@
+# OverZone code notes
+
+Read only the part your task touches. Checked against the code on 2026-12-24. If the code and this file differ, the code wins: fix the line here.
+
+## Look (app/globals.css, app/layout.tsx)
+- Fonts through next/font: Barlow (400, 500, 600) for text, Barlow Condensed 700 (`.display`) for headings, names, tabs and numbers. `font-bold` is 600. Sentence case.
+- `.cta` is the one main action of a page. Big solid colour blocks (amber event, blue "own video") carry the energy; no glow, no glass, no card grids.
+- Theme tokens hold the colours, one corner style and one shadow. Tool panels are solid.
+- `.glow` is only the shared control feedback. The name is old.
+- Motion classes live in globals.css (grow-bar, ticker, load-wall, scroll-cue).
+- Motion: lib/motion.ts. With reduced motion (Windows "Animation effects" off) the site is still until the visitor presses play in the Home map bar (html[data-motion="on"]). Pause sets html[data-paused]: only the big map on Home stops (mohammed asked for this), on every visit until play. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for those visitors, because browsers turn that off with reduced motion.
+
+## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
+- Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.
+- Everything is a function of the time `t`: circle sizes from lib/zones.ts, squad routes traced on the real roads, camera in `cams`.
+- Art in public/live: erangel.webp (whole map), erangel-close.webp (x 0.48-0.80, y 0.30-0.62, for the late circles; loaded from circle 1 on, never under 768 px), still.webp (shown before loading and without WebGL2). All are graded copies of the tiles.
+- It stops when off screen or in a hidden tab, and lowers its own resolution on slow devices. Reduced motion gets a still frame; the circle buttons still work.
+
+## Pages
+- Home keys (lib/useKeys.ts), only while the part is on screen: 1-5 jump to a circle, the Maps page letters pick a tool.
+- Home (app/page.tsx): LiveMap (Space = play and pause, 1-5 = circles, while it is on screen), MapPanels (picks the spots from spawns.json) with MapPanel (one set of buttons for three maps, Maps page badges; pointing magnifies x2 around the mouse and shows spotInfo from lib/spawns.ts; kinds take turns, wait while you point, and go on soon after: useTurns in lib/motion.ts, also for the players in StatsShow), ToolShow (loads HomeBoard when near: useDrawing, DrawingShapes and dock buttons of the Maps page on Pochinki, space in metres, nothing saved; an example plan draws itself first and clears when the visitor picks a tool or draws; the key list beside it is a portal, each tool has its own colour, sample stroke and a line that fills while the example uses it), EventBlock (newest event with games), SiteFooter (no socials, company or contact: one-person project).
+- FeedList.tsx: tournament, region and season filters (regionParent, inRegion in lib/tournaments.ts). Events with games use EventBlock; the rest are grouped by tournament and season. `/feed?series=pmgc` opens one tournament.
+- Saved: Maps (one card per map; all maps are one row, so deleting a map edits that row) and Strategies. Nothing from Map Feed (mohammed asked for this); drawings on a video still come back when that game is opened. BoardPreview.tsx draws each board small.
+- `/feed/<id>?day=2&game=3` opens that game. `/maps?map=rondo` opens that map once.
+- Login: Supabase. proxy.ts sends signed-out visitors of /maps, /feed, /saved, /start and /stats to /login, and back to that page after it. Without one, login ends on /start (lib/safeNext.ts).
+- Google login: Supabase only accepts callback addresses on its list, so the address has no extra text (the next page is in the cookie "oz-next"). When the address is not on the list Supabase uses the home page; proxy.ts sends that on to /auth/callback.
+- Start (/start, components/Start.tsx): last saved thing (Enter), 1-4 open the tools.
+
+- docs/database.sql: locks the Supabase tables (own rows only, a limit for each account), then shows a check table. Paste it whole.
+- Google is the only login until Supabase has a mail service: NEXT_PUBLIC_EMAIL_LOGIN=1 brings the email forms back. Privacy and terms: components/LegalPage.tsx, text in en.json "legal", address in NEXT_PUBLIC_CONTACT_EMAIL.
+- Links use components/Link.tsx, not next/link: it fetches a page ahead only when you point at the link. That halves the requests, which the free hosting plan counts.
+- Every read, change and delete in "boards" names the user (cloudUser), so a missing database rule can never wipe other accounts from our own code. Logging out also takes the synced settings and crew names off the device (forgetLocal).
+
+## Shared board (Maps and Map Feed)
+- Fix a tool once, in the shared code. Both pages only add their own background, view and actions.
+- useBoard.tsx: tools, undo, selection, groups, carrying, snapping to players, route numbers, pointer and keys. BoardParts.tsx draws it (BoardShapes, FxLayer, BoardOverlay, LayersWindow). lib/board.ts: moving, copying, grouping, order.
+- `space` is the drawing size: 1000 x 1000 on Maps, 1600 x 900 on the video. `view` is a ref (x, y, scale). `actions` is a ref with the page's own actions by id.
+- lib/keymap.ts lists every action with its default key and mouse button; Keymap.tsx is the Controls window (C). Taking a used key swaps: the other action gets your old key. A new action goes in that list and in en.json `keys.names`. Show keys with useTip() or useKeyText(), never as fixed text. Esc, Enter, Tab and holding Space are fixed.
+- Right click puts the tool away, middle click is the last tool on and off. Changing map keeps the tool.
+- Settings use usePref (lib/prefs.ts) and follow the account: panel, grid, layers, numbers, keys, volume, replay switches.
+- FloatWin (MapUi.tsx) is the one floating window: drag the header, F folds, tabs. Position is per device ("zxfps.mapWin", "zxfps.feedWin"). Everything that floats over a map or video uses `.float`, headers `.float-head`.
+- ToolDock.tsx: StylePanel (`extra`) and ToolDock (`lead`, `tail`). Drawing.tsx: useDrawing, DrawingShapes and the geometry.
+
+## Maps (MapViewer.tsx)
+- `look` in lib/maps.ts brightens the map picture (CSS filter on the base canvas, same filter in lib/exportImage.ts). Drawings are never filtered.
+- Replay: lib/replay.ts makes the timeline, Replay.tsx has the switches for what shows. Space plays it.
+  - Order = the order things were made: ids start with the time; `m` is the time of a route (unit) or a circle. Routes and circles with nothing drawn in between play as one move of at most 8 s. Drawing and moving have their own speed.
+  - `h` on an object = hidden in the replay (the eye in the Replay list and in the selection bar). It is saved with the strategy.
+- FloatWin keeps clear of `[data-keep]` (the Strategy button) and always ends on screen; `bottom` = room kept free under it.
+- Spawns window: spots by kind, with an "Only" button.
+- Map Feed shows no distances, angles or times and has no measure tool (`b.metric` = false): the broadcast map has no fixed size. mohammed asked for this.
+- Your own sections on Saved: lib/sections.ts, one row "section:<id>" with refs to strategies; components/Sections.tsx (view and windows), SavedCards.tsx (cards). Save strategy starts with the section you were last in. A map itself is never in a section, only a copy as a strategy.
+- StrategyMenu.tsx (top left): save, open, download, share. lib/plans.ts: a strategy = one map's objects under a name, saved as "plan:<id>" in the boards table. A share link holds the whole strategy after `/plan#` (packed, no pictures); unpackPlan checks every value because anyone can write a link. /plan is public, needs no account, and hands the strategy to Maps through sessionStorage.
+- Downloaded images get a strip with the site name and the map rights (lib/exportImage.ts).
+- Coordinates at the bottom left: grid square and metres from the top left corner of the map, written straight to the DOM.
+- Add your own map: AddMapForm.tsx, lib/customMaps.ts, IndexedDB "zxfps.maps".
+- From 1440 px the icon bar stands in line with the tools and the zoom buttons are on the left, so the side window never covers them.
+
+## Map Feed (/feed/[id])
+- MatchReview.tsx: FloatWin over the video. StreamBoard.tsx: YouTube iframe with the shared board on top. A pad always takes pointer input, so YouTube never gets clicks or focus.
+- Watch = no tool: wheel or pinch zooms, drag pans when zoomed, a click on nothing plays or pauses.
+- Scale: tap both ends of one grid square = 1 km. Metres show only once it is set; rings and Measure ask for it first.
+- Hiding the video only pauses it and puts it out of sight (StreamBoard `loaded`, ClipPlayer `hidden`); taking the iframe away would start it from the beginning.
+- ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (StreamBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
+
+## Stats (/stats)
+- Stats.tsx (page and chart), StatsAdd.tsx (screenshots, checking, changing a game), lib/stats.ts (sums, names), lib/readCard.ts (reading). `node scripts/check-stats.mjs` checks them with the example card.
+- Reading runs in the browser and is free. The game always uses one typeface, so each digit is compared with data/digits.json. It works in every game language, on the shared result card and on the result screen inside the game. Numbers it is not sure of are marked. The picture itself is never saved or sent.
+- Names: lib/readNames.ts reads them with Tesseract (free, Apache 2.0, files in public/ocr, about 7 MB, fetched on the first screenshot; the CSP needs 'wasm-unsafe-eval' for it). O and D look the same in the game, so the letter's corners decide. The picture of a name is kept as a small fingerprint with the player ("prints"), so a corrected name stays right.
+- The map is read from the small line under the place (readMap), only Erangel, Miramar and Rondo; anything else stays "Not set".
+- Tabs on an inner page: Overview, Games, Charts, Players, Compare (StatsCompare.tsx, StatsShape.tsx). "Just me" (pref stats.as) hides everyone else: only your games and your row, no Players tab, own rows in the CSV. Players are sorted by the game's own rating, no made-up score. StatsShow.tsx is the section on Home.
+- Rows in the boards table: "scrim:<id>" (one scrim or tournament with its games, date per game) and "players". Same scrim = same name and day; a tournament = same name on any day.
+- For the whole team: elims, assists, damage, healed, rescues and recalls are added up, survived is the last player alive, rating is the average.
+- Pages: /stats is the front page (StatsHub.tsx), /stats/scrims and /stats/tournaments are Stats.tsx and never mix. /stats/edit (StatsEdit.tsx) is the only place to change or delete anything: no edit buttons on the other pages. Month, day, scrim and game are in the address (history.pushState), so Back and a refresh keep them. Map, then game, is one row that stays in every view; arrow keys step through the games.
+- Compare: setsOf() in StatsCompare.tsx makes every side you can pick (games, days, scrims by name, tournaments, months, maps) from all your games, not only this month. Scrims and tournaments are never added up in one side. The buttons put two of a kind there, the lists mix freely. The map buttons still filter.
+- Export (StatsExport.tsx): the user picks the parts (all games, compare, charts, players) and Excel or CSV; prefs stats.exportOff and stats.exportCsv. lib/statsSheets.ts makes the tables, lib/excel.ts writes the .xlsx with real charts and the ZIP, no package. The export takes the two sides from useCompare() in StatsCompare.tsx.
+- A card with one unclear column is still read: fit() in lib/readCard.ts lays the known layout over it. Numbers under 10 pixels high are all marked.
+- Front page: only who you follow, then the two doors. Keep it calm: charts and tables belong on the inner pages. StatsLineup.tsx: the players drift by themselves (site motion setting), wheel, drag, A and D move them. StatsCharts.tsx: form, every game as a dot, on each map, places. Info.tsx explains a chart in plain words. StatsGames.tsx: game cards and "Who got what".
+- Own pictures and countries (lib/faces.ts, StatsFace.tsx): account rows "face:<player id>" and "face:team:<name>" with the place and zoom, made small in the browser. lib/cutout.ts removes the background in the browser: MODNet (Apache 2.0) on ONNX Runtime Web (MIT), files in public/cutout, about 28 MB, fetched only when someone adds a picture. public/flags.webp holds all flags, in the order of LANDS (country-flag-icons, MIT).
+- Own teams and profiles: `own` on the face row marks them (teamsOf and profilesOf in lib/faces.ts); the team without a name is always yours. "Just me" shows only profiles the user made, never the players of the team by itself. A team also has a logo (256 px) and a country or a region (stats.regions in en.json). A new team without games gets the first unknown players of the next cards while it is picked (StatsAdd.tsx).
+- Without a folder, "Download backup" on Saved gives one ZIP with the same files (downloadAll in lib/folder.ts).
+- Teams: two teams never share a player, so teamFor() in lib/stats.ts finds the team of a card from its players. A new team is named after its tag. Older games without `sorted` get their team when they are loaded (withTeams).
+- Nothing may move on a click: controls a view doesn't use are `invisible`, the table has fixed columns, players keep their order.
+- public/stats-example.webp is an example with made-up names. Never put a real player's card in the project. Game logos and characters were taken out of it on purpose (copyright): keep it that way.
+
+## Moving between pages
+- HandKeys.tsx: left-hand keys on Start, Stats, Saved and the Map Feed list. W S scroll, A D move along a row (data-keys="row"), Q E change tab. A new page with choices only needs that attribute. Maps, a Map Feed game and Home keep their own keys.
+- CloudGate only waits on pages that open saved work. AccountMenu loads the account ahead of time. Loading.tsx: the closing circle is for Maps only, other pages pass their own icon; it shows after 0.3 s.
+- SaveBlock.tsx: no right-click, long press, drag, Ctrl+S or Ctrl+P saving on any page; text fields keep their menu.
+- ScrollKeeper.tsx: a new page opens at its top at once, back and forward return to the old place.
+- Home: 64 px under the first screen, 96 px between all sections (64 on phones).
+
+## Saving
+- lib/store.ts: useKept keeps boards in memory for the visit and, when signed in, saves them to the account through lib/cloud.ts. Undo history stays on the device.
+- Board keys: `${board}:history` = { past, now, next }, where `now` = { items, pins, circles, units } (older feed boards have only items and pins; useBoard fills in the rest). `${board}:scale` is old: it only keeps the size of rings drawn before.
+- "zxfps.library.v1" (crew) and "zxfps.overrides.v1" (own video links) also follow the account. Window positions do not.
+- hasWork reads the { items, pins } shape and drives LeaveGuard's tab-close warning. CloudGate loads the account before the tools open. SaveNotice shows when a save fails.
+- Folder on the computer (lib/folder.ts, FolderBox.tsx, "Backup" on Saved and nowhere else): Chrome and Edge only. OverZone/Maps/<map> holds drawings, strategies and pictures; OverZone/Stats/<Scrims or Tournaments>/<name> holds "All games.csv" and one CSV for each map. It only writes, never deletes. A website can not start Explorer: "Open file" shows the file window of the computer, starting in that folder. "Open file" on Saved opens a strategy file on its own map.
+- Account menu: AccountMenu.tsx opens AccountPanel.tsx (your profile name, first steps, start page, log out). Pages that are in the header are not repeated there.
+
+## Data
+- Simulate (lib/simulate.ts): random circles, each inside the one before; the land share needed grows from half (C1) to all (C8). data/land.json = 128 x 128 land squares per map as hex, made from the map art; water, small islands and the border cliffs are 0. The shares are our own rule, not official data.
+- data/feed.json: events. data/spawns.json: spawns. lib/zones.ts: circle sizes and times. Never invent values.
+- lib/speeds.ts: PLACEHOLDER speeds.
+- data/ also holds files of another app (webview2, logs, cache, *.lock). Leave them alone and never commit them.
+- next.config.ts holds the CSP: frame-src youtube-nocookie, img-src blob:.
+
+## Checks
+- `npx tsc --noEmit`, `npm run lint`, `node scripts/check-board.mjs`, `node scripts/check-stats.mjs`, `npm run build`.
+- To see Maps and Feed without an account, use a scratch copy without proxy.ts and with dummy Supabase env values.
+
+## Speed and screens
+- lib/net.ts slowNet(): data saver or 2g/3g gets erangel-small.webp, no close-up and softer map tiles. Phones also get the small picture.
+- MapTiles: a level is picked for at most 2x pixels; a tile that failed is asked for again after 4 s. The live map does the same.
+- lib/cloud.ts loads the Supabase library on demand. CloudGate fetches the tool while the boards load, and after 10 s offers a reload; it never opens a tool without the saved work by itself.
+- liveMap.ts: at most 2.6 million pixels; a slow device gets fewer pixels first, then every second frame.
+- From 1920 px wide, html font-size grows with the screen (TV). Use rem, not px. Short screens (phone on its side) have max-height rules on Home.
+- After changing a picture in public/live, make its -small version again; browsers keep the old one for a day.
+- Gliders: data/spawns.json holds community glider spots only. mohammed had the Motorglider (20%) and Esports Motorglider (100%) spots removed; don't add them back.

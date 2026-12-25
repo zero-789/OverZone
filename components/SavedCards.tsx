@@ -1,0 +1,70 @@
+"use client";
+
+import Image from "next/image";
+import Link from "@/components/Link";
+import { useState } from "react";
+import { useCustomMaps } from "@/lib/customMaps";
+import { t } from "@/lib/i18n";
+import { maps } from "@/lib/maps";
+import type { SavedPlan } from "@/lib/plans";
+import BoardPreview, { Saved } from "./BoardPreview";
+import Icon, { IconName } from "./Icons";
+import { mapArt } from "./MapPanels";
+
+export const when = (d: string) => `${t.saved.updated} ${new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+export const card = "group relative overflow-hidden rounded-xl border border-line bg-panel transition-colors hover:border-accent";
+export const cover = "absolute inset-0 z-0 rounded-xl -outline-offset-4"; // makes the whole card the link
+
+// what is on a board (on one map of it), without the empty kinds
+export function countsOf(data: Saved, map?: string) {
+  const here = <T extends { map?: string }>(v: T[] | undefined) => (v ?? []).filter((x) => !map || x.map === map);
+  const units = here(data.units).filter((u) => u.path?.length);
+  const n = { items: here(data.items).length, player: units.filter((u) => u.kind !== "team").length, team: units.filter((u) => u.kind === "team").length, pins: here(data.pins).length, circles: here(data.circles).length };
+  return (Object.keys(n) as (keyof typeof n)[]).filter((k) => n[k]).map((k) => ({ label: t.saved.counts[k], n: n[k] }));
+}
+
+// name, size and picture of a map: the site's or your own (one that is not on this device has no picture)
+export function useMapInfo() {
+  const { list } = useCustomMaps();
+  return (id: string) => {
+    const m = maps.find((x) => x.id === id);
+    const own = list.find((x) => x.id === id);
+    return { id, name: m?.name ?? own?.name ?? t.saved.ownMap, metres: m?.metres ?? (own?.km ?? 8) * 1000, art: mapArt[id] ?? own?.url };
+  };
+}
+
+export function CardButton({ icon, label, onClick, danger }: { icon: IconName; label: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <button onClick={onClick} aria-label={label} title={label}
+      className={`relative grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors ${danger ? "hover:bg-red-500 hover:text-bg" : "hover:bg-line hover:text-accent"}`}>
+      <Icon name={icon} className="size-5" />
+    </button>
+  );
+}
+
+// the video's cover. Not every video has the big one, so it falls back to the small one
+export function Cover({ id }: { id: string }) {
+  const [file, setFile] = useState("maxresdefault");
+  return <Image src={`https://i.ytimg.com/vi/${id}/${file}.jpg`} alt="" fill sizes="(min-width: 1024px) 33vw, 90vw" onError={() => setFile("hqdefault")} className="object-cover brightness-75" />;
+}
+
+export function PlanCard({ plan: p, wide, children }: { plan: SavedPlan; wide?: boolean; children: React.ReactNode }) {
+  const m = useMapInfo()(p.map);
+  return (
+    <li className={card}>
+      <div className={`relative overflow-hidden bg-[#123a4d] ${wide ? "aspect-[4/3]" : "aspect-square"}`}>
+        <BoardPreview data={p.data} map={p.map} metres={m.metres} art={m.art} />
+      </div>
+      <div className="flex items-end gap-1 p-4">
+        <div className="min-w-0 flex-1">
+          <h3 className="display break-words text-3xl leading-none group-hover:text-accent">
+            <Link href={`/maps?plan=${encodeURIComponent(p.id)}`} aria-label={`${t.saved.open} ${p.name}`}>{p.name}<span className={cover} /></Link>
+          </h3>
+          {!wide && <p className="mt-2 text-sm font-bold">{m.name}</p>}
+          <p className="mt-1 text-sm text-muted">{when(p.at!)}</p>
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
