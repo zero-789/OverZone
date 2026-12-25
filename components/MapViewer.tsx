@@ -5,6 +5,7 @@ import Konva from "konva";
 import NextImage from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image as KImage, Layer, Rect, Shape, Stage, Text } from "react-konva";
+import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
 import { useCustomMaps } from "@/lib/customMaps";
@@ -47,6 +48,7 @@ type Spawns = Record<string, {
 }>;
 type Tip = { x: number; y: number; title: string; info?: string; extra?: string };
 const spawns = spawnData as unknown as Spawns;
+const placeNames = nameData as unknown as Record<string, [string, number, number, number][]>;
 const glyphCache = new Map<string, Path2D>();
 const glyphPath = (name: string) => {
   let g = glyphCache.get(name);
@@ -143,6 +145,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const [fixedOnly, setFixedOnly] = usePref("fixedOnly", false);
   const [dockPinned, setDockPinned] = usePref("dockPinned", true);
   const [showGrid, setShowGrid] = usePref("grid", true);
+  const [showNames, setShowNames] = usePref("names", true);
   const [spotTip, setSpotTip] = useState<Tip | null>(null);
   const [ui, setUi] = useState<UiTip | null>(null);
   const [diameter, setDiameter] = useState(1000);
@@ -187,6 +190,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const bigStep = (MAP * map.cell) / map.metres;
   const smallStep = bigStep / 10;
   const spawn = spawns[mapId];
+  const places = placeNames[mapId]; // your own maps have none
   const mapZones = zones[mapId] ?? []; // your own maps have no verified circles
   const vehList = spawn
     ? [...new Set(spawn.layers.filter((l) => typed.includes(l.id) && spawnKinds.includes(l.id)).flatMap((l) => l.groups.flatMap((g) => g.vehicles ?? [])))]
@@ -413,7 +417,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       stopView: () => cancelAnimationFrame(anim.current),
       esc: () => (layersOpen ? (setLayersOpen(false), true) : false),
       panel: () => setPanelOpen(!panelOpen), dock: () => setDockPinned(!dockPinned), layers: () => setLayersOpen(!layersOpen),
-      grid: () => setShowGrid(!showGrid), spawns: () => setSpawnsOn(!spawnsOn), lock: () => setLocked(!locked),
+      grid: () => setShowGrid(!showGrid), names: () => setShowNames(!showNames), spawns: () => setSpawnsOn(!spawnsOn), lock: () => setLocked(!locked),
       circles: () => { b.changeMode("circle"); setTab("circles"); }, save: () => void download(), savePlan: () => setPlans("save"), openPlan: () => setPlans("open"), sharePlan: () => setPlans("share"), full: toggleFull,
       zoomIn: () => zoom(1.5), zoomOut: () => zoom(1 / 1.5), fit: resetView, prevMap: () => nextMap(-1), nextMap: () => nextMap(1),
       replay: () => (player.get().playing ? player.pause() : playReplay()),
@@ -454,7 +458,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
             {map.url ? <CustomMapImage url={map.url} /> : <MapTiles mapId={map.id} view={view} size={size} />}
           </Layer>
 
-          {/* 2: grid */}
+          {/* 2: grid and place names, both under everything you add */}
           <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
             {showGrid && (
               <Shape sceneFunc={(ctx) => {
@@ -474,6 +478,24 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                 c.beginPath();
                 for (const p of lines(bigStep)) { c.moveTo(p, 0); c.lineTo(p, MAP); c.moveTo(0, p); c.lineTo(MAP, p); }
                 c.stroke();
+              }} />
+            )}
+            {places && showNames && (
+              <Shape sceneFunc={(ctx) => {
+                const c = (ctx as unknown as { _context: CanvasRenderingContext2D })._context;
+                const k = 1 / view.scale;
+                c.textAlign = "center";
+                c.textBaseline = "middle";
+                c.lineJoin = "round";
+                c.lineWidth = 3.5 * k;
+                c.strokeStyle = "rgba(8,10,16,0.85)";
+                c.fillStyle = "#ffffff";
+                for (const [name, x, y, big] of places) {
+                  if (!big && view.scale < 2.2) continue; // small places come when there is room for them
+                  c.font = `600 ${(big ? 15 : 13) * k}px ${getComputedStyle(document.body).fontFamily}`;
+                  c.strokeText(name, x * MAP, y * MAP);
+                  c.fillText(name, x * MAP, y * MAP);
+                }
               }} />
             )}
           </Layer>
@@ -587,6 +609,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
           <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
           <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />
           <IconBtn icon="full" label={tip(full ? t.map.exitFull : t.map.full, "full")} active={full} onClick={toggleFull} />
+          {places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />}
         </div>
 
         <div className="flex max-w-[calc(100vw-1.5rem)] flex-wrap justify-end gap-0.5 rounded-xl float p-1">

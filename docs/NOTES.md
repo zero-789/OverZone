@@ -11,6 +11,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Motion: lib/motion.ts. Everything moves from the start on every page load, also with Windows "Animation effects" off (mohammed asked for this). Pause sets html[data-paused]: only the big map on Home stops, until the next load. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for visitors with reduced motion, because browsers turn that off there.
 - Login pictures: components/AuthShow.tsx. The picture and the heading follow the page someone wants to open (?next=): live Erangel for Maps, arrows on Pochinki for Map Feed, the example card for Stats, three maps with a plan for Saved.
 - Live count: components/Online.tsx in the header calls here() in the database (docs/database.sql) every 45 s, every 10 s for an admin. Only an account with profiles.role = 'admin' gets the number.
+- Place names on Maps: data/names.json, drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Small places show from zoom 2.2.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
 - Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.

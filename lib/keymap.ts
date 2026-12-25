@@ -27,7 +27,7 @@ export const actions: Action[] = [
   { id: "keys", group: "view", key: "c" }, { id: "numbers", group: "view", key: "x", only: "maps" }, { id: "layers", group: "view", key: "y" },
   { id: "panel", group: "view", key: "f" }, { id: "dock", group: "view", key: "u" },
   { id: "zoomIn", group: "view", key: "+" }, { id: "zoomOut", group: "view", key: "-" }, { id: "fit", group: "view", key: "0" }, { id: "full", group: "view", key: "9" },
-  { id: "grid", group: "view", key: "g", only: "maps" }, { id: "spawns", group: "view", key: "v", only: "maps" },
+  { id: "grid", group: "view", key: "g", only: "maps" }, { id: "names", group: "view", key: "8", only: "maps" }, { id: "spawns", group: "view", key: "v", only: "maps" },
   { id: "lock", group: "view", key: "q", only: "maps" }, { id: "carry", group: "view", key: "b", only: "maps" },
   { id: "savePlan", group: "plan", key: "ctrl+s", only: "maps" }, { id: "openPlan", group: "plan", key: "ctrl+o", only: "maps" },
   { id: "sharePlan", group: "plan", key: "ctrl+e", only: "maps" }, { id: "save", group: "plan", key: "j", only: "maps" },

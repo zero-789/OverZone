@@ -8,6 +8,7 @@ import feed from "@/data/feed.json";
 import { client, cloudFlush, cloudGet, cloudKeys, cloudUser, loadCloud } from "@/lib/cloud";
 import { t } from "@/lib/i18n";
 import { maps } from "@/lib/maps";
+import { useTurns } from "@/lib/motion";
 import { listPlans } from "@/lib/plans";
 import { type Kind, hrefOf, listMeets, numberOf, overall, playedOf, show } from "@/lib/stats";
 import { FeedEvent, youtubeId } from "@/lib/tournaments";
@@ -47,6 +48,7 @@ function Name({ n, children }: { n: number; children: React.ReactNode }) {
 // The page after login: go on with the last thing, or straight into a tool
 export default function Start() {
   const router = useRouter();
+  const { at, setAt, box, hold } = useTurns<HTMLElement>(maps.length); // the maps take turns on the first card
   const [last, setLast] = useState<Last | null | undefined>(undefined);
   const [mine, setMine] = useState<{ plans: { id: string; name: string }[]; meet: { id: string; name: string; elims: string; damage: string; bars: number[] } | null; any: boolean }>({ plans: [], meet: null, any: false });
 
@@ -93,12 +95,17 @@ export default function Start() {
       </div>
 
       <div className="grid flex-1 gap-4 md:grid-cols-2 lg:min-h-0 lg:grid-cols-[1.25fr_1fr_1fr] lg:grid-rows-2">
-        <section className={`${door} min-h-80 md:max-lg:col-span-2 lg:row-span-2`}>
-          <Image src={mapArt.erangel} alt="" fill sizes="(min-width: 1024px) 40vw, 100vw" loading="eager" className="-z-20 object-cover transition-transform duration-300 group-hover:scale-105" />
+        <section ref={box} className={`${door} min-h-80 md:max-lg:col-span-2 lg:row-span-2`}>
+          {maps.map((m, i) => (
+            <Image key={m.id} src={mapArt[m.id]} alt="" fill sizes="(min-width: 1024px) 40vw, 100vw" loading={i ? "lazy" : "eager"}
+              className={`-z-20 object-cover transition-[opacity,scale] duration-300 group-hover:scale-105 ${i === at ? "" : "opacity-0"}`} />
+          ))}
           <div className={shade} />
           <Name n={0}>{t.nav.maps}</Name>
           <p className="mt-2">{t.start.maps}</p>
-          <div className="mt-4 flex flex-wrap gap-2">{maps.map((m) => <Link key={m.id} href={`/maps?map=${m.id}`} className={quick}>{m.name}</Link>)}</div>
+          <div {...hold} className="mt-4 flex w-fit flex-wrap gap-2">
+            {maps.map((m, i) => <Link key={m.id} href={`/maps?map=${m.id}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") setAt(i); }} onFocus={() => setAt(i)} className={`${quick} ${i === at ? "border-accent! text-accent" : ""}`}>{m.name}</Link>)}
+          </div>
         </section>
 
         <section className={`${door} min-h-60 md:max-lg:col-span-2 lg:col-span-2 lg:min-h-0`}>
