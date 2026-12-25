@@ -47,6 +47,27 @@ begin
 end $$;
 drop trigger if exists boards_limit on public.boards;
 create trigger boards_limit before insert or update on public.boards for each row execute function public.boards_limit();
+
+-- how many people are here: each open page calls here() with a random number. Only an admin gets the count back
+create unlogged table if not exists public.online (tab uuid primary key, seen timestamptz not null default now());
+alter table public.online enable row level security;
+revoke all on public.online from anon, authenticated;
+create or replace function public.here(tab uuid) returns integer language plpgsql security definer set search_path = '' as $$
+begin
+  if random() < 0.1 then
+    delete from public.online o where o.tab in (select x.tab from public.online x where x.seen < now() - interval '3 minutes' for update skip locked);
+  end if;
+  -- a flood of made-up numbers can't fill the database
+  if (select count(*) from public.online) < 10000 then
+    insert into public.online values (here.tab, now()) on conflict on constraint online_pkey do update set seen = now();
+  end if;
+  if exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin') then
+    return (select count(*) from public.online o where o.seen > now() - interval '100 seconds');
+  end if;
+  return null;
+end $$;
+revoke all on function public.here(uuid) from public;
+grant execute on function public.here(uuid) to anon, authenticated;
 commit;
 
 
@@ -67,7 +88,7 @@ select case kind when 'v' then 'view' when 'm' then 'stored view' when 'f' then 
 from rel
 union all
 select 'function', p.proname, 'LOOK', 'runs with full rights and anyone can call it' from pg_proc p
-  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname <> 'here' and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 union all
 select 'key', 'boards', case when exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype in ('p', 'u') and pg_get_constraintdef(oid) ~ '\(user_id, key\)') then 'OK' else 'LOOK' end, 'one row for each person and key'
 order by 3 desc, 1, 2;

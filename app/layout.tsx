@@ -6,6 +6,7 @@ import CloudGate from "@/components/CloudGate";
 import HandKeys from "@/components/HandKeys";
 import LeaveGuard from "@/components/LeaveGuard";
 import NavBar from "@/components/NavBar";
+import Online from "@/components/Online";
 import SaveBlock from "@/components/SaveBlock";
 import SaveNotice from "@/components/SaveNotice";
 import ScrollKeeper from "@/components/ScrollKeeper";
@@ -55,7 +56,7 @@ export default function RootLayout({
             {t.site.name}
           </Link>
           <NavBar />
-          <div className="ml-auto"><AccountMenu /></div>
+          <div className="ml-auto flex items-center gap-4"><Online /><AccountMenu /></div>
         </header>
         <LeaveGuard />
         <SmoothWheel />

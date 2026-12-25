@@ -389,7 +389,9 @@
   "admin": {
     "title": "Admin",
     "signedInAs": "Signed in as",
-    "empty": "No admin tools yet."
+    "empty": "No admin tools yet.",
+    "online": "online",
+    "onlineHint": "People with OverZone open right now. Only you see this."
   },
   "saved": {
     "title": "Saved work",
@@ -899,7 +901,8 @@
             "From Google, when you log in: your email address, name and profile picture link. We never see your Google password.",
             "What you make and save: drawings, strategies, sections, crew names, video links and your settings.",
             "On Stats: the numbers, team names, player names, countries, logos and player pictures you add.",
-            "Result screenshots are read in your own browser. They are not sent to us or saved."
+            "Result screenshots are read in your own browser. They are not sent to us or saved.",
+            "While the site is open: a random number, to count how many people are here. It has no name with it and is deleted soon after you leave."
           ]
         ],
         [
