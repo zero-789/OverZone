@@ -185,6 +185,12 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .live-still { background: url("/live/still.webp") 70% 50% / cover; }
 @media (max-width: 48rem) { .live-still { background-image: url("/live/still-small.webp"); } }
 
+/* Login pictures: a line draws itself, rests, fades and starts again; its arrow head comes when it is there */
+.self-draw { stroke-dasharray: 1; animation: self-draw 7s ease-in-out infinite backwards; }
+.self-tip { animation: self-tip 7s linear infinite backwards; }
+@keyframes self-draw { 0% { stroke-dashoffset: 1; opacity: 1; } 22%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes self-tip { 0%, 20% { opacity: 0; } 24%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
 /* Loading: the wall keeps closing on the white circle */
 .load-wall { animation: load-wall 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: 0 0; }
 @keyframes load-wall {

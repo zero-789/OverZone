@@ -4,6 +4,7 @@ import Link from "@/components/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthCard, GoogleButton, Msg, Rules, emailLogin, field, primary } from "@/components/AuthCard";
+import { pageOf } from "@/components/AuthShow";
 import { safeNext } from "@/lib/safeNext";
 import { supabase } from "@/lib/supabase/client";
 import { t } from "@/lib/i18n";
@@ -12,6 +13,7 @@ function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
   const next = safeNext(params.get("next"));
+  const page = pageOf(next), title = page ? t.auth.logInFor.replace("{page}", t.nav[page]) : t.auth.logInTitle;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(params.get("error") ? t.auth.googleFailed : "");
 
@@ -31,7 +33,7 @@ function LoginForm() {
   };
 
   if (!emailLogin) return (
-    <AuthCard title={t.auth.logInTitle}>
+    <AuthCard title={title} next={next}>
       <p className="mb-6 text-lg text-pretty">{t.auth.googleOnly}</p>
       {err && <div className="mb-3"><Msg text={err} /></div>}
       <GoogleButton next={next} />
@@ -39,7 +41,7 @@ function LoginForm() {
     </AuthCard>
   );
   return (
-    <AuthCard title={t.auth.logInTitle}>
+    <AuthCard title={title} next={next}>
       <form onSubmit={submit} className="space-y-3">
         <input name="email" type="email" required autoComplete="email" aria-label={t.auth.email} placeholder={t.auth.email} className={field} />
         <input name="password" type="password" required autoComplete="current-password" aria-label={t.auth.password} placeholder={t.auth.password} className={field} />

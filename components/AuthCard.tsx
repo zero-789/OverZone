@@ -4,14 +4,14 @@ import { useState } from "react";
 import Link from "@/components/Link";
 import { t } from "@/lib/i18n";
 import { NEXT_COOKIE } from "@/lib/safeNext";
-import LiveMap from "./LiveMap";
+import AuthShow from "./AuthShow";
 
-// Shared frame and inputs for the login and signup pages: the form stands beside the moving map
-export function AuthCard({ title, children }: { title: string; children: React.ReactNode }) {
+// Shared frame and inputs for the login and signup pages: the form stands beside a picture of the page it opens (next)
+export function AuthCard({ title, next, children }: { title: string; next: string; children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-full flex-col justify-end md:flex-row md:justify-start">
-      <LiveMap className="absolute inset-x-0 top-0 h-[36dvh] md:h-full" />
-      <section className="relative bg-panel px-4 pb-8 pt-6 max-md:mt-[34dvh] md:flex md:w-[28rem] md:flex-col md:justify-center md:px-10">
+    <div className="relative flex min-h-full flex-col md:flex-row">
+      <AuthShow next={next} />
+      <section className="relative bg-panel px-4 pb-8 pt-6 max-md:mt-[34dvh] max-md:grow md:flex md:w-[28rem] md:flex-col md:justify-center md:px-10">
         <h1 className="display mb-6 text-5xl leading-[0.9] lg:text-6xl">{title}</h1>
         {children}
       </section>

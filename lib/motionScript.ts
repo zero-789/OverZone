@@ -1,4 +1,4 @@
-// Runs in <head> before the first paint, so the visitor's choice of play or pause holds from the start (see lib/motion.ts).
+// Runs in <head> before the first paint: everything moves from the start on every page load, also when the computer has
+// animations off (mohammed's choice). Pause on Home lasts until the next load, so nothing is stored (see lib/motion.ts).
 // Its own file: the layout is a server component and can't read values from a client file.
-export const MOTION_KEY = "oz.motion";
-export const motionScript = `try{var v=localStorage.getItem("${MOTION_KEY}"),r=document.documentElement;if(v)r.dataset.motion="on";if(v==="paused")r.setAttribute("data-paused","")}catch{}`;
+export const motionScript = `document.documentElement.dataset.motion="on"`;

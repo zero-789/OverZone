@@ -1,33 +1,23 @@
 "use client";
 
 import { type FocusEvent, type PointerEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { MOTION_KEY } from "./motionScript";
 
-// Motion follows the computer's "show animations" setting; the play button on Home switches it on for this site.
-// Two marks on <html>, kept on the device: data-motion="on" (moves although the computer says still) and
-// data-paused (the big map on Home stands still; everything else keeps moving).
+// Two marks on <html>: data-motion="on" (set on every load by lib/motionScript.ts, so the site moves although the computer
+// says still) and data-paused (the big map on Home stands still until the next load; everything else keeps moving).
 const EVENT = "oz-motion";
 const root = () => document.documentElement;
 const query = () => window.matchMedia("(prefers-reduced-motion: reduce)");
 const forced = () => root().dataset.motion === "on";
 const paused = () => root().hasAttribute("data-paused");
 
-function save() {
-  try {
-    const v = paused() ? "paused" : forced() ? "on" : "";
-    if (v) localStorage.setItem(MOTION_KEY, v);
-    else localStorage.removeItem(MOTION_KEY);
-  } catch { /* storage blocked: the choice lasts for this visit */ }
-  window.dispatchEvent(new Event(EVENT));
-}
+const tell = () => window.dispatchEvent(new Event(EVENT));
 export function play() {
   root().removeAttribute("data-paused");
-  if (query().matches) root().dataset.motion = "on";
-  save();
+  tell();
 }
 export function pause() {
   root().setAttribute("data-paused", "");
-  save();
+  tell();
 }
 
 function watch(fn: () => void) {

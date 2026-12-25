@@ -69,14 +69,14 @@ function SignupForm() {
   };
 
   if (!emailLogin) return (
-    <AuthCard title={t.auth.signUpTitle}>
+    <AuthCard title={t.auth.signUpTitle} next={next}>
       <p className="mb-6 text-lg text-pretty">{t.auth.googleOnly}</p>
       <GoogleButton next={next} />
       <Rules />
     </AuthCard>
   );
   return (
-    <AuthCard title={reset ? t.auth.resetTitle : t.auth.signUpTitle}>
+    <AuthCard title={reset ? t.auth.resetTitle : t.auth.signUpTitle} next={next}>
       {step === "email" && (
         <form onSubmit={sendCode} className="space-y-3">
           <input name="email" type="email" required autoComplete="email" aria-label={t.auth.email} placeholder={t.auth.email} className={field} />

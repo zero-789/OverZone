@@ -17,12 +17,34 @@ const values = names.map((name, i) => valuesOf({ id: String(i), name, games: [ga
 const SLOW = 600; // ms, calmer than on the Stats page: here it is the show
 const ROW = 9.2, FIRST = 47.4; // where the rows are on the picture, in percent
 
+// bare = only the card and the numbers, without the text and the list (login page).
 // A result card and what Stats makes of it. The players take turns, and wait while the visitor points at one, like the maps above
-export default function StatsShow() {
+export default function StatsShow({ bare = false }: { bare?: boolean }) {
   const { at: who, setAt: setWho, going, box, hold } = useTurns<HTMLDivElement>(names.length);
   const [rating, elims, damage, survived] = useGlide([read[who][7], read[who][0], read[who][2], read[who][3]], SLOW);
 
-  return (
+  const result = (
+    <div ref={box} className={`grid gap-5 ${bare ? "w-full lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-stretch" : "md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:items-stretch"}`}>
+      <figure className="self-start">
+        <div className="relative overflow-hidden rounded-xl bg-panel">
+          <Image src={card} alt={t.stats.exampleAlt} sizes="(min-width: 768px) 50vw, 95vw" className="h-auto w-full" />
+          <span aria-hidden className="absolute inset-x-[1.5%] overflow-hidden border-2 border-accent transition-transform duration-500 ease-out" style={{ top: `${FIRST}%`, height: `${ROW}%`, transform: `translateY(${who * 100}%)` }}><span key={who} className="read-light absolute inset-0" /></span>
+        </div>
+        <figcaption className="mt-3 text-sm text-muted">{t.stats.exampleNote}</figcaption>
+      </figure>
+      <div className={`flex-col rounded-xl border border-line bg-panel p-4 ${bare ? "hidden md:flex" : "flex"}`}>
+        <div className="flex items-start justify-between gap-3">
+          <h3 key={who} className="view-in display truncate text-3xl leading-none">{names[who]}</h3>
+          <p className="display text-3xl leading-none text-accent tabular-nums">{show(rating, "rating")}</p>
+        </div>
+        <Shape ms={SLOW} shapes={[{ values: values[who], color: tone.a }]} top={top} label={`${names[who]}: ${t.stats.shape}`} className="mx-auto my-auto w-full max-w-[26rem] py-2" />
+        <dl className="grid grid-cols-3 border-t border-line pt-3 text-center">
+          {([["elims", Math.round(elims)], ["damage", Math.round(damage)], ["survived", survived]] as const).map(([f, v]) => <div key={f} className="flex flex-col-reverse"><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="display text-2xl leading-tight tabular-nums">{show(v, f)}</dd></div>)}
+        </dl>
+      </div>
+    </div>
+  );
+  return bare ? result : (
     <section className="side-by-side scroll-mt-8">
       <div className="flex flex-col items-start">
         <h2 className="display text-5xl leading-[0.95]">{t.home.statsTitle}</h2>
@@ -37,25 +59,7 @@ export default function StatsShow() {
         </div>
         <Link href="/stats" className="display mt-4 py-2 text-2xl text-link hover:text-text lg:mt-auto">{t.home.statsOpen}</Link>
       </div>
-      <div ref={box} className="grid gap-5 md:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] md:items-stretch">
-        <figure className="self-start">
-          <div className="relative overflow-hidden rounded-xl bg-panel">
-            <Image src={card} alt={t.stats.exampleAlt} sizes="(min-width: 768px) 50vw, 95vw" className="h-auto w-full" />
-            <span aria-hidden className="absolute inset-x-[1.5%] overflow-hidden border-2 border-accent transition-transform duration-500 ease-out" style={{ top: `${FIRST}%`, height: `${ROW}%`, transform: `translateY(${who * 100}%)` }}><span key={who} className="read-light absolute inset-0" /></span>
-          </div>
-          <figcaption className="mt-3 text-sm text-muted">{t.stats.exampleNote}</figcaption>
-        </figure>
-        <div className="flex flex-col rounded-xl border border-line bg-panel p-4">
-          <div className="flex items-start justify-between gap-3">
-            <h3 key={who} className="view-in display truncate text-3xl leading-none">{names[who]}</h3>
-            <p className="display text-3xl leading-none text-accent tabular-nums">{show(rating, "rating")}</p>
-          </div>
-          <Shape ms={SLOW} shapes={[{ values: values[who], color: tone.a }]} top={top} label={`${names[who]}: ${t.stats.shape}`} className="mx-auto my-auto w-full max-w-[26rem] py-2" />
-          <dl className="grid grid-cols-3 border-t border-line pt-3 text-center">
-            {([["elims", Math.round(elims)], ["damage", Math.round(damage)], ["survived", survived]] as const).map(([f, v]) => <div key={f} className="flex flex-col-reverse"><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="display text-2xl leading-tight tabular-nums">{show(v, f)}</dd></div>)}
-          </dl>
-        </div>
-      </div>
+      {result}
     </section>
   );
 }

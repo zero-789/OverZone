@@ -8,7 +8,8 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Theme tokens hold the colours, one corner style and one shadow. Tool panels are solid.
 - `.glow` is only the shared control feedback. The name is old.
 - Motion classes live in globals.css (grow-bar, ticker, load-wall, scroll-cue).
-- Motion: lib/motion.ts. With reduced motion (Windows "Animation effects" off) the site is still until the visitor presses play in the Home map bar (html[data-motion="on"]). Pause sets html[data-paused]: only the big map on Home stops (mohammed asked for this), on every visit until play. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for those visitors, because browsers turn that off with reduced motion.
+- Motion: lib/motion.ts. Everything moves from the start on every page load, also with Windows "Animation effects" off (mohammed asked for this). Pause sets html[data-paused]: only the big map on Home stops, until the next load. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for visitors with reduced motion, because browsers turn that off there.
+- Login pictures: components/AuthShow.tsx. The picture and the heading follow the page someone wants to open (?next=): live Erangel for Maps, arrows on Pochinki for Map Feed, the example card for Stats, three maps with a plan for Saved.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
 - Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.
