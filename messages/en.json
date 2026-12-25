@@ -931,7 +931,7 @@
     "write": "Write to",
     "privacy": {
       "title": "Privacy policy",
-      "intro": "OverZone is a free fan project made by one person. We keep only what the tools need. There are no ads and no trackers.",
+      "intro": "OverZone is a free fan project made by one person. We keep only what the tools need. There are no ads, and we do not follow you to other websites.",
       "parts": [
         [
           "What we keep",
@@ -954,6 +954,7 @@
           [
             "Supabase keeps the accounts and saved work.",
             "Vercel runs the website. Like every web host, it sees your IP address and which pages were opened.",
+            "Vercel also counts visits for us: the page, the website you came from, your country, region and city, and the kind of device and browser. We see only totals. It uses no cookies, and the code that tells visitors apart is thrown away after 24 hours.",
             "Google handles the login.",
             "YouTube plays the videos on Map Feed. When you open a video, YouTube gets your IP address and may store its own data in your browser."
           ]

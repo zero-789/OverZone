@@ -11,6 +11,7 @@ import SaveBlock from "@/components/SaveBlock";
 import SaveNotice from "@/components/SaveNotice";
 import ScrollKeeper from "@/components/ScrollKeeper";
 import SmoothWheel from "@/components/SmoothWheel";
+import Visits from "@/components/Visits";
 import { t } from "@/lib/i18n";
 import { motionScript } from "@/lib/motionScript";
 import "./globals.css";
@@ -64,6 +65,7 @@ export default function RootLayout({
         <HandKeys />
         <SaveBlock />
         <SaveNotice />
+        <Visits />
         <main className="relative min-h-0 flex-1 overflow-y-auto"><CloudGate>{children}</CloudGate></main>
       </body>
     </html>

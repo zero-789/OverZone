@@ -36,6 +36,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 
 - docs/database.sql: locks the Supabase tables (own rows only, a limit for each account), then shows a check table. Paste it whole.
 - Google is the only login until Supabase has a mail service: NEXT_PUBLIC_EMAIL_LOGIN=1 brings the email forms back. Privacy and terms: components/LegalPage.tsx, text in en.json "legal", address in NEXT_PUBLIC_CONTACT_EMAIL.
+- Visits: components/Visits.tsx (Vercel Web Analytics, free up to 50,000 page views a month, one month of history). The numbers are under Analytics in the Vercel project. It sends the page only, never `?` or `#`. The privacy page names it.
 - Links use components/Link.tsx, not next/link: it fetches a page ahead only when you point at the link. That halves the requests, which the free hosting plan counts.
 - Two tabs or devices (lib/cloud.ts): a change goes to the other tabs through BroadcastChannel; a tab that was away 20 s asks the account for what changed. useKept puts it on the board with one Undo step. Unsaved changes also wait in sessionStorage, so a quick refresh keeps them.
 - Every read, change and delete in "boards" names the user (cloudUser), so a missing database rule can never wipe other accounts from our own code. Logging out also takes the synced settings and crew names off the device (forgetLocal).
