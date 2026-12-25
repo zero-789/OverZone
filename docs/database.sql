@@ -150,4 +150,6 @@ select 'function', p.proname, 'LOOK', 'runs with full rights and anyone can call
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 union all
 select 'key', 'boards', case when exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype in ('p', 'u') and pg_get_constraintdef(oid) ~ '\(user_id, key\)') then 'OK' else 'LOOK' end, 'one row for each person and key'
+union all
+select 'admin', 'block and delete', case when has_table_privilege(current_user, 'auth.users', 'update') and has_table_privilege(current_user, 'auth.users', 'delete') and has_table_privilege(current_user, 'auth.sessions', 'delete') then 'OK' else 'LOOK' end, 'the admin window needs these rights'
 order by 3 desc, 1, 2;
