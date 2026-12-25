@@ -139,7 +139,7 @@ export default function StatsHub() {
   const every = playedOf(meets), withMe = every.filter((p) => p.game.rows.some((r) => r.p === me));
   const teams = teamsOf(every.map((p) => p.game.team ?? "")), mine = teams.pick(team);
   const played = me ? withMe : every.filter((p) => (p.game.team ?? "") === mine), asking = as === "me" && !me;
-  const iAm = (id: string) => { setMe(id); setTeam(every.findLast((p) => p.game.rows.some((r) => r.p === id))?.game.team ?? ""); };
+  const iAm = (id: string) => { setMe(id); setTeam([...every].reverse().find((p) => p.game.rows.some((r) => r.p === id))?.game.team ?? ""); };
   const share = (of: Played[]) => { const d = (who: string) => of.reduce((a, p) => a + (numberOf(p.game, "damage", who) ?? 0), 0), all = d(""); return all ? `${Math.round((d(me) / all) * 100)}%` : "–"; };
   const sideOf = (id: string): Side => { const p = players.find((x) => x.id === id)!; return { id, name: p.name, who: id, games: played.map((x) => x.game).filter((g) => g.rows.some((r) => r.p === id)) }; };
   const squad = [...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map(sideOf);
@@ -195,7 +195,7 @@ export default function StatsHub() {
               </dl>
             </div>
             {mePlayer ? played.length > 0 && <div className="relative flex items-center max-xl:hidden"><Shape shapes={[{ values: valuesOf(sideOf(me)), color: tone.a }]} top={topOf([...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map((id) => valuesOf(sideOf(id))))} label={`${title}: ${t.stats.shape}`} className="mx-auto w-full max-w-96 p-4" /><div className="absolute right-4 top-4"><Info right about={t.stats.shapeName} text={t.stats.shapeInfo} /></div></div> : (
-              <Lineup key={mine} list={ranked} onOpen={(x) => enter(doors[played.findLast((p) => p.game.rows.some((r) => r.p === x.id))!.meet.kind === "scrim" ? 0 : 1], x.id)} />
+              <Lineup key={mine} list={ranked} onOpen={(x) => enter(doors[[...played].reverse().find((p) => p.game.rows.some((r) => r.p === x.id))!.meet.kind === "scrim" ? 0 : 1], x.id)} />
             )}
           </div>
         </section>

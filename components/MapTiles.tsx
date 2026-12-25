@@ -18,6 +18,7 @@ const cache = new Map<string, HTMLImageElement>();
 // listener per tile the new map stayed empty until you moved it.
 const waiting = new Set<() => void>();
 const onLoad = () => waiting.forEach((fn) => fn());
+const ready = new WeakSet<HTMLImageElement>(); // unpacked by the browser beside the page, so showing it never stops your finger
 
 // Returns the tile if it has loaded. Otherwise starts loading it and returns null.
 function getTile(url: string) {
@@ -26,7 +27,7 @@ function getTile(url: string) {
     cache.delete(url); // move to the end = most recently used
   } else {
     const fresh = (img = new window.Image());
-    img.onload = onLoad;
+    img.onload = () => fresh.decode().catch(() => {}).then(() => { ready.add(fresh); onLoad(); });
     // the network dropped: forget the tile and ask again, so no hole stays in the map
     img.onerror = () => setTimeout(() => {
       if (cache.get(url) !== fresh) return;
@@ -37,7 +38,7 @@ function getTile(url: string) {
   }
   cache.set(url, img);
   while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
-  return img.complete && img.naturalWidth > 0 ? img : null;
+  return ready.has(img) ? img : null;
 }
 
 // Ask for the tiles of a map before it opens (pointing at its button)
@@ -69,11 +70,14 @@ export default function MapTiles({
 
   useEffect(() => { waiting.add(refresh); return () => { waiting.delete(refresh); }; }, [refresh]);
 
+  const tiles = tilesFor(mapId, view, size).map((p) => ({ ...p, img: getTile(p.url) }));
+  // every sharp piece is there: the softer ones under it would only be painted for nothing
+  const top = tiles.at(-1)?.z;
+  const full = tiles.every((p) => p.z !== top || p.img);
   return (
     <>
-      {tilesFor(mapId, view, size).map(({ url, x, y, side }) => {
-        const img = getTile(url);
-        return img && <KonvaImage key={url} image={img} x={x} y={y} width={side} height={side} listening={false} perfectDrawEnabled={false} />;
+      {tiles.map(({ url, x, y, side, z, img }) => {
+        return img && (!full || z === top) && <KonvaImage key={url} image={img} x={x} y={y} width={side} height={side} listening={false} perfectDrawEnabled={false} />;
       })}
     </>
   );
@@ -94,7 +98,7 @@ function tilesFor(mapId: string, view: View, size: Size) {
   const y1 = Math.min(MAP, (size.height - view.y) / view.scale);
   const pad = 0.5 / view.scale; // hides hairline gaps between tiles
 
-  const out: { url: string; x: number; y: number; side: number }[] = [];
+  const out: { url: string; z: number; x: number; y: number; side: number }[] = [];
   for (const z of levels) {
     const n = 2 ** z;
     const step = MAP / n;
@@ -104,7 +108,7 @@ function tilesFor(mapId: string, view: View, size: Size) {
     const yb = Math.min(n - 1, Math.ceil(y1 / step) - 1);
     for (let x = xa; x <= xb; x++) {
       for (let y = ya; y <= yb; y++) {
-        out.push({ url: `/tiles/${mapId}/${z}/${x}_${y}.webp`, x: x * step, y: y * step, side: step + pad });
+        out.push({ url: `/tiles/${mapId}/${z}/${x}_${y}.webp`, z, x: x * step, y: y * step, side: step + pad });
       }
     }
   }

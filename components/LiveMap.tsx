@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { fitNames } from "@/lib/fitNames";
 import { t } from "@/lib/i18n";
 import { circles, LiveMap as Live, phaseAt, phaseStart, startLiveMap, towns } from "@/lib/liveMap";
 import { pause, play, startsStill, useMotion, usePaused } from "@/lib/motion";
@@ -44,7 +45,7 @@ export default function LiveMap({ controls = false, className = "" }: { controls
   const slid = useRef(false), from = useRef<{ x: number; y: number } | null>(null); // from = where a finger came down, until it slides sideways
   const slide = (e: React.PointerEvent) => {
     const at = bars.current.map((b) => b!.parentElement!.getBoundingClientRect());
-    const i = Math.max(0, at.findLastIndex((r) => r.left <= e.clientX)); // the gap and the number before a bar are the end of the last one
+    const i = Math.max(0, at.filter((r) => r.left <= e.clientX).length - 1); // the gap and the number before a bar are the end of the last one
     const k = Math.min(0.99, Math.max(0, (e.clientX - at[i].left) / at[i].width));
     live.current?.seek(phaseStart(i) + 5 * k);
   };
@@ -91,11 +92,16 @@ export default function LiveMap({ controls = false, className = "" }: { controls
       onFrame: (time, project) => {
         const w = el.clientWidth, h = el.clientHeight;
         const left = w >= 768 ? 0.46 : 0; // the headline sits there
-        names.forEach((n, i) => {
-          const p = project(towns[i][1], towns[i][2]);
+        const spots = towns.map((town, i) => {
+          const p = project(town[1], town[2]);
           const on = (controls || w >= 768) && p && p[0] > left && p[0] < 0.97 && p[1] > 0.06 && p[1] < (controls && w < 768 ? (h < 560 ? 0.12 : 0.4) : 0.84) && p[2] < 1.7;
-          n.style.opacity = on ? "1" : "0";
-          if (on) n.style.transform = `translate3d(${p[0] * w}px,${p[1] * h}px,0) translate(-50%,-50%)`;
+          return on ? { x: p[0] * w, y: p[1] * h, w: names[i].offsetWidth, h: 14, on: names[i].style.opacity === "1" } : null;
+        });
+        const room = fitNames(spots);
+        names.forEach((n, i) => {
+          const s = spots[i];
+          n.style.opacity = room[i] ? "1" : "0";
+          if (s) n.style.transform = `translate3d(${s.x}px,${s.y}px,0) translate(-50%,-50%)`;
         });
         setPhase(phaseAt(time)); // React skips the render while it stays the same
         // every bar gets its own fill each frame: past circles full, later ones empty
@@ -140,7 +146,7 @@ export default function LiveMap({ controls = false, className = "" }: { controls
                   <kbd className={`text-sm font-bold ${phase === i ? "text-accent" : "text-muted"} max-md:hidden`}>{i + 1}</kbd>
                   <span className="relative block h-1.5 w-full bg-line group-hover:bg-muted">
                     <span ref={(b) => { bars.current[i] = b; }} className="absolute inset-0 origin-left bg-accent" style={{ transform: "scaleX(0)" }} />
-                    <span ref={(b) => { knobs.current[i] = b; }} className="pointer-events-none absolute inset-0" style={{ opacity: 0 }}><span className="absolute -left-2 -top-[0.3125rem] size-4 rounded-full border-2 border-bg bg-white" /></span>
+                    <span ref={(b) => { knobs.current[i] = b; }} className="pointer-events-none absolute inset-y-0 left-0 right-4" style={{ opacity: 0 }}><span className="absolute left-0 -top-[0.3125rem] size-4 rounded-full border-2 border-bg bg-white" /></span>
                   </span>
                 </button>
               ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import type Konva from "konva";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Layer, Stage } from "react-konva";
 import type { Space } from "@/lib/board";
@@ -15,6 +16,7 @@ import { IconBtn, SwitchRow, TipBox, UiTip, chip } from "./MapUi";
 import { RosterPanel } from "./Squad";
 import { StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
+import { useLightMove } from "./useLightMove";
 
 // Drawings live in a 16:9 space that is stretched over the video exactly like the video itself
 const space: Space = { w: 1600, h: 900 };
@@ -42,6 +44,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<Konva.Stage>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const video = useRef<PlayerControls | null>(null);
   const actions = useRef<Record<string, () => unknown>>({}); // this page's own actions, see lib/keymap.ts
@@ -57,6 +60,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
   const [perKm] = useKept(`${board}:scale`, 0); // from the old "Set scale" button: keeps rings drawn with it the same size
   const view = viewOf(size, zoom);
   useLayoutEffect(() => { viewRef.current = view; });
+  useLightMove(stageRef, view);
 
   const setZoom = (z: Zoom) => {
     zoomRef.current = z;
@@ -151,7 +155,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
         <div ref={boxRef} {...b.padProps}
           className={`absolute inset-0 z-10 touch-none ${b.cursorClass(zoom.z > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default")}`}>
           {size.width > 0 && (
-            <Stage width={size.width} height={size.height}>
+            <Stage ref={stageRef} width={size.width} height={size.height}>
               <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
                 <BoardShapes b={b} view={view} routeInfo={b.show.routeInfo} />
               </Layer>

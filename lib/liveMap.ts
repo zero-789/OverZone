@@ -33,7 +33,8 @@ const squads = [
   return { ...s, pts, at: at.map((v) => v / len) };
 });
 
-export const towns = names.erangel as unknown as [string, number, number, number][]; // the same places as on Maps
+// the same places as on Maps, big ones first: they win when two names want the same spot
+export const towns = [...(names.erangel as unknown as [string, number, number, number][])].sort((a, b) => b[3] - a[3]);
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;

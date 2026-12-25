@@ -4,7 +4,7 @@ import Konva from "konva";
 import NextImage from "next/image";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image as KImage, Layer, Rect, Shape, Stage, Text } from "react-konva";
+import { Image as KImage, Layer, Rect, Stage, Text } from "react-konva";
 import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
@@ -22,15 +22,17 @@ import { useKept } from "@/lib/store";
 import { zones } from "@/lib/zones";
 import MapForm from "./MapForm";
 import { BoardOverlay, BoardShapes, FxLayer, LayersWindow } from "./BoardParts";
-import Icon, { IconName, paths } from "./Icons";
+import Icon, { IconName } from "./Icons";
 import { KeysWindow, useKeyText, useTip } from "./Keymap";
 import MapTiles, { warmTiles } from "./MapTiles";
+import { MapGrid, MapNames, MapSpawns, Place, Spawn, Spot, spotShown, typed } from "./MapLabels";
 import { FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, UiTip, chip } from "./MapUi";
 import ReplayPanel, { Transport } from "./Replay";
 import { RosterPanel } from "./Squad";
 import StrategyMenu, { PlanWindow } from "./StrategyMenu";
 import { StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
+import { useLightMove } from "./useLightMove";
 
 const nowMs = () => performance.now();
 const MAP = 1000;
@@ -39,25 +41,9 @@ const MAX_PX = 16384; // deepest zoom: map shown 16384 css px wide (2x the 8192 
 type MapInfo = { id: string; name: string; km: number; metres: number; cell: number; url?: string; look?: string };
 type Size = { width: number; height: number };
 type Tab = "map" | "circles" | "crew" | "rivals" | "replay";
-type Spawns = Record<string, {
-  layers: {
-    id: string; chance: number | null; count: number;
-    groups: { name: string | null; chance?: number; count?: string; spots?: number; vehicles?: string[] }[];
-  }[];
-  spots: (number | null)[][];
-}>;
 type Tip = { x: number; y: number; title: string; info?: string; extra?: string };
-const spawns = spawnData as unknown as Spawns;
-const placeNames = nameData as unknown as Record<string, [string, number, number, number][]>;
-const glyphCache = new Map<string, Path2D>();
-const glyphPath = (name: string) => {
-  let g = glyphCache.get(name);
-  if (!g) glyphCache.set(name, (g = new Path2D(paths[name].join(" "))));
-  return g;
-};
-const badgeFixed = "#e8dcc0";
-const badgeDark = "#26261f";
-const typed = ["vehicles", "boats"]; // spawn layers with vehicle types and chances
+const spawns = spawnData as unknown as Record<string, Spawn>;
+const placeNames = nameData as unknown as Record<string, Place[]>;
 // The map opens filling the screen (the long side is cropped).
 const coverScale = (size: Size) => Math.max(size.width, size.height) / MAP;
 // You can zoom out until the whole map is a little under half the screen.
@@ -96,13 +82,13 @@ function CustomMapImage({ url }: { url: string }) {
   return <KImage image={img} width={MAP} height={MAP} crop={{ x: (img.width - s) / 2, y: (img.height - s) / 2, width: s, height: s }} />;
 }
 
-const lines = (step: number) => Array.from({ length: Math.round(MAP / step) + 1 }, (_, i) => i * step);
 
 // openMap: a link to one map (/maps?map=rondo)
 export default function MapViewer({ openMap, openPlan }: { openMap?: string; openPlan?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
+  const styleRef = useRef<HTMLDivElement>(null);
   const coordsRef = useRef<HTMLParagraphElement>(null);
   const baseRef = useRef<Konva.Layer>(null);
   const first = useRef(true);
@@ -187,22 +173,21 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   }, [cell]);
 
   const bigStep = (MAP * map.cell) / map.metres;
-  const smallStep = bigStep / 10;
   const spawn = spawns[mapId];
   const places = placeNames[mapId]; // your own maps have none
   const mapZones = zones[mapId] ?? []; // your own maps have no verified circles
   const vehList = spawn
     ? [...new Set(spawn.layers.filter((l) => typed.includes(l.id) && spawnKinds.includes(l.id)).flatMap((l) => l.groups.flatMap((g) => g.vehicles ?? [])))]
     : [];
-  const spotOn = (spot: (number | null)[]) => {
-    if (!spawn || !spawnsOn) return false;
-    const layer = spawn.layers[spot[2] as number];
-    if (!spawnKinds.includes(layer.id)) return false;
-    if (!typed.includes(layer.id)) return true;
-    const g = layer.groups[(spot[4] as number | null) ?? 0] ?? layer.groups[0];
-    if (fixedOnly && g.chance !== 100) return false;
-    return (g.vehicles ?? []).some((v) => !hiddenVeh.includes(v));
-  };
+  const spotOn = (spot: Spot) => !!spawn && spawnsOn && spotShown(spawn, spot, spawnKinds, hiddenVeh, fixedOnly);
+  useLightMove(stageRef, view);
+  // on a narrow screen the colours fill the row: the map buttons go above them (--lift)
+  useEffect(() => {
+    const el = styleRef.current!;
+    const ro = new ResizeObserver(() => rootRef.current?.style.setProperty("--lift", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // ---------- view: size, wheel, animation
   useEffect(() => {
     const box = boxRef.current!;
@@ -487,50 +472,11 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
             {map.url ? <CustomMapImage url={map.url} /> : <MapTiles mapId={map.id} view={view} size={size} />}
           </Layer>
 
-          {/* 2: grid and place names, both under everything you add */}
-          <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
-            {showGrid && (
-              <Shape sceneFunc={(ctx) => {
-                const c = (ctx as unknown as { _context: CanvasRenderingContext2D })._context;
-                const fine = smallStep * view.scale >= 20;
-                c.lineWidth = 1 / view.scale;
-                if (fine) {
-                  c.strokeStyle = "rgba(255,255,255,0.2)";
-                  c.beginPath();
-                  for (const p of lines(smallStep)) {
-                    if (Math.abs(p / bigStep - Math.round(p / bigStep)) < 0.001) continue;
-                    c.moveTo(p, 0); c.lineTo(p, MAP); c.moveTo(0, p); c.lineTo(MAP, p);
-                  }
-                  c.stroke();
-                }
-                c.strokeStyle = "rgba(255,255,255,0.5)";
-                c.beginPath();
-                for (const p of lines(bigStep)) { c.moveTo(p, 0); c.lineTo(p, MAP); c.moveTo(0, p); c.lineTo(MAP, p); }
-                c.stroke();
-              }} />
-            )}
-            {places && showNames && (
-              <Shape sceneFunc={(ctx) => {
-                const c = (ctx as unknown as { _context: CanvasRenderingContext2D })._context;
-                const k = 1 / view.scale;
-                c.textAlign = "center";
-                c.textBaseline = "middle";
-                c.lineJoin = "round";
-                c.lineWidth = 3.5 * k;
-                c.strokeStyle = "rgba(8,10,16,0.85)";
-                c.fillStyle = "#ffffff";
-                const f = Math.min(1, Math.max(0.78, view.scale / 1.4)); // the whole map on screen: smaller, so every name has room
-                for (const [name, x, y, big] of places) {
-                  if (!big && view.scale < 0.5) continue; // smaller than the whole map on a laptop: they would lie on top of each other
-                  c.font = `600 ${(big ? 15 : 13) * f * k}px ${getComputedStyle(document.body).fontFamily}`;
-                  name.split("\n").forEach((line, i, all) => { // a long one takes two lines, like on the game's own map
-                    const at = y * MAP + (i - (all.length - 1) / 2) * 14 * f * k;
-                    c.strokeText(line, x * MAP, at);
-                    c.fillText(line, x * MAP, at);
-                  });
-                }
-              }} />
-            )}
+          {/* 2: grid, place names and spawns, all under everything you add. Hidden when empty: every layer costs time on a phone */}
+          <Layer visible={showGrid || (!!places && showNames) || (!!spawn && spawnsOn)} listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
+            {showGrid && <MapGrid scale={view.scale} step={bigStep} />}
+            {places && showNames && <MapNames places={places} scale={view.scale} />}
+            {spawn && spawnsOn && <MapSpawns spawn={spawn} scale={view.scale} kinds={spawnKinds} hidden={hiddenVeh} fixedOnly={fixedOnly} />}
           </Layer>
 
           {/* 3: everything you add */}
@@ -544,47 +490,6 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                   fontStyle="bold" fill="#ffb020" shadowColor="#000" shadowBlur={4}
                   text={`${String.fromCharCode(65 + cell.c)}${cell.r + 1}`} />
               </>
-            )}
-
-            {spawn && spawnsOn && (
-              <Shape
-                sceneFunc={(kctx) => {
-                  const c = (kctx as unknown as { _context: CanvasRenderingContext2D })._context;
-                  const k = 1 / view.scale;
-                  const r = 10 * k;
-                  c.font = `700 ${11 * k}px sans-serif`;
-                  c.textAlign = "center";
-                  c.textBaseline = "middle";
-                  c.lineWidth = 1.5 * k;
-                  for (const spot of spawn.spots) {
-                    const [x, y, g] = spot as number[];
-                    const chance = spot[3] as number | null;
-                    const id = spawn.layers[g].id;
-                    if (!spotOn(spot)) continue;
-                    const fixed = chance === 100;
-                    c.beginPath();
-                    c.arc(x * MAP, y * MAP, r, 0, Math.PI * 2);
-                    c.fillStyle = id === "boats" || id === "gliders" || chance == null ? layerColors[id] : fixed ? badgeFixed : badgeDark;
-                    c.fill();
-                    c.strokeStyle = fixed || chance == null ? "#ffffff" : badgeFixed;
-                    c.stroke();
-                    if (chance == null) {
-                      c.save();
-                      c.translate(x * MAP - 7 * k, y * MAP - 7 * k);
-                      c.scale((14 / 24) * k, (14 / 24) * k);
-                      c.strokeStyle = "#ffffff";
-                      c.lineWidth = 2.2;
-                      c.lineCap = "round";
-                      c.lineJoin = "round";
-                      c.stroke(glyphPath(layerGlyph[id]));
-                      c.restore();
-                    } else {
-                      c.fillStyle = fixed && id !== "boats" && id !== "gliders" ? "#1a1a1a" : "#ffffff";
-                      c.fillText(String(chance), x * MAP, y * MAP + 0.5 * k);
-                    }
-                  }
-                }}
-              />
             )}
 
             <BoardShapes b={b} view={view} routes={!replaying || replay.routes} routeInfo={replaying ? replay.routes : b.show.routeInfo} />
@@ -621,14 +526,14 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       {/* Bottom dock: every tool. Pin it open, or leave it folded and hover to bring it out. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
-        {b.hint && (
-          <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-muted">
-            {b.hint}
-          </p>
-        )}
-
-        <StylePanel b={b} />
-
+        <div ref={styleRef} className="flex max-w-full flex-col items-center gap-2 empty:hidden">
+          {b.hint && (
+            <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-muted">
+              {b.hint}
+            </p>
+          )}
+          <StylePanel b={b} />
+        </div>
         <ToolDock b={dock} pinned={dockPinned} setPinned={setDockPinned} />
       </div>
 
@@ -642,9 +547,9 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       {layersOpen && <LayersWindow b={b} onClose={() => setLayersOpen(false)} className="bottom-[8.5rem] right-3 max-sm:bottom-[9rem] min-[1440px]:bottom-[4.5rem]" />}
 
       {/* Map controls, outside the panel */}
-      <div className="absolute bottom-[4.75rem] right-3 z-20 flex flex-col items-end gap-2 max-sm:bottom-[6.75rem] min-[1440px]:bottom-3">
-        {/* on a wide screen it moves to the left, so the side window never covers it */}
-        <div className="float flex flex-col overflow-hidden rounded-xl min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3">
+      <div className="absolute bottom-[calc(4.75rem+var(--lift,0px))] right-3 z-20 flex flex-col items-end gap-2 max-sm:bottom-[calc(6.75rem+var(--lift,0px))] min-[1440px]:bottom-3">
+        {/* on a wide screen or a phone on its side it moves to the left, so the side window never covers it */}
+        <div className="float flex flex-col overflow-hidden rounded-xl min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-3 max-[1439px]:landscape:short:bottom-[4.75rem]">
           <IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} onClick={() => zoom(1.5)} />
           <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
           <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />

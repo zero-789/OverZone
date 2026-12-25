@@ -16,7 +16,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - NavBar.tsx fetches the other pages and tools in advance for people with an account; staleTimes in next.config.ts keeps them an hour.
 - Line and arrow: a tap end on a player or team goes on to the next line from there (commitArmed in Drawing.tsx).
 - ClipPlayer.tsx: after a jump it checks that YouTube really got there and plays; if not it presses pause and play itself (`jump`).
-- Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Every name shows at every normal zoom; only below 0.5 the small ones go. The Home map (lib/liveMap.ts) and shared plans use the same list.
+- Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapLabels.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Every name shows at every normal zoom; one that would lie on another is left out, big places first (lib/fitNames.ts, also for the Home map and shared plans). The Home map (lib/liveMap.ts) and shared plans use the same list.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
 - Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.
@@ -122,6 +122,8 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 
 ## Speed and screens
 - lib/net.ts slowNet(): data saver or 2g/3g gets erangel-small.webp, no close-up and softer map tiles. Phones also get the small picture.
+- Maps and Map Feed stay smooth by painting less: useLightMove.ts draws with fewer pixels while the picture moves on phones, tablets and TVs (sharp again after 180 ms), an empty layer is hidden, MapLabels.tsx is memo so a line under your finger does not repaint the grid and names, MapTiles shows a tile only once it is decoded and leaves out softer tiles under a full sharp set.
+- TVs have old browsers: no toSorted, findLast or findLastIndex.
 - MapTiles: a level is picked for at most 2x pixels; a tile that failed is asked for again after 4 s. The live map does the same.
 - lib/cloud.ts loads the Supabase library on demand. CloudGate fetches the tool while the boards load, and after 10 s offers a reload; it never opens a tool without the saved work by itself.
 - liveMap.ts: at most 2.6 million pixels; a slow device gets fewer pixels first, then every second frame.

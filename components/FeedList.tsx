@@ -9,7 +9,7 @@ import { FeedEvent, inRegion, regionParent, tournaments } from "@/lib/tournament
 import EventBlock from "./EventBlock";
 import Icon from "./Icons";
 
-const events = (feed.events as FeedEvent[]).toSorted((a, b) => b.date.localeCompare(a.date));
+const events = [...(feed.events as FeedEvent[])].sort((a, b) => b.date.localeCompare(a.date));
 const names = t.feed.tournamentNames as Record<string, string>;
 const select = "h-11 rounded border border-line bg-panel px-3 text-text hover:border-muted";
 

@@ -1,6 +1,7 @@
 "use client";
 
 import Konva from "konva";
+import { useEffect } from "react";
 import { Circle, Group, Layer, Rect, Shape } from "react-konva";
 import { Zone, zid } from "@/lib/board";
 import { t } from "@/lib/i18n";
@@ -70,6 +71,9 @@ export function BoardShapes({ b, view, routes = true, routeInfo }: {
 // Laser, danger pulses and the ring when something is placed. This layer redraws every frame on its own.
 export function FxLayer({ b, view }: { b: Board; view: View }) {
   const { w, h } = b.space;
+  const kick = b.kickFx;
+  // eslint-disable-next-line react-hooks/refs -- runs after the render
+  useEffect(() => kick(), [kick]); // hides itself at once when there is nothing to show
   return (
     // eslint-disable-next-line react-hooks/refs -- only hands the ref over
     <Layer ref={b.fxRef} listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>

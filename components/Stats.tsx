@@ -58,7 +58,7 @@ export default function Stats({ kind }: { kind: Kind }) {
   const teamLists = teamsOf(base.map((p) => p.game.team ?? "")), teamNames = [...teamLists.own, ...teamLists.others], mine = teamLists.pick(team);
   // no address: the newest month
   const asked = { meet: shown.find((m) => m.id === q.get("meet"))?.id, game: q.get("game") ?? undefined }, day = q.get("date") ?? undefined;
-  const own = base.filter(isMine), newest = (asked.meet && own.findLast((p) => p.meet.id === asked.meet) || own.at(-1))?.game.date.slice(0, 7) ?? "";
+  const own = base.filter(isMine), newest = (asked.meet && [...own].reverse().find((p) => p.meet.id === asked.meet) || own.at(-1))?.game.date.slice(0, 7) ?? "";
   const month = q.get("month") ?? newest;
   const scope: Scope = { month: month === "all" ? "" : month, date: day, ...asked };
   const go = (s: Scope) => {

@@ -283,6 +283,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       if (!laserPos.current && !laser.current.length && !danger.current && !born.current.size) {
         a.stop();
         fxAnim.current = null;
+        layer.visible(false); // an empty layer still costs time on a phone
         return false;
       }
       const now = nowMs();
@@ -292,6 +293,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       return true;
     }, layer);
     fxAnim.current = a;
+    layer.visible(true);
     a.start();
   }, []);
   const hasDanger = pins.some((m) => m.type === "danger");
@@ -962,7 +964,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, pickTool, toolOn, run,
     routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, dropAll,
     applyCircles, zoneStep, zSteps, cursor, eraseHot, marquee, editor, openEditor, commitEditor, linkAt,
-    padProps, cursorClass, hint, fxRef, laser, born, keysOpen,
+    padProps, cursorClass, hint, fxRef, kickFx, laser, born, keysOpen,
   };
 }
 export type Board = ReturnType<typeof useBoard>;

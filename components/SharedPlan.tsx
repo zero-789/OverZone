@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/Link";
 import { client } from "@/lib/cloud";
 import nameData from "@/data/names.json";
+import { fitNames } from "@/lib/fitNames";
 import { t } from "@/lib/i18n";
 import { maps } from "@/lib/maps";
 import { type SharedPlan as Shared, openShort, unpackPlan } from "@/lib/plans";
@@ -83,7 +84,8 @@ function busyPart({ data: d }: Shared, metres: number) {
 function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string }) {
   const box = useRef<HTMLDivElement>(null), fingers = useRef(new Map<number, { x: number; y: number }>());
   const [at, setAt] = useState<Spot | null>(null);
-  const places = placeNames[map.id] ?? [];
+  const places = [...(placeNames[map.id] ?? [])].sort((a, b) => b[3] - a[3]);
+  const room = fitNames(at ? places.map(([name, x, y]) => ({ x: x * at.side, y: y * at.side, w: name.length * 7, h: 14 })) : []); // 7 = a wide letter of .town
   const hold = (s: Spot): Spot => {
     const { clientWidth: w, clientHeight: h } = box.current!, side = Math.min(Math.max(s.side, Math.min(w, h)), Math.max(w, h) * 6), k = side / s.side;
     const keep = (v: number, room: number) => (side <= room ? (room - side) / 2 : Math.min(0, Math.max(room - side, v)));
@@ -138,7 +140,7 @@ function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string
                 {Array.from({ length: 16 }, (_, i) => <img key={i} src={`/tiles/${map.id}/2/${i % 4}_${i >> 2}.webp`} alt="" draggable={false} className="size-full" />)}
               </div>
             )}
-            {places.filter((p) => p[3] || at.side >= 500).map(([name, x, y]) => <span key={name} className="town absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{name}</span>)}
+            {places.filter((_, i) => room[i]).map(([name, x, y]) => <span key={name} className="town absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{name}</span>)}
             <BoardPreview data={plan.data} map={map.id} metres={map.metres} scale={at.side / 1000} big />
           </div>
         )}
