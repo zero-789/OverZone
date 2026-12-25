@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { cloudFlush, cloudRemove } from "@/lib/cloud";
 import { faceOf, profilesOf, saveFace, teamFace, teamsOf } from "@/lib/faces";
@@ -21,13 +21,14 @@ const card = "group flex min-h-16 w-full items-center gap-4 rounded-xl border bo
 
 // The one place to change anything in Stats: names, pictures, countries, scrims, tournaments and games
 export default function StatsEdit() {
-  const router = useRouter();
+  const router = useRouter(), q = useSearchParams(); // not location: on a click that is still the page before
   const [meets, setMeets] = useState(listMeets);
   const [players, setPlayers] = useState(listPlayers);
-  const [open, setOpen] = useState(() => new URLSearchParams(location.search).get("meet") ?? "");
+  const [open, setOpen] = useState(q.get("meet") ?? "");
   const [face, setFace] = useState<{ id: string; name: string; team?: boolean; fresh?: boolean } | null>(null);
   const [naming, setNaming] = useState<Meet | null>(null);
-  const [editing, setEditing] = useState<Played | null>(null);
+  const [direct] = useState(() => { const id = q.get("game"); return (id && playedOf(meets).find((p) => p.game.id === id)) || null; }); // straight to one game, and back when it is saved
+  const [editing, setEditing] = useState<Played | null>(direct);
   const [err, setErr] = useState("");
   const [team, setTeam] = usePref("stats.team", "");
   const [me, setMe] = usePref("stats.me", "");
@@ -66,10 +67,11 @@ export default function StatsEdit() {
   };
   if (editing)
     return (
-      <StatsAdd files={[]} editing={{ meet: editing.meet, game: editing.game }} meets={meets} players={players} onClose={() => setEditing(null)} onSave={(m, people, from) => {
+      <StatsAdd files={[]} editing={{ meet: editing.meet, game: editing.game }} meets={meets} players={players} onClose={() => (editing === direct && history.length > 1 ? router.back() : setEditing(null))} onSave={(m, people, from) => {
         if (people !== players) savePlayers(people);
         saveMeet(m); void cloudFlush();
         if (from) void without(from, editing.game.id); else fresh();
+        if (editing === direct && history.length > 1) return router.back();
         setOpen(m.id); setEditing(null);
       }} />
     );

@@ -158,7 +158,7 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
       {/* phones pinch */}
       <span className="max-sm:hidden"><IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} disabled={zoom <= 1} onClick={() => onZoom(1 / 1.25)} /></span>
       <span className="max-sm:hidden"><IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} disabled={zoom >= 4} onClick={() => onZoom(1.25)} /></span>
-      <span className="max-[359px]:hidden"><IconBtn icon="home" label={tip(t.map.reset, "fit")} disabled={zoom === 1} onClick={onZoomReset} /></span>
+      <span className="max-[399px]:hidden"><IconBtn icon="home" label={tip(t.map.reset, "fit")} disabled={zoom === 1} onClick={onZoomReset} /></span>
     </div>
   );
 }

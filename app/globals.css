@@ -2,6 +2,7 @@
 
 /* wide but very low: a phone on its side, and some TV browsers (960 x 540) */
 @custom-variant short (@media (max-height: 560px));
+@custom-variant thumb (@media (pointer: coarse) and (max-width: 639.98px)); /* a phone held upright */
 
 /* Blue-tinted greys share one hue (about 250) so surfaces feel like one family */
 @theme {
@@ -87,6 +88,15 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
   border: 1px solid var(--color-edge);
   background: var(--color-panel);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.75), 0 10px 28px rgb(0 0 0 / 0.6);
+}
+/* Fingers: every button in those windows is at least 44 px. 16 px text, or an iPhone zooms the page when you type */
+@media (pointer: coarse) {
+  .float button, .float select, .float label:has(> input[type="color"]) { min-width: 2.75rem; min-height: 2.75rem; }
+  .float input:is([type="number"], [type="text"], :not([type])), .float select { min-height: 2.75rem; font-size: 1rem; }
+  .float input[type="range"] { height: 2.25rem; }
+}
+@media (pointer: coarse) and (max-height: 560px) { /* a phone on its side has little height */
+  .float button, .float select, .float label:has(> input[type="color"]) { min-width: 2.5rem; min-height: 2.5rem; }
 }
 .float-head {
   background: #1f2a40;

@@ -51,6 +51,8 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Settings use usePref (lib/prefs.ts) and follow the account: panel, grid, layers, numbers, keys, volume, replay switches.
 - FloatWin (MapUi.tsx) is the one floating window: drag the header, F folds, tabs. Position is per device ("zxfps.mapWin", "zxfps.feedWin"). Everything that floats over a map or video uses `.float`, headers `.float-head`.
 - ToolDock.tsx: StylePanel (`extra`) and ToolDock (`lead`, `tail`). Drawing.tsx: useDrawing, DrawingShapes and the geometry.
+- Fingers: `.float button` is at least 44 px (globals.css, 40 px on a phone on its side), so a new button in a board window needs nothing. `thumb:` = a phone held upright: the bar holds five tools (`quick` in ToolDock.tsx), undo, redo and "All tools", a sheet with every tool and its name; the colours fold into one button.
+- One switch for one thing: distances and times only in Layers (key X), Download image only in Strategy (key J).
 
 ## Maps (MapViewer.tsx)
 - `look` in lib/maps.ts brightens the map picture (CSS filter on the base canvas, same filter in lib/exportImage.ts). Drawings are never filtered.
@@ -83,6 +85,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Reading runs in the browser and is free. The game always uses one typeface, so each digit is compared with data/digits.json. It works in every game language, on the shared result card and on the result screen inside the game. Numbers it is not sure of are marked. The picture itself is never saved or sent.
 - Names: lib/readNames.ts reads them with Tesseract (free, Apache 2.0, files in public/ocr, about 7 MB, fetched on the first screenshot; the CSP needs 'wasm-unsafe-eval' for it). O and D look the same in the game, so the letter's corners decide. The picture of a name is kept as a small fingerprint with the player ("prints"), so a corrected name stays right.
 - The map is read from the small line under the place (readMap), only Erangel, Miramar and Rondo; anything else stays "Not set".
+- A game is only saved with a map ("Other map" counts): Save waits for the map even when all names are known already. Games saved without one show a line with "Set the map" (/stats/edit?meet=&game=). A picked map without games in the month, scrim or opened game counts as "All maps" there.
 - Tabs on an inner page: Overview, Games, Charts, Players, Compare (StatsCompare.tsx, StatsShape.tsx). "Just me" (pref stats.as) hides everyone else: only your games and your row, no Players tab, own rows in the CSV. Players are sorted by the game's own rating, no made-up score. StatsShow.tsx is the section on Home.
 - Rows in the boards table: "scrim:<id>" (one scrim or tournament with its games, date per game) and "players". Same scrim = same name and day; a tournament = same name on any day.
 - For the whole team: elims, assists, damage, healed, rescues and recalls are added up, survived is the last player alive, rating is the average.

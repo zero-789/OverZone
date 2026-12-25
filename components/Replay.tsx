@@ -68,7 +68,7 @@ export default function ReplayPanel({ player, tl, show, setShow, board, map, onH
   const [open, setOpen] = useState<Group | null>(null);
   const things = thingsOf(board, map);
   const names = useNames(board, things);
-  const flip = (id: Group | "routes" | "steps") => setShow({ ...show, [id]: !show[id] });
+  const flip = (id: Group | "routes" | "oneByOne") => setShow({ ...show, [id]: !show[id] });
   const speed = (id: "draw" | "move") => (
     <div role="group" aria-label={words[`${id}Speed`]} className="flex items-center gap-1">
       <span className="flex-1 text-sm font-bold">{words[`${id}Speed`]}</span>
@@ -119,7 +119,7 @@ export default function ReplayPanel({ player, tl, show, setShow, board, map, onH
       })}
       <div className="mt-2 border-t border-line pt-2">
         <SwitchRow label={t.replay.routes} on={show.routes} toggle={() => flip("routes")} />
-        <SwitchRow label={t.replay.steps} on={show.steps} toggle={() => flip("steps")} />
+        <SwitchRow label={t.replay.steps} on={show.oneByOne} toggle={() => flip("oneByOne")} />
       </div>
       <p className="mt-3 text-xs leading-relaxed text-muted">{t.replay.note}</p>
     </div>

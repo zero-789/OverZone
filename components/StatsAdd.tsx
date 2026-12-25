@@ -94,7 +94,7 @@ function readImage(img: ImageBitmap) {
 }
 
 const fromGame = (g: Game, players: Player[]): Draft => ({
-  id: g.id, ratio: 1, state: "hand", place: g.place?.toString() ?? "", teams: g.teams?.toString() ?? "", map: g.map, team: g.team ?? "",
+  id: g.id, keep: true, ratio: 1, state: "hand", place: g.place?.toString() ?? "", teams: g.teams?.toString() ?? "", map: g.map, team: g.team ?? "",
   rows: g.rows.map((r) => ({ key: uid(), print: "", name: players.find((p) => p.id === r.p)?.name ?? "", unsure: [], v: Object.fromEntries(FIELDS.map((f) => [f, r[f]?.toString() ?? ""])) as Record<Field, string> })),
 });
 
@@ -210,7 +210,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
   const twin = drafts.map((d, i) => !d.keep && d.state !== "reading" && full(d).length > 0 && (saved.has(sign(full(d))) || same(d, i) >= 0));
 
   const save = () => {
-    const stop = (id: string, text: string, key = "") => { setOpen(id); setErr(text); setBad(key); if (key) setTimeout(() => document.getElementById(`name-${key}`)?.focus()); };
+    const stop = (id: string, text: string, key = "") => { setOpen(id); setErr(text); setBad(key); if (key) setTimeout(() => document.getElementById(key.startsWith("map-") ? key : `name-${key}`)?.focus()); };
     let people = players;
     const games: Game[] = [];
     for (const [i, d] of drafts.entries()) {
@@ -219,6 +219,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
       if (!rows.some((x) => Object.keys(x.nums).length)) return stop(d.id, t.stats.needGame);
       const empty = rows.find((x) => !x.name);
       if (empty) return stop(d.id, t.stats.needName, empty.r.key);
+      if (!d.map) return stop(d.id, t.stats.needMap, `map-${d.id}`);
       const twice = rows.find((x, k) => rows.slice(0, k).some((y) => y.name.toLowerCase() === x.name.toLowerCase()));
       if (twice) return stop(d.id, t.stats.twice, twice.r.key);
       const { players: next, ids } = withPlayers(people, rows.map((x) => ({ name: x.name, print: x.r.print })));
@@ -241,7 +242,8 @@ export default function StatsAdd({ files, editing, into, example, meets, players
   };
 
   const now = drafts.findIndex((d) => d.id === open), d = drafts[now];
-  const reading = drafts.some((x, i) => x.state === "reading" || (x.naming && named[i].some((n) => !n.trim())));
+  // known names are there at once, the map comes a moment later: saving before that lost it
+  const reading = drafts.some((x, i) => x.state === "reading" || (x.naming && (!x.map || named[i].some((n) => !n.trim()))));
   const left = twin.filter(Boolean).length;
   const copyOf = (x: Draft, i: number) => { const n = same(x, i); return n < 0 ? t.stats.savedBefore : fill(t.stats.sameAs, { n: nOf(n) }); };
   const ready = drafts.filter((_, i) => !twin[i]).length;
@@ -288,7 +290,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
               {x.url ? <img src={x.url} alt="" className="h-10 w-16 rounded-lg object-cover" /> : <span className="w-2" />}
               <span className="text-left">{fill(t.stats.gameN, { n: nOf(i) })}{teamCount > 1 && <span className="block text-sm font-normal text-muted">{teamOf[i] || t.stats.myTeam}</span>}{twin[i] && <span className="block text-sm font-normal text-muted">{copyOf(x, i)}</span>}</span>
               {twin[i] ? <Icon name="copy" className="size-5 text-muted" /> : x.state === "reading" ? <span className="text-sm text-muted">{t.stats.reading}</span>
-                : x.state === "failed" || x.rows.some((r) => r.unsure.length) || x.naming || named[i].some((n) => !n.trim()) ? <span aria-hidden className="size-2.5 rounded-full bg-accent" /> : <Icon name="check" className="size-5 text-link" />}
+                : x.state === "failed" || x.rows.some((r) => r.unsure.length) || x.naming || !x.map || named[i].some((n) => !n.trim()) ? <span aria-hidden className="size-2.5 rounded-full bg-accent" /> : <Icon name="check" className="size-5 text-link" />}
             </button>
           ))}
           <FileButton onFiles={(f) => void add(f)} className={drafts.length ? `${plain} border-dashed min-h-14!` : "flex min-h-72 w-full flex-col items-center justify-center gap-5 rounded-xl border-2 border-dashed border-edge p-6 text-center transition-colors hover:border-accent"}>
@@ -324,8 +326,8 @@ export default function StatsAdd({ files, editing, into, example, meets, players
                 <datalist id="team-names">{[...new Set([t.stats.myTeam, ...own, ...squads.flatMap((s) => s.team || [])])].map((n) => <option key={n} value={n} />)}</datalist>
               </label>
               <label className="block"><span className="mb-1.5 block text-sm text-muted">{t.stats.map}</span>
-                <select value={d.map} onChange={(e) => change(d.id, (x) => ({ ...x, map: e.target.value }))} className={`${box} border-edge`}>
-                  <option value="">{t.stats.noMap}</option>
+                <select id={`map-${d.id}`} value={d.map} aria-invalid={bad === `map-${d.id}` && !!err} onChange={(e) => change(d.id, (x) => ({ ...x, map: e.target.value }))} className={`${box} ${d.map || d.naming ? "border-edge" : "border-accent"}`}>
+                  <option value="" disabled>{t.stats.noMap}</option>
                   {maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   <option value="other">{t.stats.otherMap}</option>
                 </select>

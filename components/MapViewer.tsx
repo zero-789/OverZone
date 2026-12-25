@@ -458,15 +458,15 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   ];
   const phone = size.width < 640; // room for one window at a time
   const circleBtn = "size-9 sm:size-10";
-  const zoomBtns = (
+  const zoomPair = (
     <>
-       <IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} onClick={() => zoom(1.5)} />
-       <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
-       <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />
-       {canFull() && <IconBtn icon="full" label={tip(full ? t.map.exitFull : t.map.full, "full")} active={full} onClick={toggleFull} />}
-       {places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />}
+      <IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} onClick={() => zoom(1.5)} />
+      <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
     </>
   );
+  const homeBtn = <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />;
+  const fullBtn = canFull() && <IconBtn icon="full" label={tip(full ? t.map.exitFull : t.map.full, "full")} active={full} onClick={toggleFull} />;
+  const namesBtn = places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />;
 
   return (
     <div ref={rootRef} className="relative h-full min-h-0 select-none overflow-hidden bg-[#050d18]"
@@ -510,7 +510,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
               </>
             )}
 
-            <BoardShapes b={b} view={view} routes={!replaying || replay.routes} routeInfo={replaying ? replay.routes : b.show.routeInfo} />
+            <BoardShapes b={b} view={view} routes={!replaying || replay.routes} />
           </Layer>
 
           <FxLayer b={b} view={view} />
@@ -543,7 +543,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       )}
 
       {/* Bottom dock: every tool. Pin it open, or leave it folded and hover to bring it out. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
         <div ref={styleRef} data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
           {b.hint && (
             <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-muted">
@@ -562,17 +562,17 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         <span>Y <b className="inline-block min-w-14 text-text" /></span>
       </p>
 
-      {layersOpen && <LayersWindow b={b} onClose={() => setLayersOpen(false)} className="bottom-[calc(8.25rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 sm:portrait:right-16 min-[1440px]:right-3! max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] min-[1440px]:bottom-[4.5rem]" />}
+      {layersOpen && <LayersWindow b={b} onClose={() => setLayersOpen(false)} className="bottom-[calc(8.25rem+var(--lift,0px)+env(safe-area-inset-bottom))] pointer-coarse:bottom-[calc(9.25rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 sm:portrait:right-16 min-[1440px]:right-3! max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] min-[1440px]:bottom-[4.5rem]" />}
 
       {/* Map controls, outside the panel */}
-      <div className={`absolute bottom-[calc(4.5rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 flex flex-col items-end gap-2 min-[1440px]:bottom-3 ${vehOpen ? "z-30" : "z-20"}`}>
+      <div className={`absolute bottom-[calc(4.5rem+var(--lift,0px)+env(safe-area-inset-bottom))] pointer-coarse:bottom-[calc(5.125rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 flex flex-col items-end gap-2 min-[1440px]:bottom-3 ${vehOpen ? "z-30" : "z-20"}`}>
         {/* on a wide screen or a phone on its side it moves to the left, so the side window never covers it */}
-        <div className="float flex flex-col overflow-hidden rounded-xl max-sm:hidden min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-[calc(0.75rem+env(safe-area-inset-left))] max-[1439px]:landscape:short:bottom-[4.75rem]">
-          {zoomBtns}
+        <div className="float flex flex-col overflow-hidden rounded-xl max-sm:hidden min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-[calc(0.75rem+env(safe-area-inset-left))] max-[1439px]:landscape:short:bottom-[4.75rem] max-[1439px]:landscape:pointer-coarse:bottom-[calc(5.125rem+var(--lift,0px)+env(safe-area-inset-bottom))]!">
+          <span className="contents short:pointer-coarse:hidden">{zoomPair}</span>{homeBtn}{fullBtn}{namesBtn}
         </div>
 
             {spawn && spawnsOn && vehOpen && (
-          <div className={`absolute bottom-[3.5rem] right-0 max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl float p-3 ${panelOpen ? "sm:right-[19.25rem]" : "sm:portrait:right-12 min-[1440px]:right-0"}`}>
+          <div className={`absolute bottom-[3.5rem] pointer-coarse:bottom-[4rem] right-0 max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl float p-3 ${panelOpen ? "sm:right-[19.25rem]" : "sm:portrait:right-12 min-[1440px]:right-0"}`}>
             <div className="mb-1 flex items-center justify-between">
               <p className="text-xs font-bold text-muted">{t.map.spawns}</p>
               <button onClick={() => setVehOpen(false)} aria-label={t.map.close}
@@ -621,7 +621,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         )}
         <div data-bars className="max-w-[calc(100vw-1.5rem)] rounded-xl float p-1">
           <Scroller>
-          <span className="flex gap-0.5 border-r border-line pr-0.5 sm:hidden">{zoomBtns}</span>
+          <span className="flex gap-0.5 border-r border-line pr-0.5 sm:hidden">{homeBtn}{namesBtn}</span>
             <IconBtn icon="vehicle" size={circleBtn} active={spawnsOn} label={tip(t.map.spawns, "spawns")}
               onClick={() => { const open = !spawnsOn || !vehOpen; setSpawnsOn(open); setVehOpen(open); if (open && phone) setPanelOpen(false); }} />
           <IconBtn icon={locked ? "lock" : "unlock"} size={circleBtn} active={locked}
@@ -629,8 +629,8 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
           <IconBtn icon="grab" size={circleBtn} active={b.carryOn} label={tip(t.map.carry, "carry")} onClick={() => b.setCarryOn(!b.carryOn)} />
           <IconBtn icon="grid" size={circleBtn} active={showGrid} label={tip(t.map.grid, "grid")} onClick={() => setShowGrid(!showGrid)} />
           <IconBtn icon="layers" size={circleBtn} active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => { setLayersOpen(!layersOpen); setVehOpen(false); }} />
-          <IconBtn icon="download" size={circleBtn} disabled={busy}
-            label={busy ? t.map.saving : tip(t.map.download, "save")} onClick={() => void download()} />
+          {/* phones pinch, so the zoom buttons come last there */}
+          <span className="flex gap-0.5 border-l border-line pl-0.5 sm:hidden">{fullBtn}{zoomPair}</span>
           </Scroller>
         </div>
       </div>
@@ -692,7 +692,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                         </div>
                         {mapZones.map((p) => (
                           <div key={p.z} onClick={() => pickZone(p)}
-                            className={`grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_2.75rem_5rem_1.25rem] h-10 items-center gap-x-1 border-t border-line transition-colors ${
+                            className={`grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_2.75rem_5rem_1.25rem] h-10 pointer-coarse:h-11 items-center gap-x-1 border-t border-line transition-colors ${
                               mode === "circle" && zone === p.z ? "bg-accent font-bold text-bg" : "hover:bg-line"
                             }`}>
                             <span className="pl-1">C{p.z}</span>
@@ -706,7 +706,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                                     e.stopPropagation();
                                     b.applyCircles((l) => l.filter((c) => !(c.map === mapId && c.z === p.z)));
                                   }}
-                                  className="rounded px-1 py-0.5 text-base leading-none hover:bg-black/20">
+                                  className="rounded px-1 py-0.5 text-base leading-none hover:bg-black/20 pointer-coarse:-ml-6 pointer-coarse:text-right">
                                   ×
                                 </button>
                               )}

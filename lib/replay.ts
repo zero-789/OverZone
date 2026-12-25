@@ -9,8 +9,9 @@ import { pathMetres, speedOf } from "./units";
 export type Group = "flight" | "drawings" | "markers" | "circles" | "crew" | "teams";
 export const groups: Group[] = ["flight", "drawings", "markers", "circles", "crew", "teams"];
 // draw and move = speed of the two halves: things being drawn, and players and circles moving
-export type ReplayShow = Record<Group | "routes" | "steps", boolean> & { draw: number; move: number };
-export const replayAll: ReplayShow = { flight: true, drawings: true, markers: true, circles: true, crew: true, teams: true, routes: true, steps: true, draw: 1, move: 1 };
+// oneByOne was called "steps" before: with the new name everyone starts with it on
+export type ReplayShow = Record<Group | "routes" | "oneByOne", boolean> & { draw: number; move: number };
+export const replayAll: ReplayShow = { flight: true, drawings: true, markers: true, circles: true, crew: true, teams: true, routes: true, oneByOne: true, draw: 1, move: 1 };
 export type Part = { id: string; from: number; to: number };
 export type Move = { from: number; to: number; units: string[]; routeEnd: number };
 export type Timeline = { steps: Part[]; circles: Part[]; moves: Move[]; parts: Part[]; end: number };
@@ -42,10 +43,10 @@ export function timeline(s: BoardState, map: string, metres: number, show: Repla
     return u.path.length > 1 ? [place, { at: Math.max(v.at, u.m ?? 0), id: v.id, type: "route" }] : [place];
   }).sort((a, b) => a.at - b.at);
   const moving = (e: Event) => e.type === "route" || e.type === "circle";
-  if (!show.steps) events.sort((a, b) => Number(moving(a)) - Number(moving(b)));
+  if (!show.oneByOne) events.sort((a, b) => Number(moving(a)) - Number(moving(b)));
 
   const n = events.filter((e) => e.type === "draw").length;
-  const lasts = { flight: FLIGHT, draw: show.steps ? Math.min(STEP, MOST / Math.max(1, n)) : 0, place: show.steps ? PLACE : 0 };
+  const lasts = { flight: FLIGHT, draw: show.oneByOne ? Math.min(STEP, MOST / Math.max(1, n)) : 0, place: show.oneByOne ? PLACE : 0 };
   const tl: Timeline = { steps: [], circles: [], moves: [], parts: [], end: 0 };
   const part = (id: string, to: number) => { // the same kind of thing again makes that part longer
     const last = tl.parts[tl.parts.length - 1];

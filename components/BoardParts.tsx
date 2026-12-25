@@ -23,8 +23,8 @@ const none: string[] = [];
 type Size = { width: number; height: number };
 
 // Everything you add, bottom to top. Map Feed (b.metric = false) shows no distances or angles
-export function BoardShapes({ b, view, routes = true, routeInfo }: {
-  b: Board; view: View; routes?: boolean; routeInfo: boolean;
+export function BoardShapes({ b, view, routes = true }: {
+  b: Board; view: View; routes?: boolean;
 }) {
   const { sel, draw, unit } = b;
   const s = view.scale;
@@ -43,7 +43,7 @@ export function BoardShapes({ b, view, routes = true, routeInfo }: {
             : (
               <Group key={i} scaleX={f} scaleY={f}>
                 {run.kind === "pins" ? <PinShapes list={run.list as Marker[]} scale={s * f} tall={tall} selected={sel.pins} hot={hot("pins")} />
-                  : <UnitShapes units={b.units} list={run.list as Unit[]} scale={s * f} selected={sel.units} info={routeInfo && labels} routes={routes} />}
+                  : <UnitShapes units={b.units} list={run.list as Unit[]} scale={s * f} selected={sel.units} info={labels} routes={routes} />}
               </Group>
             ))}
       <DrawingShapes items={draw.draftItems} unit={unit} scale={s} selected={none} hot={null} labels={labels} />
@@ -180,13 +180,13 @@ export function BoardOverlay({ b, view, size, bottom = 140 }: { b: Board; view: 
           style={{
             left: clamp(view.x + editor.p.x * view.scale - 10, 4, size.width - 180),
             top: clamp(view.y + editor.p.y * view.scale - 6, 4, size.height - 60),
-            fontSize: clamp((edItem?.size ?? draw.size) * view.scale, 14, 40), color: edItem?.color ?? draw.color,
+            fontSize: clamp((edItem?.size ?? draw.size) * view.scale, 16, 40), color: edItem?.color ?? draw.color,
           }} />
       )}
       {bar && (
         <div className="float absolute z-20 flex w-max max-w-[calc(100%-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-xl p-1"
           style={{ left: bar.x, top: bar.y }}>
-          <span className="max-w-28 truncate px-2 text-xs font-bold text-muted">{bar.label}</span>
+          <span className="thumb:hidden max-w-28 truncate px-2 text-xs font-bold text-muted">{bar.label}</span>
           {selUnit && <IconBtn icon="route" label={tip(t.crew.route, "route")} onClick={() => b.startRoute(selUnit.id)} active={b.routing === selUnit.id} />}
           {selItem?.type === "text" && (
             <IconBtn icon="edit" label={t.map.edit} onClick={() => b.openEditor(selItem.id, { x: selItem.points[0], y: selItem.points[1] }, selItem.text ?? "")} />
@@ -238,7 +238,6 @@ export function LayersWindow({ b, onClose, circles = true, className }: { b: Boa
           <IconBtn icon="close" size="size-7" label={`${t.map.close} (Esc)`} onClick={onClose} />
         </div>
         {b.metric && <SwitchRow label={t.keys.names.numbers} on={b.numbers} toggle={() => b.setNumbers(!b.numbers)} kbd={key} />}
-        {b.metric && row("routeInfo", t.map.routeInfo)}
         {row("crew", t.crew.title)}
         {row("teams", t.rivals.title)}
         {row("pins", t.map.markerLayer)}

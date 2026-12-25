@@ -35,7 +35,7 @@ export default function Stats({ kind }: { kind: Kind }) {
   const router = useRouter(), q = useSearchParams();
   const [meets, setMeets] = useState(listMeets);
   const [players, setPlayers] = useState(listPlayers);
-  const [map, setMap] = usePref("stats.map", "");
+  const [mapPref, setMap] = usePref("stats.map", "");
   const [who, setWho] = usePref("stats.who", "");
   const [field, setField] = usePref<Field>("stats.field", "damage");
   const [viewPref, setView] = usePref<View>("stats.view", "overview");
@@ -73,12 +73,16 @@ export default function Stats({ kind }: { kind: Kind }) {
   const add = (a: Adding) => { setErr(""); setAdding(a); };
   const close = () => setAdding(null);
 
+  const within = (p: Played) => (scope.meet ? p.meet.id === scope.meet : scope.date ? p.game.date === scope.date : p.game.date.startsWith(scope.month));
+  // the map you picked stays picked, but where nobody played on it (or the opened game is on another one) all maps count: never an empty page
+  const asking = own.find((p) => p.game.id === scope.game && within(p));
+  const map = mapPref && (asking ? asking.game.map === mapPref : own.some((p) => within(p) && p.game.map === mapPref)) ? mapPref : "";
+  const pickMap = (id: string) => { if (id && asking && asking.game.map !== id) go({ ...scope, game: undefined }); setMap(id); };
   // a picked game narrows the page to that one; its neighbours stay one step away
   const pool = base.filter((p) => !map || p.game.map === map);
   const every = pool.filter(isMine);
   const months = [...new Set(every.map((p) => p.game.date.slice(0, 7)))];
   const inMonth = every.filter((p) => p.game.date.startsWith(scope.month));
-  const within = (p: Played) => (scope.meet ? p.meet.id === scope.meet : scope.date ? p.game.date === scope.date : p.game.date.startsWith(scope.month));
   const near = every.filter(within), at = near.findIndex((p) => p.game.id === scope.game), game = near[at] as Played | undefined;
   const step = (by: number) => {
     const to = at < 0 ? near.at(by > 0 ? 0 : -1) : near[at + by];
@@ -114,6 +118,7 @@ export default function Stats({ kind }: { kind: Kind }) {
       }} />
     );
 
+  const noMap = (game ? [game] : own.filter(within)).filter((p) => !p.game.map); // saved before the map was asked for
   const list = game ? [game] : near;
   // Compare looks at everything you have, also outside this month and in tournaments
   const anyOwn = playedOf(meets).filter(isMine), squad = players.filter((p) => anyOwn.some((x) => x.game.rows.some((r) => r.p === p.id))), anyWho = me || (squad.some((p) => p.id === who) ? who : "");
@@ -229,7 +234,7 @@ export default function Stats({ kind }: { kind: Kind }) {
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 lg:[@media(max-height:700px)]:mt-2">
           <div role="group" aria-label={t.stats.map} className="flex gap-1.5 max-sm:w-full">
             {["", ...maps.map((m) => m.id), ...(own.some((p) => p.game.map === "other") ? ["other"] : [])].map((id) => (
-              <button key={id} aria-pressed={map === id} disabled={!!id && map !== id && !own.some((p) => within(p) && p.game.map === id)} onClick={() => setMap(id)} className={`${seg(map === id)} disabled:opacity-40 max-sm:flex-1 max-sm:px-1!`}>{id ? mapName(id) : t.stats.allMaps}</button>
+              <button key={id} aria-pressed={map === id} disabled={!!id && map !== id && !own.some((p) => within(p) && p.game.map === id)} onClick={() => pickMap(id)} className={`${seg(map === id)} disabled:opacity-40 max-sm:flex-1 max-sm:px-1!`}>{id ? mapName(id) : t.stats.allMaps}</button>
             ))}
           </div>
           <div role="group" data-keys="games" aria-label={t.stats.pickGame} className="flex min-w-0 flex-1 basis-72 items-center gap-1.5">
@@ -245,6 +250,7 @@ export default function Stats({ kind }: { kind: Kind }) {
             <button disabled={!near.length || at === near.length - 1} onClick={() => step(1)} aria-label={t.stats.nextGame} aria-keyshortcuts="ArrowRight" title={`${t.stats.nextGame} (→)`} className={`${seg(false)} grid w-11 shrink-0 place-items-center px-0! disabled:opacity-40`}><Icon name="chevron" className="size-5 -rotate-90" /></button>
           </div>
         </div>
+        {noMap.length > 0 && <p className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-muted">{noMap.length === 1 ? t.stats.noMapGame : fill(t.stats.noMapGames, { n: noMap.length })}<Link href={`/stats/edit?meet=${encodeURIComponent(noMap[0].meet.id)}&game=${encodeURIComponent(noMap[0].game.id)}`} className="inline-flex min-h-11 items-center font-bold text-link hover:text-accent">{t.stats.setMap}</Link></p>}
         {view === "compare" && anyOwn.length ? <div key="compare" className="view-in"><StatsCompare {...compare} /></div> : !list.length ? <p className="mt-10 text-lg text-muted">{own.length ? t.stats.none : t.stats.emptyKind[kind]}</p> : view === "games" ? (
           <div key="games" className="view-in pt-1">
             <GameCards list={[...near].reverse().slice(0, all ? undefined : 20)} pool={base} players={players} who={me} solo={!!me} picked={picked} />
@@ -258,7 +264,7 @@ export default function Stats({ kind }: { kind: Kind }) {
             </div>
             <div className="mt-6 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
               <Form list={near} field={field} who={one} onGame={(p) => go({ ...scope, game: p.game.id })} />
-              <OnMaps list={near} field={field} who={one} onMap={(id) => setMap(map === id ? "" : id)} />
+              <OnMaps list={near} field={field} who={one} onMap={(id) => pickMap(map === id ? "" : id)} />
               <EveryGame list={near} field={field} who={one} on={picked} onGame={(p) => go({ ...scope, game: p === game ? undefined : p.game.id })} />
               <Places list={near} />
             </div>

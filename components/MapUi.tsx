@@ -94,7 +94,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
       {/* picked up: the border lights up while you drag */}
       <aside className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl float transition-[border-color] duration-150 group-data-drag:border-accent">
         <div data-head {...grip}
-          className="float-head flex h-12 max-sm:h-10 shrink-0 cursor-grab touch-none items-center gap-1 pl-1 pr-1 active:cursor-grabbing">
+          className="float-head flex h-12 max-sm:h-10 pointer-coarse:h-12 shrink-0 cursor-grab touch-none items-center gap-1 pl-1 pr-1 active:cursor-grabbing">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">{title}</div>
           {actions}
           <button onClick={onToggle} aria-expanded={open} aria-label={open ? foldLabel : openLabel}

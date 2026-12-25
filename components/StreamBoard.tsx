@@ -160,7 +160,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
           {size.width > 0 && (
             <Stage ref={stageRef} width={size.width} height={size.height}>
               <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
-                <BoardShapes b={b} view={view} routeInfo={b.show.routeInfo} />
+                <BoardShapes b={b} view={view} />
               </Layer>
               <FxLayer b={b} view={view} />
             </Stage>
@@ -178,7 +178,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
       )}
 
       {/* Bottom dock, same as Maps: hint, style panel, tools. Above the game player. */}
-      <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-sm:bottom-[6.75rem]" : "bottom-3"} z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
+      <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-sm:bottom-[6.75rem] thumb:bottom-[7.5rem]" : "bottom-3"} z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
         <div data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
         {b.hint && <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-text">{b.hint}</p>}
         <StylePanel b={b} />
@@ -200,7 +200,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
           } />
       </div>
 
-      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-h-[calc(100%-13rem)] max-sm:bottom-[11rem] max-sm:max-h-[calc(100%-15rem)]" />}
+      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-h-[calc(100%-13rem)] pointer-coarse:bottom-[9.5rem] max-sm:bottom-[11rem] max-sm:max-h-[calc(100%-15rem)] thumb:bottom-[12rem]" />}
       <KeysWindow page="feed">
         <SwitchRow label={t.keys.oneUse} note={b.oneUse ? t.keys.oneUseOn : t.keys.oneUseOff} on={b.oneUse} toggle={() => b.setOneUse(!b.oneUse)} />
       </KeysWindow>
