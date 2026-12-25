@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { client } from "@/lib/cloud";
 import { t } from "@/lib/i18n";
 import Dialog from "./Dialog";
+import { chip } from "./MapUi";
 
 type Person = { id: string; email: string; name: string; made: string; last: string | null; blocked: boolean; admin: boolean; tabs: number; ip: string | null; total: number };
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -12,6 +13,7 @@ const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numer
 export default function AdminPeople({ count, onClose }: { count: number; onClose: () => void }) {
   const [list, setList] = useState<Person[] | null>(null);
   const [find, setFind] = useState("");
+  const [only, setOnly] = useState(false); // only who is here now
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const turn = useRef(0);
@@ -41,9 +43,9 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
     <li key={p.id} className="flex flex-wrap items-center gap-x-3 border-t border-line py-2">
       <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${p.blocked ? "bg-red-400" : p.tabs ? "bg-[#5fe07a]" : "bg-line"}`} />
       <div className="min-w-40 flex-1">
-        <p className="truncate font-bold">{p.name || p.email}{p.blocked && <span className="ml-2 text-sm text-red-400">{t.admin.blocked}</span>}</p>
-        <p className="truncate text-sm text-muted">{p.name && p.email}</p>
-        <p className="text-sm text-muted">{p.tabs ? p.ip : [t.admin.joined.replace("{date}", day(p.made)), p.last && t.admin.seen.replace("{date}", day(p.last))].filter(Boolean).join(", ")}</p>
+        <p className="truncate font-bold">{p.name || p.email}{p.blocked && <span className="ml-2 text-sm text-red-400">{t.admin.blocked}</span>}
+          {p.name && <span className="ml-2 text-sm font-normal text-muted max-sm:block max-sm:ml-0 max-sm:truncate">{p.email}</span>}</p>
+        <p className="text-sm text-muted">{p.tabs ? [t.admin.now, p.ip].filter(Boolean).join(", ") : [t.admin.joined.replace("{date}", day(p.made)), p.last && t.admin.seen.replace("{date}", day(p.last))].filter(Boolean).join(", ")}</p>
       </div>
       {p.admin ? <span className="px-3 text-sm font-bold text-accent">{t.admin.you}</span> : (
         <div className="flex">
@@ -53,23 +55,28 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
       )}
     </li>
   );
-  const here = (list ?? []).filter((p) => p.tabs), others = (list ?? []).filter((p) => !p.tabs), total = list?.[0]?.total ?? 0;
+  const all = list ?? [], here = all.filter((p) => p.tabs), shown = only ? here : all, total = all[0]?.total ?? 0;
   return (
     <Dialog title={`${t.admin.people}: ${count} ${t.admin.online}`} onClose={onClose}>
-      <input type="search" data-focus value={find} onChange={(e) => setFind(e.target.value)} aria-label={t.admin.find} placeholder={t.admin.find}
-        className="h-11 w-full rounded-lg border border-edge bg-bg px-3 outline-none hover:border-accent focus:border-accent" />
-      {err && <p role="alert" className="mt-3 text-sm font-bold text-red-400">{err}</p>}
+      {/* stays on top while the list scrolls under it */}
+      <div className="sticky -top-4 z-10 -mx-4 -mt-4 bg-panel px-4 pb-3 pt-4">
+        <input type="search" data-focus value={find} onChange={(e) => setFind(e.target.value)} aria-label={t.admin.find} placeholder={t.admin.find}
+          className="h-11 w-full rounded-lg border border-edge bg-bg px-3 outline-none hover:border-accent focus:border-accent" />
+        {list && (
+          <div className="mt-2 flex gap-1">
+            <button aria-pressed={!only} onClick={() => setOnly(false)} className={`${chip(!only)} min-h-11 tabular-nums`}>{t.admin.all} {total}</button>
+            <button aria-pressed={only} onClick={() => setOnly(true)} className={`${chip(only)} min-h-11 tabular-nums`}>{t.admin.here} {here.length}</button>
+          </div>
+        )}
+      </div>
+      {err && <p role="alert" className="mb-3 text-sm font-bold text-red-400">{err}</p>}
       {list && (
         <>
-          <h3 className="display mt-6 text-2xl leading-none">{t.admin.here}</h3>
-          <ul className="mt-3">{here.map(row)}</ul>
-          {!here.length && <p className="text-muted">{find.trim() ? t.admin.none : t.admin.nobody}</p>}
+          <ul>{shown.map(row)}</ul>
+          {!shown.length && <p className="text-muted">{find.trim() ? t.admin.none : t.admin.nobody}</p>}
           {!find.trim() && <p className="border-t border-line py-3 text-muted">{t.admin.visitors}: <b className="text-text tabular-nums">{Math.max(0, count - here.reduce((n, p) => n + p.tabs, 0))}</b></p>}
-          <h3 className="display mt-6 text-2xl leading-none">{t.admin.all}{!find.trim() && <span className="ml-2 text-muted tabular-nums">{total}</span>}</h3>
-          <ul className="mt-3">{others.map(row)}</ul>
-          {!others.length && <p className="text-muted">{t.admin.none}</p>}
-          {total > 200 && <p className="py-3 text-sm text-muted">{t.admin.more.replace("{n}", String(total))}</p>}
-          <p className="mt-6 text-sm text-muted">{t.admin.ipHelp}</p>
+          {!only && total > 200 && <p className="py-3 text-sm text-muted">{t.admin.more.replace("{n}", String(total))}</p>}
+          <p className="mt-4 text-sm text-muted">{t.admin.ipHelp}</p>
         </>
       )}
     </Dialog>
