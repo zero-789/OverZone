@@ -15,6 +15,7 @@ import card from "@/public/stats-example.webp";
 import Icon from "./Icons";
 import Info from "./Info";
 import { mapArt } from "./MapPanels";
+import StatsExpect from "./StatsExpect";
 import StatsExport from "./StatsExport";
 import { FaceWindow, Flag, Portrait, TeamLogo, TeamPhoto, TeamPick } from "./StatsFace";
 import Lineup from "./StatsLineup";
@@ -77,6 +78,7 @@ export default function StatsHub() {
   const [field] = usePref<Field>("stats.field", "damage");
   const [, setWho] = usePref("stats.who", "");
   const [, setView] = usePref("stats.view", "overview");
+  const [, setMap] = usePref("stats.map", "");
   const [as, setAs] = usePref<"team" | "me">("stats.as", "team");
   const [meId, setMe] = usePref("stats.me", "");
   const [making, setMaking] = useState<"team" | "me" | null>(null); // the window for one more team or profile
@@ -107,21 +109,23 @@ export default function StatsHub() {
         if (people !== players) { setPlayers(people); savePlayers(people); }
         saveMeet(m); void cloudFlush();
         setMeets(listMeets()); setTeam(teamsOf(m.games.map((g) => g.team ?? "")).pick(team));
-        router.push(hrefOf(m));
+        setMap(""); // a map picked earlier could hide the new games
+        enter(hrefOf(m), "");
       }} />
     );
 
   if (!meets.length)
     return (
-      <div className="grid min-h-full items-center gap-10 px-4 pb-16 pt-8 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
+      <>
+      <div className="grid items-center gap-10 px-4 pb-16 pt-8 md:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
         {dropping}
         <div>
-          <h1 className="display max-w-[12ch] text-[clamp(3rem,5.5vw,6rem)] leading-[0.93]">{t.stats.emptyTitle}</h1>
-          <p className="mt-6 max-w-[46ch] text-lg text-muted">{t.stats.empty}</p>
+          <h1 className="display max-w-[12ch] text-[clamp(3rem,5.5vw,6rem)] leading-[0.93] lg:[@media(max-height:700px)]:text-6xl">{t.stats.emptyTitle}</h1>
+          <p className="mt-6 max-w-[46ch] text-lg text-muted lg:[@media(max-height:700px)]:mt-4">{t.stats.empty}</p>
           <FileButton onFiles={add} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-xl border-2 border-dashed border-edge p-5 transition-colors hover:border-accent">
             <span className="cta max-sm:w-full">{t.stats.choose}</span><span className="min-w-0 flex-1 basis-48 text-muted">{t.stats.drop}</span>
           </FileButton>
-          <div className="mt-3"><PasteButton onFiles={add} onError={setErr} /></div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2"><PasteButton onFiles={add} onError={setErr} /><a href="#expect" className="inline-flex min-h-11 items-center gap-1 font-bold text-link hover:text-accent">{t.stats.expectLink}<Icon name="chevron" className="size-5" /></a></div>
           {err && <p role="alert" className="mt-4 text-red-400">{err}</p>}
         </div>
         <figure>
@@ -134,6 +138,8 @@ export default function StatsHub() {
           </figcaption>
         </figure>
       </div>
+      <StatsExpect />
+      </>
     );
 
   const every = playedOf(meets), withMe = every.filter((p) => p.game.rows.some((r) => r.p === me));

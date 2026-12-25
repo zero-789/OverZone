@@ -109,7 +109,7 @@ export default function Stats({ kind }: { kind: Kind }) {
         setMeets((x) => [...x.filter((y) => y.id !== m.id), m]); saveMeet(m); void cloudFlush();
         setAdding(null);
         setTeam(teamsOf(m.games.map((g) => g.team ?? "")).pick(team));
-        setMap("");
+        setMap(""); setWho(""); setView("overview"); // new games always open on the overview
         if (kind === m.kind) go({ month: m.games.at(-1)!.date.slice(0, 7), meet: m.id }); else router.push(hrefOf(m, m.games.length > 1 ? "" : m.games.at(-1)!.id));
       }} />
     );
@@ -235,7 +235,7 @@ export default function Stats({ kind }: { kind: Kind }) {
           <div role="group" data-keys="games" aria-label={t.stats.pickGame} className="flex min-w-0 flex-1 basis-72 items-center gap-1.5">
             <button disabled={!near.length || at === 0} onClick={() => step(-1)} aria-label={t.stats.prevGame} aria-keyshortcuts="ArrowLeft" title={`${t.stats.prevGame} (←)`} className={`${seg(false)} grid w-11 shrink-0 place-items-center px-0! disabled:opacity-40`}><Icon name="chevron" className="size-5 rotate-90" /></button>
             <div ref={strip} data-scroll className="relative flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button aria-pressed={!game} onClick={() => go({ ...scope, game: undefined })} className={`${seg(!game)} shrink-0`}>{fill(t.stats.wholeSet, { n: near.length })}</button>
+              <button aria-pressed={!game} onClick={() => go({ ...scope, game: undefined })} className={`${seg(!game)} shrink-0`}>{near.length === 1 ? t.stats.oneGame : fill(t.stats.wholeSet, { n: near.length })}</button>
               {near.map((p) => (
                 <button key={p.game.id} aria-pressed={p === game} onClick={() => go({ ...scope, game: p.game.id })} title={gameText(p)} className={`${seg(p === game)} flex shrink-0 items-center gap-2 whitespace-nowrap`}>
                   <span aria-hidden className={`h-4 w-1 ${tint[p.meet.kind]}`} />{fill(t.stats.gameN, { n: p.n })}<span className="text-sm font-normal text-muted">{[!scope.meet && !scope.date && dayName(p.game.date, short), !map && mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}</span>

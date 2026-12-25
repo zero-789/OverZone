@@ -10,7 +10,7 @@ import card from "@/public/stats-example.webp";
 import Shape, { tone, topOf, valuesOf } from "./StatsShape";
 
 // The numbers of public/stats-example.webp, as the Stats page reads them. The names are made up
-const names = ["OVZ KITE", "ovzMOSS", "ovzJUNO", "ovzPIKE"];
+export const names = ["OVZ KITE", "ovzMOSS", "ovzJUNO", "ovzPIKE"];
 const read = [[8, 2, 921, 31, 580, 3, 0, 100], [0, 2, 276, 27.1, 320, 2, 0, 65.4], [4, 4, 590, 27.3, 318, 1, 0, 92.6], [1, 4, 426, 30.3, 228, 0, 0, 75.3]];
 const game: Game = { id: "", date: "", place: 1, teams: 25, map: "erangel", rows: read.map((r, i) => ({ p: String(i), ...Object.fromEntries(FIELDS.map((f, k) => [f, r[k]])) })) };
 const values = names.map((name, i) => valuesOf({ id: String(i), name, games: [game], who: String(i) })), top = topOf(values);

@@ -663,6 +663,11 @@
     "exampleAlt": "Example result card with made-up names: first of 25 teams on Erangel, four players with their eliminations, assists, damage, survival time, health restored, rescues, recalls and rating",
     "exampleNote": "Example card. The names are made up.",
     "exampleName": "Example",
+    "expect": "What you get",
+    "expectNote": "The real charts, with made-up games. They show damage a game. Pick a player, a game or a map.",
+    "expectLink": "See what you get",
+    "h2h": "Head to head",
+    "expectMore": "Also: who got what in every game, scrims and tournaments kept apart, any day, month or map next to another, and a file for Excel.",
     "kinds": {
       "all": "All",
       "scrim": "Scrims",
