@@ -1,6 +1,7 @@
 // The moving map behind Home, login and signup: Erangel on a table, five example squads and the closing zone.
 // An example, not match data. Plain WebGL2, no library. Everything is a function of the time `t`, so
 // pausing and jumping to a circle are free. Map space here is 0..1 on both sides; y is height.
+import names from "@/data/names.json";
 import { maps } from "./maps";
 import { slowNet } from "./net";
 import { zones } from "./zones";
@@ -32,11 +33,7 @@ const squads = [
   return { ...s, pts, at: at.map((v) => v / len) };
 });
 
-export const towns = [
-  ["Georgopol", 0.21, 0.25], ["Pochinki", 0.445, 0.475], ["Rozhok", 0.5, 0.345], ["Yasnaya Polyana", 0.665, 0.268],
-  ["School", 0.516, 0.39], ["Mylta", 0.735, 0.565], ["Lipovka", 0.865, 0.385], ["Primorsk", 0.195, 0.73],
-  ["Novorepnoye", 0.75, 0.715], ["Mylta Power", 0.885, 0.505], ["Military Base", 0.555, 0.75], ["Severny", 0.465, 0.13],
-] as const;
+export const towns = names.erangel as unknown as [string, number, number, number][]; // the same places as on Maps
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;

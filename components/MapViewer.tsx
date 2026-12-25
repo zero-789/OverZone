@@ -279,7 +279,8 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   // High quality: fresh sharp tiles for this zoom plus your drawings at the same density
   const download = async () => {
     if (busy || !stageRef.current || !baseRef.current || !b.fxRef.current) return;
-    const name = `overzone-${map.url ? map.name.replace(/[^\p{L}\p{N}]+/gu, "-") : mapId}-${new Date().toLocaleString("sv").replace(/\D+/g, "-")}.jpg`; // each picture its own file
+    const now = new Date(), clean = (v: string) => v.replace(/[^\p{L}\p{N}]+/gu, " ").trim(); // each picture its own file: "OverZone Erangel 2026-12-25 16.35.09.jpg"
+    const name = ["OverZone", clean(map.name), clean(named[mapId] ?? ""), now.toLocaleString("sv").replace(/:/g, ".")].filter(Boolean).join(" ") + ".jpg";
     setBusy(true);
     try {
       const inFolder = await exportView({
@@ -518,11 +519,15 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                 c.lineWidth = 3.5 * k;
                 c.strokeStyle = "rgba(8,10,16,0.85)";
                 c.fillStyle = "#ffffff";
+                const f = Math.min(1, Math.max(0.78, view.scale / 1.4)); // the whole map on screen: smaller, so every name has room
                 for (const [name, x, y, big] of places) {
-                  if (!big && view.scale < 2.2) continue; // small places come when there is room for them
-                  c.font = `600 ${(big ? 15 : 13) * k}px ${getComputedStyle(document.body).fontFamily}`;
-                  c.strokeText(name, x * MAP, y * MAP);
-                  c.fillText(name, x * MAP, y * MAP);
+                  if (!big && view.scale < 0.5) continue; // smaller than the whole map on a laptop: they would lie on top of each other
+                  c.font = `600 ${(big ? 15 : 13) * f * k}px ${getComputedStyle(document.body).fontFamily}`;
+                  name.split("\n").forEach((line, i, all) => { // a long one takes two lines, like on the game's own map
+                    const at = y * MAP + (i - (all.length - 1) / 2) * 14 * f * k;
+                    c.strokeText(line, x * MAP, at);
+                    c.fillText(line, x * MAP, at);
+                  });
                 }
               }} />
             )}
@@ -598,7 +603,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
           <button onClick={undoMap} className="glow min-h-11 rounded-lg px-3 font-bold text-accent">{t.draw.undo}</button>
         </p>
       )}
-      <StrategyMenu board={b.hist.now} map={map} allMaps={allMaps} win={plans} setWin={setPlans} named={named} setNamed={setNamed} said={said} setSaid={setSaid} planId={planId} onOpen={showPlan} onDownload={() => void download()} busy={busy} />
+      <StrategyMenu board={b.hist.now} map={map} allMaps={allMaps} win={plans} setWin={setPlans} named={named} setNamed={setNamed} said={said} setSaid={setSaid} planId={planId} onOpen={showPlan} onAddMap={custom.put} onDownload={() => void download()} busy={busy} />
 
       {/* one strip at the top: the replay while it runs, or why the map does not move */}
       {replaying && tl && !(panelOpen && tab === "replay") && (

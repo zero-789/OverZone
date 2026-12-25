@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardState } from "@/lib/board";
 import { t } from "@/lib/i18n";
-import { Plan, isEmpty, listPlans, onMap, packPlan, shortCode, removePlan, samePlan, savePlan, unpackPlan } from "@/lib/plans";
+import { Plan, isEmpty, listPlans, onMap, removePlan, samePlan, savePlan, shareLink, unpackPlan } from "@/lib/plans";
 import { maps } from "@/lib/maps";
 import { LAST, listSections, saveSection, sectionFor, withRef } from "@/lib/sections";
 import BoardPreview from "./BoardPreview";
 import Dialog from "./Dialog";
 import Icon, { IconName } from "./Icons";
 import { useKeyText } from "./Keymap";
+import type { StoredMap } from "@/lib/customMaps";
 import { mapArt } from "./MapPanels";
 
 export type PlanWindow = "save" | "open" | "share" | null;
@@ -20,11 +21,11 @@ const item = "flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-
 const sameWork = (a: BoardState, b: BoardState) => JSON.stringify(a) === JSON.stringify(b);
 
 // Save, open, download and share what is on this map. Top left on Maps.
-export default function StrategyMenu({ board, map, allMaps, win, setWin, named, setNamed, said, setSaid, planId, onOpen, onDownload, busy }: {
+export default function StrategyMenu({ board, map, allMaps, win, setWin, named, setNamed, said, setSaid, planId, onOpen, onAddMap, onDownload, busy }: {
   board: BoardState; map: MapInfo; allMaps: MapInfo[]; win: PlanWindow; setWin: (w: PlanWindow) => void;
   named: Record<string, string>; setNamed: React.Dispatch<React.SetStateAction<Record<string, string>>>; // the strategy that is open, per map
   said: string; setSaid: (text: string) => void;
-  planId?: string; onOpen: (p: Plan) => void; onDownload: () => void; busy: boolean;
+  planId?: string; onOpen: (p: Plan) => void; onAddMap: (m: StoredMap) => Promise<unknown>; onDownload: () => void; busy: boolean;
 }) {
   const [menu, setMenu] = useState(false);
   const [asking, setAsking] = useState<Plan | null>(null); // opening it would replace unsaved work
@@ -61,15 +62,20 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
     setAsking(p);
   };
   // a strategy from Saved (/maps?plan=...) or from a shared link
-  const askRef = useRef(ask);
-  useEffect(() => { askRef.current = ask; });
+  const askRef = useRef(ask), addRef = useRef(onAddMap);
+  useEffect(() => { askRef.current = ask; addRef.current = onAddMap; });
   useEffect(() => {
     const stored = planId && listPlans().find((p) => p.id === planId);
     const code = sessionStorage.getItem(HANDOFF);
     const id = setTimeout(() => { // after the board itself is on screen
       sessionStorage.removeItem(HANDOFF);
       if (stored) askRef.current(stored);
-      else if (code) void unpackPlan(code, maps.map((m) => m.id)).then((p) => (p ? askRef.current(p) : setSaid(t.plans.badLink)));
+      else if (code) void unpackPlan(code, maps.map((m) => m.id)).then(async (p) => {
+        if (!p) return setSaid(t.plans.badLink);
+        const { own, ...plan } = p;
+        if (own) await addRef.current(own); // the sender's own map becomes one of yours
+        askRef.current(plan);
+      }).catch(() => setSaid(t.map.mapSaveFailed));
     });
     return () => clearTimeout(id);
   }, [planId, setSaid]);
@@ -113,7 +119,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
       <p role="status" className={said ? "float max-w-[min(24rem,80vw)] rounded-lg px-3 py-2 text-sm" : "sr-only"}>{said}</p>
 
       {win === "save" && <SaveWindow start={named[map.id] ?? ""} map={map} empty={!map.url && isEmpty(here)} onSave={save} onClose={() => setWin(null)} />}
-      {win === "share" && <ShareWindow plan={{ name: named[map.id] ?? map.name, map: map.id, data: here }} own={!!map.url || !maps.some((m) => m.id === map.id)} onClose={() => setWin(null)} />}
+      {win === "share" && <ShareWindow plan={{ name: named[map.id] ?? map.name, map: map.id, data: here }} own={map.url ? { name: map.name, km: map.metres / 1000, url: map.url } : undefined} onClose={() => setWin(null)} />}
       {win === "open" && (
         <Dialog title={t.plans.open} onClose={() => setWin(null)}>
           {!listPlans().length && <p className="text-muted">{t.plans.none}</p>}
@@ -192,13 +198,14 @@ function SaveWindow({ start, map, empty, onSave, onClose }: { start: string; map
   );
 }
 
-function ShareWindow({ plan, own, onClose }: { plan: Plan; own: boolean; onClose: () => void }) {
+function ShareWindow({ plan, own, onClose }: { plan: Plan; own?: { name: string; km: number; url: string }; onClose: () => void }) {
   const [link, setLink] = useState("");
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLInputElement>(null);
-  const off = own ? t.plans.shareOwn : isEmpty(plan.data) ? t.plans.empty.replace("{map}", plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
+  const [failed, setFailed] = useState(false);
+  const off = failed ? t.plans.shareFailed : isEmpty(plan.data) ? t.plans.empty.replace("{map}", plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
   useEffect(() => {
-    if (!off) void packPlan(plan).then((s) => shortCode(s).catch(() => s)).then((s) => setLink(`${location.origin}/plan#${s}`));
+    if (!off) void shareLink(plan, own).then((s) => setLink(`${location.origin}/plan#${s}`), () => setFailed(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the map cannot change while this window is in front
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); }
@@ -211,7 +218,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own: boolean; onClose
         <>
           <p>{t.plans.shareHelp}</p>
           <div className="mt-4 flex gap-2">
-            <input ref={box} readOnly value={link} aria-label={t.plans.share} onFocus={(e) => e.target.select()} className={field} />
+            <input ref={box} readOnly value={link} aria-label={t.plans.share} placeholder={t.auth.wait} onFocus={(e) => e.target.select()} className={field} />
             <button className="cta shrink-0 min-h-11! px-5! text-xl!" data-focus disabled={!link} onClick={() => void copy()}>{copied ? t.plans.copied : t.plans.copy}</button>
           </div>
           <p className="mt-3 text-sm text-muted">{link.length > 1900 ? t.plans.long.replace("{n}", link.length.toLocaleString()) : t.plans.shareNote}</p>

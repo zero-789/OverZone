@@ -11,12 +11,12 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Motion: lib/motion.ts. Everything moves from the start on every page load, also with Windows "Animation effects" off (mohammed asked for this). Pause sets html[data-paused]: only the big map on Home stops, until the next load. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for visitors with reduced motion, because browsers turn that off there.
 - Login pictures: components/AuthShow.tsx. The picture and the heading follow the page someone wants to open (?next=): live Erangel for Maps, arrows on Pochinki for Map Feed, the example card for Stats, three maps with a plan for Saved.
 - Live count and admin window: components/Online.tsx calls here() in the database (docs/database.sql) every 45 s, every 10 s for an admin. Only an account with profiles.role = 'admin' gets the number; a click opens AdminPeople.tsx (who is here, block, delete). The database functions admin_* check the role themselves.
-- Share links: /plan#<10 characters>, the strategy waits in the table shared (share_plan, open_shared). If that fails the whole strategy goes in the link, and old long links keep working. SharedPlan.tsx shows it.
+- Share links: /plan#<10 characters>, the strategy waits in the table shared (share_plan, open_shared). A strategy on somebody's own map takes a 1280 px JPEG of that map along (shareLink in lib/plans.ts), which only works through the table. If the table can't be reached the whole strategy goes in the link, and old long links keep working. SharedPlan.tsx shows it.
 - Google login opens in a small window on computers. It ends in app/auth/callback, which tells the page behind it over a BroadcastChannel and closes. Phones and blocked windows use the whole page.
 - NavBar.tsx fetches the other pages and tools in advance for people with an account; staleTimes in next.config.ts keeps them an hour.
 - Line and arrow: a tap end on a player or team goes on to the next line from there (commitArmed in Drawing.tsx).
 - ClipPlayer.tsx: after a jump it checks that YouTube really got there and plays; if not it presses pause and play itself (`jump`).
-- Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Small places show from zoom 2.2.
+- Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Every name shows at every normal zoom; only below 0.5 the small ones go. The Home map (lib/liveMap.ts) and shared plans use the same list.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
 - Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.
@@ -61,7 +61,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - StrategyMenu.tsx (top left): save, open, download, share. lib/plans.ts: a strategy = one map's objects under a name, saved as "plan:<id>" in the boards table. A share link holds the whole strategy after `/plan#` (packed, no pictures); unpackPlan checks every value because anyone can write a link. /plan is public, needs no account, and hands the strategy to Maps through sessionStorage.
 - Downloaded images: only the map part of the screen, JPEG, at most 9 megapixels, with a strip for the site name and the map rights (lib/exportImage.ts).
 - Coordinates at the bottom left: grid square and metres from the top left corner of the map, written straight to the DOM.
-- Page to page and map to map is a 0.2 s crossfade (app/template.tsx, switchMap in MapViewer.tsx, ::view-transition in globals.css).
+- Page to page: the new page is there at once with a short fade of light (app/template.tsx). No crossfade: it ghosted and stretched. Nothing may be blank in between: CloudGate and Saved start from what is already loaded. Map to map is a 0.2 s crossfade (switchMap in MapViewer.tsx).
 - Your own maps: MapForm.tsx (the user picks a square part of any picture), lib/customMaps.ts, IndexedDB "zxfps.maps". Add, change and remove can be undone (`undoMap` in MapViewer.tsx) until the next drawing. Always a square, so saving and downloading work like on Erangel.
 - From 1440 px the icon bar stands in line with the tools and the zoom buttons are on the left, so the side window never covers them.
 

@@ -1,11 +1,13 @@
 import type { Item } from "@/components/Drawing";
 import { BoardState, madeAt } from "./board";
 import { client, cloudGet, cloudKeys, cloudOn, cloudRemove, cloudSave } from "./cloud";
+import type { StoredMap } from "./customMaps";
 import { Marker, markerTypes } from "./markers";
 
 // A strategy: everything on one map, under a name. Saved in the account ("plan:<id>") or packed into a link.
 export type Plan = { name: string; map: string; data: BoardState; at?: string };
 export type SavedPlan = Plan & { id: string };
+export type SharedPlan = Plan & { own?: StoredMap }; // own = the sender's own map, it travels with the strategy
 export const none: BoardState = { items: [], pins: [], circles: [], units: [] };
 const kinds = ["items", "pins", "circles", "units"] as const;
 
@@ -75,7 +77,30 @@ const pipe = async (data: Uint8Array<ArrayBuffer>, by: CompressionStream | Decom
 };
 const MAX = 2_000_000;
 
-export async function packPlan(p: Plan) {
+// Your own map goes along as a smaller picture after a dot: "<strategy>.<picture>". Too big for the link itself, so it needs the database
+const PIC = 500_000; // characters, see share_plan()
+const text64 = (b: Uint8Array) => { let s = ""; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const bytes64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function smallPicture(url: string) {
+  const img = new window.Image(), c = document.createElement("canvas"), s = c.width = c.height = 1280;
+  img.src = url;
+  await img.decode();
+  c.getContext("2d")!.drawImage(img, 0, 0, s, s); // own maps are always square
+  for (const q of [0.8, 0.65, 0.5, 0.35, 0.2]) {
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q)), text = blob && text64(new Uint8Array(await blob.arrayBuffer()));
+    if (text && text.length < PIC) return text;
+  }
+  throw new Error("picture");
+}
+export async function shareLink(p: Plan, own?: { name: string; km: number; url: string }) {
+  const code = await packPlan(p, own);
+  if (!own) return shortCode(code).catch(() => code);
+  const short = await shortCode(`${code}.${await smallPicture(own.url)}`);
+  if (short.length !== 10) throw new Error("share");
+  return short;
+}
+
+export async function packPlan(p: Plan, own?: { name: string; km: number }) {
   const r = (n: number, by: number) => Math.round(n * by) / by;
   const ids = new Map<string, string>(); // short ids; lines keep holding on to their players
   const id = (v: string) => ids.get(v) ?? (ids.set(v, ids.size.toString(36)), ids.get(v)!);
@@ -84,7 +109,7 @@ export async function packPlan(p: Plan) {
   order.forEach((v) => id(v.id));
   const made = (m?: number) => (m === undefined ? undefined : order.filter((v) => v.at <= m).length - 0.5);
   const small = {
-    name: p.name, map: p.map,
+    name: p.name, map: p.map, own: own && { name: own.name, km: own.km },
     data: {
       items: p.data.items.map((i) => ({
         ...i, map: undefined, area: undefined, id: id(i.id), g: i.g && id(i.g), ends: i.ends?.map((e) => e && id(e)),
@@ -97,16 +122,20 @@ export async function packPlan(p: Plan) {
     },
   };
   const z = await pipe(new TextEncoder().encode(JSON.stringify(small)), new CompressionStream("deflate-raw"), MAX);
-  let s = "";
-  for (const b of z) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return text64(z);
 }
 
 // A link can come from anyone: every value is checked, and anything odd is left out
-export async function unpackPlan(code: string, maps: string[]): Promise<Plan | null> {
+export async function unpackPlan(all: string, maps: string[]): Promise<SharedPlan | null> {
   try {
-    const bytes = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    return cleanPlan(JSON.parse(new TextDecoder().decode(await pipe(bytes, new DecompressionStream("deflate-raw"), MAX))), maps);
+    const [code, pic] = all.split(".");
+    const raw = JSON.parse(new TextDecoder().decode(await pipe(bytes64(code), new DecompressionStream("deflate-raw"), MAX)));
+    if (!pic) return cleanPlan(raw, maps);
+    const jpeg = bytes64(pic), sum = new Uint8Array(await crypto.subtle.digest("SHA-256", jpeg));
+    if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return null;
+    const id = `custom-${[...sum.slice(0, 8)].map((b) => b.toString(16).padStart(2, "0")).join("")}`; // the same map opened twice is one map
+    const plan = cleanPlan({ ...raw, map: id }, [id]), km = Number(raw.own?.km);
+    return plan && { ...plan, own: { id, name: String(raw.own?.name ?? "").slice(0, 24) || plan.name, km: km >= 1 && km <= 16 ? km : 8, blob: new Blob([jpeg], { type: "image/jpeg" }) } };
   } catch {
     return null;
   }

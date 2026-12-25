@@ -4,16 +4,18 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/Link";
 import { client } from "@/lib/cloud";
+import nameData from "@/data/names.json";
 import { t } from "@/lib/i18n";
 import { maps } from "@/lib/maps";
-import { type Plan, openShort, unpackPlan } from "@/lib/plans";
+import { type SharedPlan as Shared, openShort, unpackPlan } from "@/lib/plans";
 import BoardPreview from "./BoardPreview";
 import Icon from "./Icons";
 import Loading from "./Loading";
 import { mapArt } from "./MapPanels";
 import { HANDOFF } from "./StrategyMenu";
 
-type Open = { plan: Plan; code: string };
+type Open = { plan: Shared; code: string; art?: string };
+type MapInfo = { id: string; name: string; metres: number; look?: string };
 
 // Somebody opened a shared link: look first, no account needed
 export default function SharedPlan() {
@@ -23,7 +25,7 @@ export default function SharedPlan() {
     const read = async () => {
       setOpen(undefined);
       const code = await openShort(location.hash.slice(1)), plan = code && await unpackPlan(code, maps.map((m) => m.id));
-      setOpen(plan ? { plan, code } : null);
+      setOpen(plan ? { plan, code, art: plan.own && URL.createObjectURL(plan.own.blob) } : null);
     };
     const start = () => void read();
     start();
@@ -41,11 +43,11 @@ export default function SharedPlan() {
       </div>
     );
   }
-  const { plan, code } = open, map = maps.find((m) => m.id === plan.map)!, d = plan.data;
+  const { plan, code, art } = open, map: MapInfo = plan.own ? { ...plan.own, metres: plan.own.km * 1000 } : maps.find((m) => m.id === plan.map)!, d = plan.data;
   const inside = ([[t.plans.drawings, d.items.length], [t.plans.players, d.units.length], [t.plans.circles, d.circles.length], [t.plans.markers, d.pins.length]] as const).filter(([, n]) => n);
   return (
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
-      <MapStage key={code} plan={plan} map={map} />
+      <MapStage key={code} plan={plan} map={map} art={art} />
       <div className="flex shrink-0 flex-col bg-panel px-4 pb-10 pt-6 md:px-10 lg:w-96 lg:justify-center lg:overflow-y-auto lg:px-8 lg:py-8">
         <p className="text-lg text-muted">{t.plans.sharedTitle}, {map.name}</p>
         <h1 className="display mt-2 break-words text-5xl leading-[0.95]">{plan.name}</h1>
@@ -59,10 +61,11 @@ export default function SharedPlan() {
   );
 }
 
+const placeNames = nameData as unknown as Record<string, [string, number, number, number][]>;
 type Spot = { side: number; x: number; y: number }; // the square map: its side and its top left corner, in pixels of the stage
 
 // The part of the map (0..1) with something on it
-function busyPart({ data: d }: Plan, metres: number) {
+function busyPart({ data: d }: Shared, metres: number) {
   const xs: number[] = [], ys: number[] = [], add = (x: number, y: number, r = 0) => { xs.push(x - r, x + r); ys.push(y - r, y + r); };
   for (const i of d.items) {
     const p = i.points, r = i.type === "circle" ? Math.hypot(p[2] - p[0], p[3] - p[1]) / 1000 : 0;
@@ -77,9 +80,10 @@ function busyPart({ data: d }: Plan, metres: number) {
 }
 
 // The map with the strategy on it. It opens on the part that is drawn on; wheel, drag, pinch and the buttons move it
-function MapStage({ plan, map }: { plan: Plan; map: (typeof maps)[number] }) {
+function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string }) {
   const box = useRef<HTMLDivElement>(null), fingers = useRef(new Map<number, { x: number; y: number }>());
   const [at, setAt] = useState<Spot | null>(null);
+  const places = placeNames[map.id] ?? [];
   const hold = (s: Spot): Spot => {
     const { clientWidth: w, clientHeight: h } = box.current!, side = Math.min(Math.max(s.side, Math.min(w, h)), Math.max(w, h) * 6), k = side / s.side;
     const keep = (v: number, room: number) => (side <= room ? (room - side) / 2 : Math.min(0, Math.max(room - side, v)));
@@ -126,13 +130,14 @@ function MapStage({ plan, map }: { plan: Plan; map: (typeof maps)[number] }) {
         className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing">
         {at && (
           <div className="absolute left-0 top-0" style={{ width: at.side, height: at.side, transform: `translate(${at.x}px, ${at.y}px)` }}>
-            <Image src={mapArt[map.id]} alt="" fill sizes="100vw" draggable={false} />
-            {at.side > 1100 && (
+            <Image src={art ?? mapArt[map.id]} unoptimized={!!art} alt="" fill sizes="100vw" draggable={false} />
+            {!art && at.side > 1100 && (
               <div className="absolute inset-0 grid grid-cols-4" style={{ filter: map.look }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- ready-made map tiles */}
                 {Array.from({ length: 16 }, (_, i) => <img key={i} src={`/tiles/${map.id}/2/${i % 4}_${i >> 2}.webp`} alt="" draggable={false} className="size-full" />)}
               </div>
             )}
+            {places.filter((p) => p[3] || at.side >= 500).map(([name, x, y]) => <span key={name} className="town absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{name}</span>)}
             <BoardPreview data={plan.data} map={map.id} metres={map.metres} scale={at.side / 1000} big />
           </div>
         )}

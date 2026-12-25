@@ -9,6 +9,8 @@ import Icon from "./Icons";
 const field = "mt-1.5 h-11 w-full rounded-lg border border-edge bg-bg px-3 outline-none hover:border-accent focus:border-accent";
 const MAX_BYTES = 25 * 1024 * 1024;
 const SIDE = 4096; // the most pixels a map keeps per side (iOS stops near 16.7 million)
+// "OverZone Erangel 2026-12-25 16.35.09.jpg" -> "Erangel"; "Screenshot_123.png" -> "Screenshot"
+const nameFrom = (file: string) => file.replace(/\.[^.]+$/, "").replace(/overzone/gi, " ").replace(/\d[\d\s._:-]*\d/g, " ").replace(/[\s_.()-]+/g, " ").trim().slice(0, 24).replace(/^./, (c) => c.toUpperCase());
 type Pic = { img: HTMLImageElement; fresh: boolean };
 type Spot = { z: number; x: number; y: number }; // z = zoom, 1 = just fills the square; x, y = the middle, 0..1 of the picture
 
@@ -42,7 +44,7 @@ export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onS
     if (!file) return;
     if (file.size > MAX_BYTES) return setErr(t.map.mapTooBig);
     load(URL.createObjectURL(file), true);
-    if (!name.trim()) setName(file.name.replace(/\.[^.]+$/, "").slice(0, 24));
+    if (!name.trim()) setName(nameFrom(file.name));
   };
 
   const move = (dx: number, dy: number, dz = 1) => setSpot((s) => {

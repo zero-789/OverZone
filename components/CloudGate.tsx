@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { loadCloud, loadError } from "@/lib/cloud";
+import { cloudOn, loadCloud, loadError } from "@/lib/cloud";
 import { t } from "@/lib/i18n";
 import type { IconName } from "./Icons";
 import Loading from "./Loading";
@@ -30,7 +30,7 @@ export default function CloudGate({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(id);
   }, [needed, path]);
 
-  if (!tool || state === "ok") return children;
+  if (!tool || state === "ok" || cloudOn()) return children; // boards already here: no loading screen in between
   if (state === "wait")
     return <Loading text={tool.text} icon={tool.icon} />;
   if (state === "slow")

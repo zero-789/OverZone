@@ -44,7 +44,7 @@ export const csvOf = (rows: Cell[][]) => "\ufeff" + rows.map((r) => r.map((c) =>
 export const statsCsv = (list: Played[], names: Map<string, string>) => csvOf(gameRows(list, names));
 export function download(file: Blob, name: string, end: string) {
   const a = document.createElement("a"), url = URL.createObjectURL(file);
-  a.href = url; a.download = `overzone-stats-${safe(name).replace(/[\s,]+/g, "-").toLowerCase()}.${end}`;
+  a.href = url; a.download = `OverZone stats ${safe(name)}.${end}`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -166,6 +166,6 @@ export function saveFile(name: string, data: string | Blob) {
 // all of it as one ZIP with the same folders. One file, because browsers stop a second download that starts by itself
 export function downloadAll() {
   const all = [...files()];
-  if (all.length) saveFile(`overzone-${new Date().toLocaleDateString("en-CA")}.zip`, new Blob([zip(all)], { type: "application/zip" }));
+  if (all.length) saveFile(`OverZone ${new Date().toLocaleDateString("en-CA")}.zip`, new Blob([zip(all)], { type: "application/zip" }));
   return all.length > 0;
 }

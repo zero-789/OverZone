@@ -102,7 +102,7 @@ begin
   delete from auth.users u where u.id = admin_delete.who;
 end $$;
 
--- short share links: the strategy waits here under 10 characters. Nobody can list them, and one account can keep 500
+-- short share links: the strategy waits here under 10 characters. Nobody can list them, and one account can keep 500 (10 MB, own map pictures count)
 create table if not exists public.shared (id text primary key, user_id uuid not null references auth.users on delete cascade, code text not null, made timestamptz not null default now());
 create index if not exists shared_user on public.shared (user_id);
 alter table public.shared enable row level security;
@@ -111,10 +111,10 @@ revoke all on public.shared from anon, authenticated;
 create or replace function public.share_plan(code text) returns text language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid(); short text;
 begin
-  if me is null or length(code) not between 20 and 100000 or code !~ '^[A-Za-z0-9_-]+$' then raise exception 'not allowed'; end if;
+  if me is null or length(code) not between 20 and 600000 or code !~ '^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)?$' then raise exception 'not allowed'; end if;
   short := left(translate(encode(sha256(convert_to(me::text || code, 'UTF8')), 'base64'), '+/', '-_'), 10); -- the same strategy gives the same link
   if not exists (select 1 from public.shared s where s.id = short) then
-    if (select count(*) >= 500 or coalesce(sum(length(s.code)), 0) > 5000000 from public.shared s where s.user_id = me) then raise exception 'too many links'; end if;
+    if (select count(*) >= 500 or coalesce(sum(length(s.code)), 0) > 10000000 from public.shared s where s.user_id = me) then raise exception 'too many links'; end if;
     insert into public.shared values (short, me, share_plan.code) on conflict do nothing;
   end if;
   return short;

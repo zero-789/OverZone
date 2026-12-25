@@ -9,7 +9,7 @@ import Icon from "@/components/Icons";
 import MapPanels from "@/components/MapPanels";
 import { CardButton, PlanCard, card, countsOf, cover, useMapInfo, when } from "@/components/SavedCards";
 import { NameWindow, PickSections, SectionView } from "@/components/Sections";
-import { cloudFlush, cloudRemove, cloudSave, cloudUser, loadCloud } from "@/lib/cloud";
+import { cloudFlush, cloudGet, cloudKeys, cloudOn, cloudRemove, cloudSave, cloudUser, loadCloud } from "@/lib/cloud";
 import type { BoardState } from "@/lib/board";
 import { supabase } from "@/lib/supabase/client";
 import { t } from "@/lib/i18n";
@@ -18,15 +18,29 @@ import { Plan, SavedPlan, listPlans, onMap, savePlan } from "@/lib/plans";
 import { LAST, Section, byAge, saveSection, sectionFor, toSection, withRef } from "@/lib/sections";
 
 type Row = { key: string; updated_at: string; data: unknown }; // data = { h: board } or { v: value }, see lib/store.ts
+// what this visit already knows, so Saved opens filled in; the account is asked again right after
+const times = new Map<string, string>();
+const known = (): Row[] => (cloudOn() ? cloudKeys("").map((key) => ({ key, data: cloudGet(key), updated_at: times.get(key) ?? new Date().toISOString() })) : []).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+const sort = (rows: Row[]) => {
+  const drawn = rows.find((r) => r.key === "maps:history"), board = (drawn?.data as { h?: Saved } | null)?.h ?? {};
+  return {
+    plans: rows.filter((r) => r.key.startsWith("plan:")).map((r): SavedPlan => ({ ...(r.data as { v: Plan }).v, id: r.key.slice(5), at: r.updated_at })),
+    sections: rows.filter((r) => r.key.startsWith("section:")).map((r) => toSection(r.key, r.data)).sort(byAge),
+    board: drawn && countsOf(board).length ? { updated: drawn.updated_at, data: board } : null,
+  };
+};
+const asked = (mine: Section[]) => { const at = new URLSearchParams(location.search).get("section"); return mine.some((s) => s.id === at) ? at! : ""; };
+
 type Picking = { ref: string; name: string } | { map: string; name: string };
 
 export default function SavedPage() {
-  const [ready, setReady] = useState(false);
-  const [mapBoard, setMapBoard] = useState<{ data: Saved; updated: string } | null>(null);
-  const [plans, setPlans] = useState<SavedPlan[]>([]);
+  const [first] = useState(() => sort(known()));
+  const [ready, setReady] = useState(cloudOn);
+  const [mapBoard, setMapBoard] = useState<{ data: Saved; updated: string } | null>(first.board);
+  const [plans, setPlans] = useState<SavedPlan[]>(first.plans);
   const [err, setErr] = useState("");
-  const [sections, setSections] = useState<Section[]>([]);
-  const [shown, setShown] = useState(""); // the open section, "" = everything
+  const [sections, setSections] = useState<Section[]>(first.sections);
+  const [shown, setShown] = useState(() => (cloudOn() ? asked(first.sections) : "")); // the open section, "" = everything
   const [adding, setAdding] = useState(false);
   const [picking, setPicking] = useState<Picking | null>(null);
   const info = useMapInfo();
@@ -35,14 +49,12 @@ export default function SavedPage() {
     // the last strokes may still be on their way to the account
     void loadCloud().catch(() => {}).then(cloudFlush).then(() => supabase().from("boards").select("key, updated_at, data").eq("user_id", cloudUser() ?? "").order("updated_at", { ascending: false })).then(({ data, error }) => {
       if (error) return setErr(t.saved.failed);
-      const rows = (data ?? []) as Row[];
-      const drawn = rows.find((r) => r.key === "maps:history"), board = (drawn?.data as { h?: Saved } | null)?.h ?? {};
-      setPlans(rows.filter((r) => r.key.startsWith("plan:")).map((r) => ({ ...(r.data as { v: Plan }).v, id: r.key.slice(5), at: r.updated_at })));
-      const mine = rows.filter((r) => r.key.startsWith("section:")).map((r) => toSection(r.key, r.data)).sort(byAge);
-      setSections(mine);
-      const at = new URLSearchParams(location.search).get("section");
-      setShown(mine.some((s) => s.id === at) ? at! : "");
-      setMapBoard(drawn && countsOf(board).length ? { updated: drawn.updated_at, data: board } : null);
+      const rows = (data ?? []) as Row[], now = sort(rows);
+      rows.forEach((r) => times.set(r.key, r.updated_at));
+      setPlans(now.plans);
+      setSections(now.sections);
+      setShown(asked(now.sections));
+      setMapBoard(now.board);
       setReady(true);
     });
   }, []);

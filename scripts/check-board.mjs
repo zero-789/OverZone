@@ -132,6 +132,11 @@ assert.ok(code.length < 900, `short enough (${code.length})`);
 assert.equal(await p.unpackPlan(code, ["rondo"]), null);
 assert.equal(await p.unpackPlan(code.slice(0, 40), [M]), null);
 assert.equal(await p.unpackPlan("%%%", [M]), null);
+// your own map travels after a dot, under the same id every time; anything that is not a picture is refused
+const mine = await p.packPlan({ ...plan }, { name: "Mine", km: 6 });
+const [one, two] = [await p.unpackPlan(`${mine}._9j_AA`, [M]), await p.unpackPlan(`${mine}._9j_AA`, [M])];
+assert.deepEqual([one.own.name, one.own.km, one.map === one.own.id, one.map === two.map, one.data.items.every((i) => i.map === one.map)], ["Mine", 6, true, true, true]);
+assert.equal(await p.unpackPlan(`${mine}.AAAA`, [M]), null);
 const linked = await p.unpackPlan(await p.packPlan({ name: "x", map: M, data: story }), [M]);
 const lt = r.timeline(linked.data, M, 8000, show);
 assert.deepEqual([lt.steps.length, lt.moves.length, lt.steps[3].from === lt.moves[0].to, lt.steps[3].id === linked.data.items[1].id], [4, 1, true, true], "a shared link keeps the order");

@@ -1,6 +1,5 @@
-import { ViewTransition } from "react";
-
-// One page fades into the next (globals.css, .page). A browser that can't do that shows the new page at once
+// The new page is there at once and only its last bit of light fades in. No crossfade: two pages over each other
+// read as a glitch, and the browser stretches the old one when a scrollbar comes or goes
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <ViewTransition name="page" share="page" default="none"><div className="h-full">{children}</div></ViewTransition>;
+  return <div className="page-swap h-full">{children}</div>;
 }

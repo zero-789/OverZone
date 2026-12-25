@@ -140,7 +140,9 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 
 /* Moving to another page. Not in the reduced-motion list below: switching motion on would play it again as a black flash */
 .page-in { animation: page-in 0.25s ease-out; }
-/* page to page, and map to map: a short crossfade in place, nothing slides or stretches */
+.page-swap { animation: page-swap 0.15s ease-out; }
+@keyframes page-swap { from { opacity: 0.5; } }
+/* map to map: a short crossfade in place, nothing slides or stretches */
 ::view-transition-group(*) { animation: none; }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.2s; height: 100%; object-fit: cover; object-position: top; }
 @keyframes page-in { from { opacity: 0; } }

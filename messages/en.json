@@ -564,7 +564,7 @@
     "replaceIt": "Replace mine",
     "shareHelp": "Anyone with this link can see the strategy, without an account. They get their own copy, so yours can't change.",
     "shareNote": "Player pictures are not part of the link.",
-    "shareOwn": "Your own maps stay on this device, so they can't be shared with a link. Download an image instead.",
+    "shareFailed": "The link couldn't be made. Check your connection and try again, or download an image.",
     "oldBrowser": "This browser is too old to make a link. Update it and try again.",
     "long": "This is a big plan, so the link has {n} characters. Discord only takes 2,000 in one message.",
     "copy": "Copy",
@@ -962,7 +962,7 @@
           "Who can see your work",
           [
             "Only you. The person who runs OverZone can reach the database to fix problems or delete an account.",
-            "A strategy you share by link can be seen by everyone who has the link. We keep a copy for that link until your account is deleted. Some links hold the whole strategy themselves: those can't be taken back."
+            "A strategy you share by link, with your own map if it is on one, can be seen by everyone who has the link. We keep a copy for that link until your account is deleted. Some links hold the whole strategy themselves: those can't be taken back."
           ]
         ],
         [
