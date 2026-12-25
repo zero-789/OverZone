@@ -140,6 +140,9 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 
 /* Moving to another page. Not in the reduced-motion list below: switching motion on would play it again as a black flash */
 .page-in { animation: page-in 0.25s ease-out; }
+/* page to page, and map to map: a short crossfade in place, nothing slides or stretches */
+::view-transition-group(*) { animation: none; }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.2s; height: 100%; object-fit: cover; object-position: top; }
 @keyframes page-in { from { opacity: 0; } }
 
 /* Home sections: heading and controls beside the content, so both fit on one screen */

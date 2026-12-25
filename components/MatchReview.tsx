@@ -201,9 +201,28 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
     <div className="h-full">
       <h1 className="sr-only">{event.name}</h1>
       <StreamBoard key={gameKey} src={src} frameKey={`${id}-${seek}-${stop}-${jump}`} board={`stream:${gameKey}`}
-        title={`${event.name} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} onPanel={() => setOpen(!open)} overlay={overlay}
+        title={`${event.name} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} empty={<FirstLink onSave={(video) => save({ video, start: "0:00", end: "" })} />} onPanel={() => setOpen(!open)} overlay={overlay}
         clip={{ start: seek, end: stop > seek ? stop : 0 }} onPrev={goPrev} onNext={goNext} />
     </div>
+  );
+}
+
+// A game without a video asks for one right where the video will be. A pasted link starts by itself
+function FirstLink({ onSave }: { onSave: (link: string) => string }) {
+  const [link, setLink] = useState(""), [err, setErr] = useState("");
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); setErr(link.trim() ? onSave(link) : t.feed.badLink); }}
+      className="float pointer-events-auto w-full max-w-lg rounded-xl p-5 text-left">
+      <label htmlFor="first-link" className="display block text-3xl leading-none">{t.feed.firstLink}</label>
+      <div className="mt-4 flex gap-2 max-sm:flex-col">
+        <input id="first-link" autoFocus value={link} inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://www.youtube.com/watch?v=..."
+          onChange={(e) => { setLink(e.target.value); setErr(""); }}
+          onPaste={(e) => { const v = e.clipboardData.getData("text").trim(); if (youtubeId(v)) { e.preventDefault(); onSave(v); } }}
+          className="h-11 min-w-0 rounded-lg border border-edge bg-bg px-3 text-text outline-none focus:border-accent sm:flex-1" />
+        <button className="cta min-h-11! px-6! text-xl!">{t.feed.firstPlay}</button>
+      </div>
+      <p role="status" className={`mt-3 text-sm ${err ? "font-bold text-red-400" : "text-muted"}`}>{err || t.feed.firstHelp}</p>
+    </form>
   );
 }
 

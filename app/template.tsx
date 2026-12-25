@@ -1,4 +1,6 @@
-// Every page fades in when you move to it (globals.css .page-in)
+import { ViewTransition } from "react";
+
+// One page fades into the next (globals.css, .page). A browser that can't do that shows the new page at once
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="page-in h-full">{children}</div>;
+  return <ViewTransition name="page" share="page" default="none"><div className="h-full">{children}</div></ViewTransition>;
 }

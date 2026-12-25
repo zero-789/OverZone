@@ -1,14 +1,14 @@
 "use client";
 
- 
 import Konva from "konva";
 import NextImage from "next/image";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image as KImage, Layer, Rect, Shape, Stage, Text } from "react-konva";
 import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
-import { useCustomMaps } from "@/lib/customMaps";
+import { type StoredMap, useCustomMaps } from "@/lib/customMaps";
 import { exportView } from "@/lib/exportImage";
 import { t } from "@/lib/i18n";
 import { layerColors, layerGlyph } from "@/lib/layers";
@@ -20,11 +20,11 @@ import { ReplayShow, replayAll } from "@/lib/replay";
 import { spotInfo } from "@/lib/spawns";
 import { useKept } from "@/lib/store";
 import { zones } from "@/lib/zones";
-import AddMapForm from "./AddMapForm";
+import MapForm from "./MapForm";
 import { BoardOverlay, BoardShapes, FxLayer, LayersWindow } from "./BoardParts";
 import Icon, { IconName, paths } from "./Icons";
 import { KeysWindow, useKeyText, useTip } from "./Keymap";
-import MapTiles from "./MapTiles";
+import MapTiles, { warmTiles } from "./MapTiles";
 import { FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, UiTip, chip } from "./MapUi";
 import ReplayPanel, { Transport } from "./Replay";
 import { RosterPanel } from "./Squad";
@@ -82,7 +82,7 @@ function moveView(view: View, size: Size, from: Point, to: Point, factor: number
   return limitView({ x, y, scale }, size);
 }
 
-// A map the user uploaded: one image fitted into the square (ponytail: no tiles, so very large images cost memory)
+// A map the user uploaded: one image that fills the square (ponytail: no tiles, so very large images cost memory)
 function CustomMapImage({ url }: { url: string }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
@@ -92,10 +92,8 @@ function CustomMapImage({ url }: { url: string }) {
     return () => { el.onload = null; };
   }, [url]);
   if (!img) return null;
-  const k = MAP / Math.max(img.width, img.height);
-  const w = img.width * k;
-  const h = img.height * k;
-  return <KImage image={img} x={(MAP - w) / 2} y={(MAP - h) / 2} width={w} height={h} />;
+  const s = Math.min(img.width, img.height); // maps added before MapForm.tsx made them square are cut here
+  return <KImage image={img} width={MAP} height={MAP} crop={{ x: (img.width - s) / 2, y: (img.height - s) / 2, width: s, height: s }} />;
 }
 
 const lines = (step: number) => Array.from({ length: Math.round(MAP / step) + 1 }, (_, i) => i * step);
@@ -122,7 +120,8 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const [view, setViewState] = useState<View>({ x: 0, y: 0, scale: 1 });
   const [mapPick, setMapId] = useKept("maps:map", maps[0].id);
   const custom = useCustomMaps();
-  const [addingMap, setAddingMap] = useState(false);
+  const [mapForm, setMapForm] = useState<string | null>(null); // "" = a new map, an id = change that one
+  const [mapStep, setMapStep] = useState<{ text: string; undo: () => Promise<unknown>; at: unknown } | null>(null); // the last change to your own maps, for undo
   // your own maps: 1 km grid squares, size from the upload form
   const allMaps: MapInfo[] = [...maps, ...custom.list.map((c) => ({ id: c.id, name: c.name, km: c.km, metres: c.km * 1000, cell: 1000, url: c.url }))];
   // a map of your own that is not on this device opens as the first map
@@ -279,12 +278,12 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
   // High quality: fresh sharp tiles for this zoom plus your drawings at the same density
   const download = async () => {
-    if (busy || map.url || !stageRef.current || !baseRef.current || !b.fxRef.current) return;
-    const name = `overzone-${mapId}-${new Date().toLocaleString("sv").replace(/\D+/g, "-")}.png`; // each picture its own file
+    if (busy || !stageRef.current || !baseRef.current || !b.fxRef.current) return;
+    const name = `overzone-${map.url ? map.name.replace(/[^\p{L}\p{N}]+/gu, "-") : mapId}-${new Date().toLocaleString("sv").replace(/\D+/g, "-")}.jpg`; // each picture its own file
     setBusy(true);
     try {
       const inFolder = await exportView({
-        stage: stageRef.current, hide: [baseRef.current, b.fxRef.current], mapId,
+        stage: stageRef.current, hide: [baseRef.current, b.fxRef.current], mapId, picture: map.url,
         view: viewRef.current, size: sizeRef.current, name, title: named[mapId] ? `${map.name}, ${named[mapId]}` : map.name,
       });
       setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", name));
@@ -379,12 +378,40 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     player.play();
   };
 
+  // one map fades into the next, where the browser can do that
   const switchMap = (id: string) => {
-    b.dropAll();
-    setMapId(id);
-    setZone(undefined);
-    setView(centredView(sizeRef.current));
+    const change = () => {
+      b.dropAll();
+      setMapId(id);
+      setZone(undefined);
+      setView(centredView(sizeRef.current));
+    };
+    if (id === mapId || !document.startViewTransition) return change();
+    document.startViewTransition(() => flushSync(change));
   };
+
+  // your own maps. Every change can be undone, with the button in the note or with Undo itself
+  const putMap = async (m: StoredMap) => {
+    const from = mapId, before = await custom.put(m);
+    if (!before) switchMap(m.id);
+    setMapStep({
+      text: (before ? t.map.mapChanged : t.map.mapAdded).replace("{name}", m.name), at: b.hist.now,
+      undo: async () => { if (before) return custom.put(before); switchMap(from); await custom.remove(m.id); },
+    });
+  };
+  const removeMap = async (id: string, name: string) => {
+    const from = mapId;
+    if (id === mapId) switchMap(maps[0].id);
+    const before = await custom.remove(id);
+    if (before) setMapStep({ text: t.map.mapRemoved.replace("{name}", name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
+  };
+  const undoMap = mapStep && mapStep.at === b.hist.now ? () => { setMapStep(null); void mapStep.undo(); } : null; // after a drawing, Undo is about the drawing again
+  const dock = undoMap ? { ...b, draw: { ...b.draw, canUndo: true, undo: undoMap } } : b;
+  useEffect(() => {
+    if (!mapStep) return;
+    const id = setTimeout(() => setMapStep((s) => (s === mapStep ? { ...s, text: "" } : s)), 9000); // the note goes, Undo keeps working
+    return () => clearTimeout(id);
+  }, [mapStep]);
 
   const showPlan = (p: Plan) => {
     if (p.map !== mapId) switchMap(p.map);
@@ -414,6 +441,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const nextMap = (step: number) => switchMap(allMaps[(allMaps.findIndex((m) => m.id === mapId) + step + allMaps.length) % allMaps.length].id);
   useEffect(() => {
     actions.current = {
+      ...(undoMap ? { undo: undoMap } : {}),
       stopView: () => cancelAnimationFrame(anim.current),
       esc: () => (layersOpen ? (setLayersOpen(false), true) : false),
       panel: () => setPanelOpen(!panelOpen), dock: () => setDockPinned(!dockPinned), layers: () => setLayersOpen(!layersOpen),
@@ -563,6 +591,13 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       <BoardOverlay b={b} view={view} size={size} />
 
+      {mapForm !== null && <MapForm now={custom.list.find((m) => m.id === mapForm)} onSave={putMap} onClose={() => setMapForm(null)} />}
+      {mapStep?.text && undoMap && (
+        <p role="status" className="float drop-in absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl py-1 pl-4 pr-1 max-sm:top-[4.25rem]">
+          <span className="truncate">{mapStep.text}</span>
+          <button onClick={undoMap} className="glow min-h-11 rounded-lg px-3 font-bold text-accent">{t.draw.undo}</button>
+        </p>
+      )}
       <StrategyMenu board={b.hist.now} map={map} allMaps={allMaps} win={plans} setWin={setPlans} named={named} setNamed={setNamed} said={said} setSaid={setSaid} planId={planId} onOpen={showPlan} onDownload={() => void download()} busy={busy} />
 
       {/* one strip at the top: the replay while it runs, or why the map does not move */}
@@ -589,7 +624,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
         <StylePanel b={b} />
 
-        <ToolDock b={b} pinned={dockPinned} setPinned={setDockPinned} />
+        <ToolDock b={dock} pinned={dockPinned} setPinned={setDockPinned} />
       </div>
 
       {/* mouse only: a finger covers the spot it points at. Above the dock where that fills the row */}
@@ -670,8 +705,8 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
           <IconBtn icon="grab" size={circleBtn} active={b.carryOn} label={tip(t.map.carry, "carry")} onClick={() => b.setCarryOn(!b.carryOn)} />
           <IconBtn icon="grid" size={circleBtn} active={showGrid} label={tip(t.map.grid, "grid")} onClick={() => setShowGrid(!showGrid)} />
           <IconBtn icon="layers" size={circleBtn} active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => setLayersOpen(!layersOpen)} />
-          <IconBtn icon="download" size={circleBtn} disabled={busy || !!map.url}
-            label={map.url ? t.map.noExportCustom : busy ? t.map.saving : tip(t.map.download, "save")} onClick={() => void download()} />
+          <IconBtn icon="download" size={circleBtn} disabled={busy}
+            label={busy ? t.map.saving : tip(t.map.download, "save")} onClick={() => void download()} />
         </div>
       </div>
 
@@ -685,11 +720,11 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                     <div className="grid grid-cols-3 gap-1.5">
                       {allMaps.map((m) => (
                         <div key={m.id} className="relative">
-                          <button onClick={() => switchMap(m.id)} aria-pressed={m.id === mapId}
+                          <button onClick={() => switchMap(m.id)} onPointerEnter={() => { if (!m.url) warmTiles(m.id, centredView(size), size); }} aria-pressed={m.id === mapId}
                             className={`glow relative block h-20 w-full overflow-hidden rounded-lg text-left ${
                               m.id === mapId ? "outline-2 -outline-offset-2 outline-accent" : ""
                             }`}>
-                            <NextImage src={m.url ?? `/tiles/${m.id}/0/0_0.webp`} unoptimized={!!m.url} alt="" fill sizes="96px" className="object-cover" style={{ filter: m.look }} />
+                            <NextImage src={m.url ?? `/tiles/${m.id}/0/0_0.webp`} unoptimized alt="" fill sizes="96px" className="object-cover" style={{ filter: m.look }} />
                             <span className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
                             <span className="absolute inset-x-1.5 bottom-1">
                               <span className={`display block truncate text-lg leading-none ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>
@@ -697,29 +732,24 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                             </span>
                           </button>
                           {m.url && (
-                            <button aria-label={`${t.map.removeMap}: ${m.name}`} data-tip={t.map.removeMap}
-                              onClick={() => {
-                                if (!window.confirm(t.map.removeMapAsk)) return;
-                                if (m.id === mapId) switchMap(maps[0].id);
-                                void custom.remove(m.id);
-                              }}
-                              className="glow absolute -right-1 -top-1 grid size-5 place-items-center rounded-full border border-line bg-panel text-muted hover:text-text">
-                              <Icon name="close" className="size-3" />
-                            </button>
+                            <span className="absolute right-0.5 top-0.5 flex gap-0.5">
+                              <button aria-label={`${t.map.changeMap}: ${m.name}`} data-tip={t.map.changeMap} onClick={() => setMapForm(m.id)}
+                                  className="glow grid size-7 place-items-center rounded-md bg-bg/85 text-text hover:text-accent pointer-coarse:size-9">
+                                  <Icon name="edit" className="size-4" />
+                                </button>
+                              <button aria-label={`${t.map.removeMap}: ${m.name}`} data-tip={t.map.removeMap} onClick={() => void removeMap(m.id, m.name)}
+                                  className="glow grid size-7 place-items-center rounded-md bg-bg/85 text-text hover:text-accent pointer-coarse:size-9">
+                                  <Icon name="trash" className="size-4" />
+                                </button>
+                            </span>
                           )}
                         </div>
                       ))}
-                      {!addingMap && (
-                        <button onClick={() => setAddingMap(true)}
-                          className="glow flex items-center justify-center gap-1 rounded-lg border border-dashed border-line px-2 py-1.5 text-xs font-bold text-muted hover:text-text">
-                          <Icon name="plus" className="size-3.5" /> {t.map.addMap}
-                        </button>
-                      )}
+                      <button onClick={() => setMapForm("")}
+                        className="glow flex h-20 items-center justify-center gap-1 rounded-lg border border-dashed border-line px-2 py-1.5 text-xs font-bold text-muted hover:text-text">
+                        <Icon name="plus" className="size-3.5" /> {t.map.addMap}
+                      </button>
                     </div>
-                    {addingMap && (
-                      <AddMapForm onClose={() => setAddingMap(false)}
-                        onAdd={async (file, name, km) => { switchMap(await custom.add(file, name, km)); }} />
-                    )}
                     <p className="mt-1.5 text-xs text-muted">{prevKey && <Kbd>{prevKey}</Kbd>} {nextKey && <Kbd>{nextKey}</Kbd>} {t.map.switchMap}</p>
                   </Section>
                 )}

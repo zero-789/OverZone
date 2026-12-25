@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactElement, useState } from "react";
+import { useEffect, useState } from "react";
 import { Image as KonvaImage } from "react-konva";
 import { slowNet } from "@/lib/net";
 
@@ -14,8 +14,13 @@ type View = { x: number; y: number; scale: number };
 
 const cache = new Map<string, HTMLImageElement>();
 
+// Every map on screen hears about every tile. A tile can be asked for by one map and shown by the next: with one
+// listener per tile the new map stayed empty until you moved it.
+const waiting = new Set<() => void>();
+const onLoad = () => waiting.forEach((fn) => fn());
+
 // Returns the tile if it has loaded. Otherwise starts loading it and returns null.
-function getTile(url: string, onLoad: () => void) {
+function getTile(url: string) {
   let img = cache.get(url);
   if (img) {
     cache.delete(url); // move to the end = most recently used
@@ -34,6 +39,9 @@ function getTile(url: string, onLoad: () => void) {
   while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
+
+// Ask for the tiles of a map before it opens (pointing at its button)
+export const warmTiles = (mapId: string, view: View, size: Size) => tilesFor(mapId, view, size).forEach((p) => getTile(p.url));
 
 export default function MapTiles({
   mapId,
@@ -59,7 +67,20 @@ export default function MapTiles({
     };
   });
 
-  if (size.width === 0 || view.scale <= 0) return null;
+  useEffect(() => { waiting.add(refresh); return () => { waiting.delete(refresh); }; }, [refresh]);
+
+  return (
+    <>
+      {tilesFor(mapId, view, size).map(({ url, x, y, side }) => {
+        const img = getTile(url);
+        return img && <KonvaImage key={url} image={img} x={x} y={y} width={side} height={side} listening={false} perfectDrawEnabled={false} />;
+      })}
+    </>
+  );
+}
+
+function tilesFor(mapId: string, view: View, size: Size) {
+  if (size.width === 0 || view.scale <= 0) return [];
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2); // the canvas itself stops at 2
   const wanted = Math.ceil(Math.log2((MAP * view.scale * dpr) / TILE) - 0.25) - (slowNet() ? 1 : 0);
@@ -73,7 +94,7 @@ export default function MapTiles({
   const y1 = Math.min(MAP, (size.height - view.y) / view.scale);
   const pad = 0.5 / view.scale; // hides hairline gaps between tiles
 
-  const out: ReactElement[] = [];
+  const out: { url: string; x: number; y: number; side: number }[] = [];
   for (const z of levels) {
     const n = 2 ** z;
     const step = MAP / n;
@@ -83,15 +104,9 @@ export default function MapTiles({
     const yb = Math.min(n - 1, Math.ceil(y1 / step) - 1);
     for (let x = xa; x <= xb; x++) {
       for (let y = ya; y <= yb; y++) {
-        const img = getTile(`/tiles/${mapId}/${z}/${x}_${y}.webp`, refresh);
-        if (!img) continue;
-        out.push(
-          <KonvaImage key={`${mapId}-${z}-${x}-${y}`} image={img}
-            x={x * step} y={y * step} width={step + pad} height={step + pad}
-            listening={false} perfectDrawEnabled={false} />
-        );
+        out.push({ url: `/tiles/${mapId}/${z}/${x}_${y}.webp`, x: x * step, y: y * step, side: step + pad });
       }
     }
   }
-  return <>{out}</>;
+  return out;
 }

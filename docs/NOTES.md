@@ -11,7 +11,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Motion: lib/motion.ts. Everything moves from the start on every page load, also with Windows "Animation effects" off (mohammed asked for this). Pause sets html[data-paused]: only the big map on Home stops, until the next load. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for visitors with reduced motion, because browsers turn that off there.
 - Login pictures: components/AuthShow.tsx. The picture and the heading follow the page someone wants to open (?next=): live Erangel for Maps, arrows on Pochinki for Map Feed, the example card for Stats, three maps with a plan for Saved.
 - Live count: components/Online.tsx in the header calls here() in the database (docs/database.sql) every 45 s, every 10 s for an admin. Only an account with profiles.role = 'admin' gets the number.
-- Place names on Maps: data/names.json, drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Small places show from zoom 2.2.
+- Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Small places show from zoom 2.2.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)
 - Plain WebGL2, no library. Home (with controls), login and signup. An example, not match data.
@@ -54,9 +54,10 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Map Feed shows no distances, angles or times and has no measure tool (`b.metric` = false): the broadcast map has no fixed size. mohammed asked for this.
 - Your own sections on Saved: lib/sections.ts, one row "section:<id>" with refs to strategies; components/Sections.tsx (view and windows), SavedCards.tsx (cards). Save strategy starts with the section you were last in. A map itself is never in a section, only a copy as a strategy.
 - StrategyMenu.tsx (top left): save, open, download, share. lib/plans.ts: a strategy = one map's objects under a name, saved as "plan:<id>" in the boards table. A share link holds the whole strategy after `/plan#` (packed, no pictures); unpackPlan checks every value because anyone can write a link. /plan is public, needs no account, and hands the strategy to Maps through sessionStorage.
-- Downloaded images get a strip with the site name and the map rights (lib/exportImage.ts).
+- Downloaded images: only the map part of the screen, JPEG, at most 9 megapixels, with a strip for the site name and the map rights (lib/exportImage.ts).
 - Coordinates at the bottom left: grid square and metres from the top left corner of the map, written straight to the DOM.
-- Add your own map: AddMapForm.tsx, lib/customMaps.ts, IndexedDB "zxfps.maps".
+- Page to page and map to map is a 0.2 s crossfade (app/template.tsx, switchMap in MapViewer.tsx, ::view-transition in globals.css).
+- Your own maps: MapForm.tsx (the user picks a square part of any picture), lib/customMaps.ts, IndexedDB "zxfps.maps". Add, change and remove can be undone (`undoMap` in MapViewer.tsx) until the next drawing. Always a square, so saving and downloading work like on Erangel.
 - From 1440 px the icon bar stands in line with the tools and the zoom buttons are on the left, so the side window never covers them.
 
 ## Map Feed (/feed/[id])

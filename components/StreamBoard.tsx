@@ -33,9 +33,10 @@ function viewOf(size: { width: number; height: number }, v: Zoom): View {
 // The tournament video fills the screen (cropped, never letterboxed) with the Maps tools on top (useBoard).
 // Watch = no tool: wheel zooms, drag pans when zoomed, a click on nothing plays / pauses.
 // No distances or angles here: the broadcast map changes size, so they would not be true.
-export default function StreamBoard({ src, frameKey, title, board, videoOn, onVideo, onPanel, overlay, clip, onPrev, onNext }: {
+export default function StreamBoard({ src, frameKey, title, board, videoOn, onVideo, empty, onPanel, overlay, clip, onPrev, onNext }: {
   src: string | null; frameKey: string; title: string; board: string;
   videoOn: boolean; onVideo: () => void; onPanel: () => void;
+  empty: React.ReactNode; // shown in the middle while the game has no video
   overlay?: (roster: (kind: UnitKind) => React.ReactNode) => React.ReactNode;
   clip: { start: number; end: number }; onPrev?: () => void; onNext?: () => void;
 }) {
@@ -146,9 +147,6 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
             className={`absolute left-0 top-0 max-w-none border-0 ${videoOn ? "" : "invisible"}`} referrerPolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
         )}
-        {videoOn && !src && (
-          <p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-muted">{t.feed.noVideo}</p>
-        )}
         {/* the pad takes every click (YouTube never gets focus), so wheel zoom and the keys always work */}
         <div ref={boxRef} {...b.padProps}
           className={`absolute inset-0 z-10 touch-none ${b.cursorClass(zoom.z > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-default")}`}>
@@ -163,6 +161,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
         </div>
       </div>
 
+      {videoOn && !src && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-6">{empty}</div>}
       <BoardOverlay b={b} view={view} size={size} />
       {overlay?.((kind) => <RosterPanel kind={kind} b={b} />)}
 

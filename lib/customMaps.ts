@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // Maps the user uploads: the image lives in IndexedDB (too big for localStorage), on this device only.
-type Stored = { id: string; name: string; km: number; blob: Blob };
+export type StoredMap = { id: string; name: string; km: number; blob: Blob };
 export type CustomMap = { id: string; name: string; km: number; url: string };
 
 const DB = "zxfps.maps";
@@ -26,13 +26,14 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
   });
 }
 
-const readAll = () => run<Stored[]>("readonly", (s) => s.getAll());
+const readAll = () => run<StoredMap[]>("readonly", (s) => s.getAll());
+export const newMapId = () => `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export function useCustomMaps() {
   const [list, setList] = useState<CustomMap[]>([]);
   const urls = useRef<string[]>([]);
 
-  const show = (all: Stored[]) => {
+  const show = (all: StoredMap[]) => {
     urls.current.forEach((u) => URL.revokeObjectURL(u));
     const next = all.map(({ blob, ...m }) => ({ ...m, url: URL.createObjectURL(blob) }));
     urls.current = next.map((m) => m.url);
@@ -50,15 +51,18 @@ export function useCustomMaps() {
 
   return {
     list,
-    async add(file: Blob, name: string, km: number) {
-      const id = `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      await run("readwrite", (s) => s.put({ id, name, km, blob: file } satisfies Stored));
+    // put = a new map, or another picture, name or size for one that is there. Gives what was there before, for undo
+    async put(m: StoredMap) {
+      const before = await run<StoredMap | undefined>("readonly", (s) => s.get(m.id));
+      await run("readwrite", (s) => s.put(m));
       show(await readAll());
-      return id;
+      return before;
     },
     async remove(id: string) {
+      const before = await run<StoredMap | undefined>("readonly", (s) => s.get(id));
       await run("readwrite", (s) => s.delete(id));
       show(await readAll());
+      return before;
     },
   };
 }

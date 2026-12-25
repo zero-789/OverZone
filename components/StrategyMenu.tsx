@@ -106,13 +106,13 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
         <ul className="float w-64 overflow-hidden rounded-xl py-1.5">
           {row("bookmark", t.plans.save, keys.save, () => pick("save"))}
           {row("folder", t.plans.open, keys.open, () => pick("open"))}
-          {row("download", busy ? t.map.saving : t.plans.image, keys.image, () => { setMenu(false); onDownload(); }, busy || !!map.url)}
+          {row("download", busy ? t.map.saving : t.plans.image, keys.image, () => { setMenu(false); onDownload(); }, busy)}
           {row("link", t.plans.share, keys.share, () => pick("share"))}
         </ul>
       )}
       <p role="status" className={said ? "float max-w-[min(24rem,80vw)] rounded-lg px-3 py-2 text-sm" : "sr-only"}>{said}</p>
 
-      {win === "save" && <SaveWindow start={named[map.id] ?? ""} map={map} empty={isEmpty(here)} onSave={save} onClose={() => setWin(null)} />}
+      {win === "save" && <SaveWindow start={named[map.id] ?? ""} map={map} empty={!map.url && isEmpty(here)} onSave={save} onClose={() => setWin(null)} />}
       {win === "share" && <ShareWindow plan={{ name: named[map.id] ?? map.name, map: map.id, data: here }} own={!!map.url || !maps.some((m) => m.id === map.id)} onClose={() => setWin(null)} />}
       {win === "open" && (
         <Dialog title={t.plans.open} onClose={() => setWin(null)}>
