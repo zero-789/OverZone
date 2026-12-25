@@ -53,13 +53,13 @@ export default function AccountMenu() {
   };
 
   if (email === undefined) return null;
-  if (!email) return <Link href="/login" className="-mr-3 flex min-h-11 items-center px-3 text-sm font-bold text-accent">{t.auth.logIn}</Link>;
+  if (!email) return <Link href="/login" className="-mr-3 flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-bold text-accent">{t.auth.logIn}</Link>;
   const show = () => { if (open) return setOpen(false); loadCloud().then(() => setOpen(true), () => setOpen(true)); };
   return (
     <div ref={box} className="relative">
       <button ref={button} onClick={show} aria-expanded={open} aria-label={t.account.title} title={email} className="-mr-2 flex min-h-11 items-center gap-2 rounded-lg px-2 transition-colors hover:text-accent">
         <span aria-hidden className="display grid size-9 place-items-center rounded-full bg-accent text-xl leading-none text-bg">{email[0].toUpperCase()}</span>
-        <Icon name="chevron" className={`size-5 text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <Icon name="chevron" className={`size-5 text-muted max-sm:hidden transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
       {open && <div className="float drop-in absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-xl p-2"><AccountPanel email={email} onClose={() => setOpen(false)} onLogOut={() => void logOut()} /></div>}
     </div>

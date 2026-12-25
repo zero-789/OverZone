@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cloudFlush, loadCloud } from "@/lib/cloud";
 import { canFolder, downloadAll, folderOpen, folderPick, folderResume, folderStart, folderStop, folderSync, importPlans, useFolder } from "@/lib/folder";
+import { picked } from "@/lib/customMaps";
 import { t } from "@/lib/i18n";
 import Icon from "./Icons";
 
@@ -28,7 +29,12 @@ export function OpenLocal({ text, onOpened, onSay }: { text: string; onOpened: (
   };
   return (
     <>
-      <input ref={input} type="file" accept=".json,application/json" multiple hidden onChange={(e) => { const l = [...(e.target.files ?? [])]; e.target.value = ""; if (l.length) void take(loadCloud().then(() => importPlans(l)), true); }} />
+      <input ref={input} type="file" accept=".json,application/json,image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => {
+        const l = [...(e.target.files ?? [])], pic = l.find((x) => x.type.startsWith("image/"));
+        e.target.value = "";
+        if (pic) { picked.file = pic; return router.push("/maps"); } // a picture becomes a map of your own
+        if (l.length) void take(loadCloud().then(() => importPlans(l)), true);
+      }} />
       <button disabled={busy} title={t.folder.openHelp} className={btn} onClick={() => { if (f.status === "none") input.current!.click(); else void take(folderOpen(), false); }}><Icon name="folder" className="size-5 text-accent" />{text}</button>
     </>
   );

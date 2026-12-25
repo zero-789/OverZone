@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 export type StoredMap = { id: string; name: string; km: number; blob: Blob };
 export type CustomMap = { id: string; name: string; km: number; url: string };
 
+// a picture chosen on another page, on its way to the "own map" window on Maps
+export const picked: { file?: File } = {};
+
 const DB = "zxfps.maps";
 const STORE = "maps";
 

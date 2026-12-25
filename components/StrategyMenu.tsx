@@ -103,7 +103,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
 
   return (
     <div ref={root} data-keep className="absolute left-3 top-3 z-30 flex flex-col items-start gap-2" onKeyDown={(e) => { if (e.key === "Escape" && menu) { e.stopPropagation(); setMenu(false); } }}>
-      <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="float glow flex h-[3.125rem] max-w-[min(14rem,45vw)] items-center gap-2 rounded-xl px-3 font-bold">
+      <button onClick={() => setMenu(!menu)} aria-expanded={menu} className="float glow flex h-[3.125rem] max-sm:h-10 max-sm:px-2.5 max-sm:text-sm max-w-[min(14rem,45vw)] items-center gap-2 rounded-xl px-3 font-bold">
         <Icon name="folder" className="size-5 shrink-0 text-accent" />
         <span className="truncate">{named[map.id] ?? t.plans.menu}</span>
         <Icon name="chevron" className={`size-4 shrink-0 text-muted transition-transform duration-150 ${menu ? "rotate-180" : ""}`} />

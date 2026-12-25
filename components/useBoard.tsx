@@ -673,6 +673,12 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       const add = e.shiftKey || e.ctrlKey || e.metaKey;
       // a checkpoint of a route
       const cp = add ? null : checkpointAt(p);
+      // a finger with no tool moves the map, also when it lands on a drawing: a tap picks that one, and then a finger can drag it
+      const swipe = e.pointerType === "touch" && tool === "move" && !carryOn;
+      if (cp && swipe && !sel.units.includes(cp.id)) {
+        pressed.current = { kind: "units", id: cp.id };
+        return;
+      }
       if (cp) {
         const now = nowMs();
         const l = lastCp.current;
@@ -705,6 +711,10 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
           tap.current = null;
           return;
         }
+      }
+      if (hit && swipe && !inSel(sel, hit)) {
+        pressed.current = hit;
+        return;
       }
       if (hit && !hit.inside) {
         tap.current = null;
@@ -837,7 +847,10 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     } else if (wasTap && (!drag || drag.kind === "marquee" || drag.kind === "group")) {
       const add = e.shiftKey || e.ctrlKey || e.metaKey;
       const plain = mode === "move" && (draw.tool === "move" || draw.tool === "select") && !replaying;
-      if (plain && pressed.current) pickObj(pressed.current, add); // the inside of a shape
+      if (plain && pressed.current) { // the inside of a shape, or anything under a finger
+        pickObj(pressed.current, add);
+        lastTap.current = { t: nowMs(), p: at }; // a second tap on a text edits it
+      }
       else {
         if (plain && !add) clearSel();
         tapAt(wasTap, tapShift.current);
@@ -857,6 +870,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     pointers.current.clear();
     tap.current = null;
   };
+  // the page is in front again: no finger is down any more
+  const wake = () => { if (pointers.current.size) onPointerCancel(); };
   // the map is about to change: end whatever is being dragged or drawn, or it would land on the other one
   const dropAll = () => {
     cancelCarry();
@@ -964,7 +979,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, pickTool, toolOn, run,
     routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, dropAll,
     applyCircles, zoneStep, zSteps, cursor, eraseHot, marquee, editor, openEditor, commitEditor, linkAt,
-    padProps, cursorClass, hint, fxRef, kickFx, laser, born, keysOpen,
+    padProps, wake, cursorClass, hint, fxRef, kickFx, laser, born, keysOpen,
   };
 }
 export type Board = ReturnType<typeof useBoard>;

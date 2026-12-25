@@ -135,7 +135,7 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
 
   if (hidden) return null;
   return (
-    <div className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-4xl flex-wrap items-center gap-1 rounded-2xl max-sm:justify-between float p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <div data-bars className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-4xl flex-wrap items-center gap-1 rounded-2xl max-sm:justify-between float p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       <IconBtn icon="prev" label={tip(t.feed.prevGame, "prevGame")} disabled={!onPrev} onClick={() => onPrev?.()} />
       <IconBtn icon="rotl" label={tip(t.feed.back10, "back10")} onClick={() => seek(time - 10)} />
       <IconBtn icon={playing ? "pause" : "play"} active label={tip(playing ? t.replay.pause : t.replay.play, "play")} onClick={toggle} />

@@ -30,6 +30,26 @@ const glyphPath = (name: string) => {
 };
 const lines = (step: number) => Array.from({ length: Math.round(MAP / step) + 1 }, (_, i) => i * step);
 
+// Is this point (with some room around it, in screen pixels) on the canvas? What is off screen is not painted: that is what kept a phone busy
+const onScreen = (c: CanvasRenderingContext2D, k: number, room: number) => {
+  const m = c.getTransform(), pad = room * k;
+  const x0 = -m.e / m.a - pad, y0 = -m.f / m.d - pad, x1 = (c.canvas.width - m.e) / m.a + pad, y1 = (c.canvas.height - m.f) / m.d + pad;
+  return (x: number, y: number) => x > x0 && x < x1 && y > y0 && y < y1;
+};
+// the names in drawing order with their width per pixel of letter size, measured once
+type Name = { rows: string[]; x: number; y: number; big: number; w: number };
+const measured = new WeakMap<Place[], { list: Name[]; family: string }>();
+function namesOf(c: CanvasRenderingContext2D, places: Place[]) {
+  const kept = measured.get(places);
+  if (kept) return kept;
+  const family = getComputedStyle(document.body).fontFamily;
+  c.font = `600 100px ${family}`;
+  const list = places.map(([name, x, y, big]) => { const rows = name.split("\n"); return { rows, x, y, big, w: Math.max(...rows.map((r) => c.measureText(r).width)) / 100 }; }).sort((a, b) => b.big - a.big);
+  const all = { list, family };
+  if (document.fonts.status === "loaded") measured.set(places, all); // before that the letters have another width
+  return all;
+}
+
 export function spotShown(spawn: Spawn, spot: Spot, kinds: string[], hidden: string[], fixedOnly: boolean) {
   const layer = spawn.layers[spot[2] as number];
   if (!kinds.includes(layer.id)) return false;
@@ -75,16 +95,12 @@ export const MapNames = memo(function MapNames({ places, scale }: { places: Plac
       c.strokeStyle = "rgba(8,10,16,0.85)";
       c.fillStyle = "#ffffff";
       const f = Math.min(1, Math.max(0.78, scale / 1.4)); // the whole map on screen: smaller, so every name has room
-      const family = getComputedStyle(document.body).fontFamily;
-      const font = (big: number) => { c.font = `600 ${(big ? 15 : 13) * f * k}px ${family}`; };
-      const list = places.map(([name, x, y, big]) => ({ rows: name.split("\n"), x, y, big })).sort((a, b) => b.big - a.big);
-      const room = fitNames(list.map(({ rows, x, y, big }) => {
-        font(big);
-        return { x: x * MAP * scale, y: y * MAP * scale, w: Math.max(...rows.map((r) => c.measureText(r).width)) * scale, h: rows.length * 14 * f };
-      }));
+      const { list, family } = namesOf(c, places), shown = onScreen(c, k, 90);
+      const px = (big: number) => (big ? 15 : 13) * f;
+      const room = fitNames(list.map(({ rows, x, y, big, w }) => ({ x: x * MAP * scale, y: y * MAP * scale, w: w * px(big), h: rows.length * 14 * f })));
       list.forEach(({ rows, x, y, big }, n) => {
-        if (!room[n]) return; // zoomed far out: it would lie on another name
-        font(big);
+        if (!room[n] || !shown(x * MAP, y * MAP)) return; // zoomed far out: it would lie on another name
+        c.font = `600 ${px(big) * k}px ${family}`;
         rows.forEach((line, i) => { // a long one takes two lines, like on the game's own map
           const at = y * MAP + (i - (rows.length - 1) / 2) * 14 * f * k;
           c.strokeText(line, x * MAP, at);
@@ -107,9 +123,11 @@ export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden, 
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.lineWidth = 1.5 * k;
+      const shown = onScreen(c, k, 12);
       for (const spot of spawn.spots) {
         const [x, y, g] = spot as number[];
         const chance = spot[3] as number | null;
+        if (!shown(x * MAP, y * MAP)) continue;
         const id = spawn.layers[g].id;
         if (!spotShown(spawn, spot, kinds, hidden, fixedOnly)) continue;
         const fixed = chance === 100;

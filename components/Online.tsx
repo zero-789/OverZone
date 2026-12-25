@@ -33,7 +33,7 @@ export default function Online() {
   return (
     <>
       <button title={t.admin.onlineHint} onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-2 whitespace-nowrap text-sm font-bold tabular-nums hover:text-accent">
-        <span aria-hidden className="load-pulse size-2.5 rounded-full bg-[#5fe07a]" />{count} {t.admin.online}
+        <span aria-hidden className="load-pulse size-2.5 rounded-full bg-[#5fe07a]" />{count} <span className="max-sm:sr-only">{t.admin.online}</span>
       </button>
       {open && <AdminPeople count={count} onClose={() => setOpen(false)} />}
     </>

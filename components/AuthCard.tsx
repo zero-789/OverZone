@@ -36,6 +36,15 @@ export function GoogleButton({ next }: { next: string }) {
     c.onmessage = (e) => { if (e.data === "ok") location.assign(next); else setFailed(true); };
     return () => c.close();
   }, [next]);
+  // came back with the browser's Back button: the old page, still on "Please wait", starts fresh
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) location.reload(); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
+  // Google refuses to log in inside the browser of another app (a link opened from a chat)
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|Snapchat|TikTok|musical_ly|Telegram|Discord|; wv\)/i.test(navigator.userAgent)), []); // eslint-disable-line react-hooks/set-state-in-effect -- only the browser knows, the server page has to match first
   const go = async () => {
     // computers: Google opens in a small window, this page stays. Phones, and a browser that blocks it: the whole page goes there
     const w = 500, h = 640, big = window.matchMedia("(pointer: fine) and (min-width: 48rem)").matches && typeof BroadcastChannel !== "undefined";
@@ -53,6 +62,7 @@ export function GoogleButton({ next }: { next: string }) {
   };
   return (
     <>
+      {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", location.host)}</p>}
       <button type="button" onClick={() => void go().catch(() => { setBusy(false); setFailed(true); })} disabled={busy}
         className={emailLogin ? "glow h-14 w-full rounded-lg border border-line text-lg font-bold" : primary}>
         {busy ? t.auth.wait : t.auth.google}

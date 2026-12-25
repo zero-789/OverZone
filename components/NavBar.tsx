@@ -29,12 +29,12 @@ export default function NavBar() {
   }, [inside, router]);
 
   return (
-    <nav className="order-last flex w-full sm:order-none sm:w-auto sm:self-stretch">
+    <nav className="mx-1 flex min-w-0 flex-1 self-stretch sm:mx-0 sm:flex-none">
       {links.map((link) => {
         const on = pathname === link.href || pathname.startsWith(`${link.href}/`);
         return (
           <Link key={link.href} href={link.href} aria-current={on ? "page" : undefined}
-            className={`display relative flex-1 whitespace-nowrap px-2 py-2 sm:px-4 text-center text-xl transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:origin-left after:bg-accent after:transition-transform after:duration-200 sm:grid sm:flex-none sm:place-items-center sm:py-0 ${
+            className={`display relative grid flex-auto place-items-center whitespace-nowrap px-1 text-base min-[400px]:px-1.5 min-[400px]:text-lg sm:px-4 sm:text-xl transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:origin-left after:bg-accent after:transition-transform after:duration-200 sm:flex-none ${
               on ? "text-accent" : "text-text after:scale-x-0 hover:after:scale-x-100"
             }`}>
             {link.label}

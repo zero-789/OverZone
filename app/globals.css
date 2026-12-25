@@ -241,6 +241,16 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 /* iPhone: no "Save image" on a long press */
 img, a { -webkit-touch-callout: none; }
 
+/* Maps and Map Feed (components/useToolPage.ts): the window stands still, only the map, lists and bars move */
+html[data-tool], html[data-tool] body { overflow: hidden; overscroll-behavior: none; touch-action: pan-x pan-y; }
+html[data-tool] body { position: fixed; inset: 0; }
+/* a phone on its side: nothing under the camera notch */
+body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+/* iPhone and iPad zoom the page when you tap a box with small letters, and stay zoomed */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="range"], [type="color"], [type="checkbox"]), select, textarea { font-size: max(1rem, 1em); }
+}
+
 /* The map is a tool surface: no text selection, no long-press callout, no browser pan or zoom */
 canvas {
   -webkit-user-select: none;

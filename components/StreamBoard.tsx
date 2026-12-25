@@ -12,11 +12,12 @@ import { BoardOverlay, BoardShapes, FxLayer, LayersWindow } from "./BoardParts";
 import ClipPlayer, { PlayerControls } from "./ClipPlayer";
 import Icon from "./Icons";
 import { KeysWindow, useTip } from "./Keymap";
-import { IconBtn, SwitchRow, TipBox, UiTip, chip } from "./MapUi";
+import { IconBtn, SwitchRow, TipBox, UiTip, canFull, chip } from "./MapUi";
 import { RosterPanel } from "./Squad";
 import { StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
 import { useLightMove } from "./useLightMove";
+import { useToolPage } from "./useToolPage";
 
 // Drawings live in a 16:9 space that is stretched over the video exactly like the video itself
 const space: Space = { w: 1600, h: 900 };
@@ -88,6 +89,8 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
     view: viewRef, boxRef, actions, onMove: moveView,
     onTap: () => { if (!b.busy && !b.hasSel) video.current?.toggle(); },
   });
+
+  useToolPage(stageRef, b.wake);
 
   useEffect(() => {
     const box = boxRef.current!;
@@ -176,8 +179,10 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
 
       {/* Bottom dock, same as Maps: hint, style panel, tools. Above the game player. */}
       <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-sm:bottom-[6.75rem]" : "bottom-3"} z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
+        <div data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
         {b.hint && <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-text">{b.hint}</p>}
         <StylePanel b={b} />
+        </div>
         <ToolDock b={b} pinned={pinned} setPinned={setPinned}
           lead={
             <>
@@ -190,12 +195,12 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
           tail={
             <>
               <IconBtn icon="layers" active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => setLayersOpen(!layersOpen)} />
-              <IconBtn icon="full" active={full} label={tip(full ? t.map.exitFull : t.map.full, "full")} onClick={toggleFull} />
+              {canFull() && <IconBtn icon="full" active={full} label={tip(full ? t.map.exitFull : t.map.full, "full")} onClick={toggleFull} />}
             </>
           } />
       </div>
 
-      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-sm:bottom-[11rem]" />}
+      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-h-[calc(100%-13rem)] max-sm:bottom-[11rem] max-sm:max-h-[calc(100%-15rem)]" />}
       <KeysWindow page="feed">
         <SwitchRow label={t.keys.oneUse} note={b.oneUse ? t.keys.oneUseOn : t.keys.oneUseOff} on={b.oneUse} toggle={() => b.setOneUse(!b.oneUse)} />
       </KeysWindow>

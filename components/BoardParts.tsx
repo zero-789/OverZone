@@ -217,7 +217,7 @@ export function BoardOverlay({ b, view, size, bottom = 140 }: { b: Board; view: 
       {(b.routing || b.mode === "place") && (
         <button onClick={b.routing ? b.finishRoute : b.putAway}
           className="glow absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-lg bg-accent px-5 py-2.5 text-sm font-bold text-bg shadow-2xl max-md:top-16">
-          <Icon name="check" className="size-4" /> {b.routing ? t.crew.finish : t.crew.addDone} <Kbd>Enter</Kbd>
+          <Icon name="check" className="size-4" /> {b.routing ? t.crew.finish : t.crew.addDone} <Kbd quiet>Enter</Kbd>
         </button>
       )}
     </>
@@ -232,7 +232,7 @@ export function LayersWindow({ b, onClose, circles = true, className }: { b: Boa
   return (
     <>
       <div className="absolute inset-0 z-20" onPointerDown={onClose} aria-hidden="true" />
-      <div role="dialog" aria-label={t.map.layers} className={`float absolute z-30 max-h-[calc(100%-10rem)] w-64 overflow-y-auto rounded-xl p-3 ${className}`}>
+      <div role="dialog" aria-label={t.map.layers} className={`float absolute z-30 w-64 overflow-y-auto rounded-xl p-3 ${className}`}>
         <div className="mb-1 flex items-center justify-between">
           <p className="text-xs font-bold text-muted">{t.map.layers}</p>
           <IconBtn icon="close" size="size-7" label={`${t.map.close} (Esc)`} onClick={onClose} />

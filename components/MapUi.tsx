@@ -38,7 +38,14 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
       const left = side === "right" ? box.clientWidth - el.offsetWidth + nx : nx;
       if (left < k.right - b.left + 8 && ny < k.bottom - b.top + 8) ny = Math.round(k.bottom - b.top + 8);
     }
-    el.style.maxHeight = `${Math.max(240, box.clientHeight - ny - bottom)}px`; // the end of the window is always on screen
+    // the end of the window is always on screen, above the bars it would lie on
+    const at = box.getBoundingClientRect(), x0 = at.left + (side === "right" ? box.clientWidth - el.offsetWidth + nx : nx);
+    let under = bottom;
+    for (const bar of box.querySelectorAll("[data-bars]")) {
+      const r = bar.getBoundingClientRect();
+      if (r.height && r.left < x0 + el.offsetWidth && r.right > x0) under = Math.max(under, at.bottom - r.top + 8);
+    }
+    el.style.maxHeight = `${Math.max(Math.min(168, box.clientHeight - ny - 12), box.clientHeight - ny - under)}px`;
     pos.current = { x: nx, y: ny };
     el.style.transform = `translate3d(${nx}px,${ny}px,0)`;
   };
@@ -49,12 +56,14 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
     const p = readLocal<Pos | null>(saveKey, null) ?? start ?? { x: side === "right" ? -12 : 12, y: 12 };
     want.current = p;
     place(p.x, p.y);
-    const ro = new ResizeObserver(() => { if (!from.current) place(want.current.x, want.current.y); });
+    let raf = 0; // a frame later: the bars have moved to their new place by then
+    const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!from.current) place(want.current.x, want.current.y); }); });
     ro.observe(el);
     if (el.parentElement) ro.observe(el.parentElement);
     const keep = el.parentElement?.querySelector(":scope > [data-keep] > button"); // gets wider with a long name
     if (keep) ro.observe(keep);
-    return () => ro.disconnect();
+    el.parentElement?.querySelectorAll("[data-bars]").forEach((x) => ro.observe(x));
+    return () => { ro.disconnect(); cancelAnimationFrame(raf); };
   }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps -- place only reads refs and side
 
   const grab = (e: React.PointerEvent) => {
@@ -85,13 +94,13 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
       {/* picked up: the border lights up while you drag */}
       <aside className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl float transition-[border-color] duration-150 group-data-drag:border-accent">
         <div data-head {...grip}
-          className="float-head flex h-12 shrink-0 cursor-grab touch-none items-center gap-1 pl-1 pr-1 active:cursor-grabbing">
+          className="float-head flex h-12 max-sm:h-10 shrink-0 cursor-grab touch-none items-center gap-1 pl-1 pr-1 active:cursor-grabbing">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">{title}</div>
           {actions}
           <button onClick={onToggle} aria-expanded={open} aria-label={open ? foldLabel : openLabel}
             data-tip={`${open ? foldLabel : openLabel}${foldKey ? ` (${foldKey})` : ""}`}
             className="glow flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-muted hover:text-text">
-            {foldKey && <Kbd>{foldKey}</Kbd>}
+            {foldKey && <Kbd quiet>{foldKey}</Kbd>}
             <Icon name="panel" className="size-4" />
           </button>
         </div>
@@ -141,8 +150,12 @@ export function TipBox({ ui }: { ui: UiTip }) {
   );
 }
 
-export const Kbd = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="rounded border border-line bg-bg px-1.5 py-0.5 text-xs font-bold text-muted">{children}</kbd>
+// an iPhone has no full screen for a page: no dead button there
+export const canFull = () => typeof document !== "undefined" && document.fullscreenEnabled;
+
+// quiet = not on a phone or tablet, where nobody presses it
+export const Kbd = ({ children, quiet }: { children: React.ReactNode; quiet?: boolean }) => (
+  <kbd className={`${quiet ? "pointer-coarse:hidden " : ""}rounded border border-line bg-bg px-1.5 py-0.5 text-xs font-bold text-muted`}>{children}</kbd>
 );
 
 export function IconBtn({ icon, label, active = false, disabled = false, onClick, size = "size-9" }: {
@@ -178,7 +191,7 @@ export function SwitchRow({ label, note, on, toggle, kbd }: { label: string; not
     <button role="switch" aria-checked={on} onClick={toggle}
       className="glow flex w-full items-center gap-3 rounded-md px-1.5 py-1.5 pointer-coarse:py-2.5 text-left text-sm font-bold">
       <span className="flex-1">{label}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>
-      {kbd && <Kbd>{kbd}</Kbd>}
+      {kbd && <Kbd quiet>{kbd}</Kbd>}
       <span className={`relative h-5 w-9 rounded-full transition-colors ${on ? "bg-accent" : "bg-line"}`}>
         <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${on ? "left-[1.125rem]" : "left-0.5"}`} />
       </span>

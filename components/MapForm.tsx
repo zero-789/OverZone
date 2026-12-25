@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type CustomMap, type StoredMap, newMapId } from "@/lib/customMaps";
+import { type CustomMap, type StoredMap, newMapId, picked } from "@/lib/customMaps";
 import { t } from "@/lib/i18n";
 import Dialog from "./Dialog";
 import Icon from "./Icons";
@@ -59,8 +59,7 @@ export default function MapForm({ now, lost, onSave, onClose }: { now?: CustomMa
     img.src = url;
   };
   const start = useRef(now?.url);
-  useEffect(() => { if (start.current) load(start.current, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, with the map as it is now
-  const pick = (file?: File) => {
+    const pick = (file?: File) => {
     setErr("");
     if (!file) return;
     if (file.size > MAX_BYTES) return setErr(t.map.mapTooBig);
@@ -68,11 +67,24 @@ export default function MapForm({ now, lost, onSave, onClose }: { now?: CustomMa
     if (!name.trim()) setName(nameFrom(file.name));
   };
 
+  useEffect(() => { if (start.current) load(start.current, false); else pick(picked.file); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, with the map as it is now or the picture chosen on Saved
+
   const move = (dx: number, dy: number, dz = 1) => setSpot((s) => {
     if (!pic) return s;
     const { w, h } = seen(pic, s.z);
     return inside(pic, { z: s.z * dz, x: s.x - dx * w, y: s.y - dy * h });
   });
+  // one finger moves the picture, two also zoom it (counted here: Safari gives no movementX for a finger)
+  const fingers = useRef(new Map<number, [number, number]>());
+  const drag = (e: React.PointerEvent) => {
+    const f = fingers.current;
+    if (!f.has(e.pointerId)) return;
+    const mid = () => { const [a, b = a] = [...f.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1])]; };
+    const [x, y, d] = mid();
+    f.set(e.pointerId, [e.clientX, e.clientY]);
+    const [nx, ny, nd] = mid(), box = e.currentTarget;
+    move((nx - x) / box.clientWidth, (ny - y) / box.clientHeight, d && nd ? nd / d : 1);
+  };
   const run = useRef(move);
   useEffect(() => { run.current = move; });
   useEffect(() => {
@@ -109,8 +121,8 @@ export default function MapForm({ now, lost, onSave, onClose }: { now?: CustomMa
           <div ref={box} role="group" tabIndex={pic ? 0 : -1} aria-label={t.map.placeMap}
             onKeyDown={(e) => { const k = keys[e.key]; if (k && pic) { e.preventDefault(); move(...k); } }}
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files[0]); }}
-            onPointerDown={(e) => { if (pic && !e.button) e.currentTarget.setPointerCapture(e.pointerId); }}
-            onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) move(e.movementX / e.currentTarget.clientWidth, e.movementY / e.currentTarget.clientHeight); }}
+            onPointerDown={(e) => { if (!pic || e.button) return; e.currentTarget.setPointerCapture(e.pointerId); if (e.isPrimary) fingers.current.clear(); fingers.current.set(e.pointerId, [e.clientX, e.clientY]); }}
+            onPointerMove={drag} onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)}
             className={`relative mx-auto aspect-square w-full max-w-60 touch-none select-none overflow-hidden rounded-xl border border-edge bg-bg ${pic ? "cursor-move" : ""}`}>
             {pic && part ? (
               // eslint-disable-next-line @next/next/no-img-element -- a picture from this device, placed by hand
@@ -118,7 +130,7 @@ export default function MapForm({ now, lost, onSave, onClose }: { now?: CustomMa
                 style={{ width: `${100 / part.w}%`, height: `${100 / part.h}%`, left: `${(-(spot.x - part.w / 2) / part.w) * 100}%`, top: `${(-(spot.y - part.h / 2) / part.h) * 100}%` }} />
             ) : (
               <label className="grid size-full cursor-pointer place-items-center content-center gap-3 px-6 text-center font-bold hover:text-accent">
-                <Icon name="image" className="size-9 text-accent" />{t.map.mapPick}
+                <Icon name="image" className="size-9 text-accent" /><span>{t.map.mapPick}<span className="mt-1 block text-sm font-normal text-muted">{t.map.mapFrom}</span></span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
               </label>
             )}

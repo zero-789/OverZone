@@ -56,7 +56,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Replay: lib/replay.ts makes the timeline, Replay.tsx has the switches for what shows. Space plays it.
   - Order = the order things were made: ids start with the time; `m` is the time of a route (unit) or a circle. Routes and circles with nothing drawn in between play as one move of at most 8 s. Drawing and moving have their own speed.
   - `h` on an object = hidden in the replay (the eye in the Replay list and in the selection bar). It is saved with the strategy.
-- FloatWin keeps clear of `[data-keep]` (the Strategy button) and always ends on screen; `bottom` = room kept free under it.
+- FloatWin keeps clear of `[data-keep]` (the Strategy button) and always ends on screen; `bottom` = room kept free under it, and it ends above every `[data-bars]` it would lie on (tool bar, style panel, map buttons, player).
 - Spawns window: spots by kind, with an "Only" button.
 - Map Feed shows no distances, angles or times and has no measure tool (`b.metric` = false): the broadcast map has no fixed size. mohammed asked for this.
 - Your own sections on Saved: lib/sections.ts, one row "section:<id>" with refs to strategies; components/Sections.tsx (view and windows), SavedCards.tsx (cards). Save strategy starts with the section you were last in. A map itself is never in a section, only a copy as a strategy.
@@ -73,6 +73,9 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Scale: tap both ends of one grid square = 1 km. Metres show only once it is set; rings and Measure ask for it first.
 - Hiding the video only pauses it and puts it out of sight (StreamBoard `loaded`, ClipPlayer `hidden`); taking the iframe away would start it from the beginning.
 - ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (StreamBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
+- useToolPage.ts (Maps and Map Feed): the browser window stands still, a pinch never zooms the page, and the map wakes up when you come back to the tab. Other pages keep browser zoom.
+- A finger with no tool always moves the map, also when it lands on a drawing. A tap picks the drawing, then a finger can drag it. The mouse drags at once.
+- Scroller.tsx: a row wider than the screen, with an arrow at the edge while there is more (tool bar, style panel, map buttons). On touch, Undo stands beside it and never scrolls away. On phones the zoom buttons are in the row of map buttons.
 
 ## Stats (/stats)
 - Stats.tsx (page and chart), StatsAdd.tsx (screenshots, checking, changing a game), lib/stats.ts (sums, names), lib/readCard.ts (reading). `node scripts/check-stats.mjs` checks them with the example card.
@@ -123,7 +126,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 
 ## Speed and screens
 - lib/net.ts slowNet(): data saver or 2g/3g gets erangel-small.webp, no close-up and softer map tiles. Phones also get the small picture.
-- Maps and Map Feed stay smooth by painting less: useLightMove.ts draws with fewer pixels while the picture moves on phones, tablets and TVs (sharp again after 180 ms), an empty layer is hidden, MapLabels.tsx is memo so a line under your finger does not repaint the grid and names, MapTiles shows a tile only once it is decoded and leaves out softer tiles under a full sharp set.
+- Maps and Map Feed stay smooth by painting less: useLightMove.ts draws with fewer pixels while the picture moves on phones, tablets and TVs (sharp again after 180 ms), an empty layer is hidden, MapLabels.tsx paints only what is on screen and is memo so a line under your finger does not repaint the grid and names, MapTiles shows a tile only once it is decoded and leaves out softer tiles under a full sharp set.
 - TVs have old browsers: no toSorted, findLast or findLastIndex.
 - MapTiles: a level is picked for at most 2x pixels; a tile that failed is asked for again after 4 s. The live map does the same.
 - lib/cloud.ts loads the Supabase library on demand. CloudGate fetches the tool while the boards load, and after 10 s offers a reload; it never opens a tool without the saved work by itself.

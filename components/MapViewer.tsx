@@ -8,7 +8,7 @@ import { Image as KImage, Layer, Rect, Stage, Text } from "react-konva";
 import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
-import { type StoredMap, useCustomMaps } from "@/lib/customMaps";
+import { type StoredMap, picked, useCustomMaps } from "@/lib/customMaps";
 import { exportView } from "@/lib/exportImage";
 import { t } from "@/lib/i18n";
 import { layerColors, layerGlyph } from "@/lib/layers";
@@ -26,13 +26,15 @@ import Icon, { IconName } from "./Icons";
 import { KeysWindow, useKeyText, useTip } from "./Keymap";
 import MapTiles, { warmTiles } from "./MapTiles";
 import { MapGrid, MapNames, MapSpawns, Place, Spawn, Spot, spotShown, typed } from "./MapLabels";
-import { FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, UiTip, chip } from "./MapUi";
+import { FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, UiTip, canFull, chip } from "./MapUi";
+import Scroller from "./Scroller";
 import ReplayPanel, { Transport } from "./Replay";
 import { RosterPanel } from "./Squad";
 import StrategyMenu, { PlanWindow } from "./StrategyMenu";
 import { StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
 import { useLightMove } from "./useLightMove";
+import { useToolPage } from "./useToolPage";
 
 const nowMs = () => performance.now();
 const MAP = 1000;
@@ -106,7 +108,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const [view, setViewState] = useState<View>({ x: 0, y: 0, scale: 1 });
   const [mapPick, setMapId] = useKept("maps:map", maps[0].id);
   const custom = useCustomMaps();
-  const [mapForm, setMapForm] = useState<string | null>(null); // "" = a new map, an id = change that one
+  const [mapForm, setMapForm] = useState<string | null>(picked.file ? "" : null); // "" = a new map, an id = change that one
   const [mapStep, setMapStep] = useState<{ text: string; undo: () => Promise<unknown>; at: unknown } | null>(null); // the last change to your own maps, for undo
   // your own maps: 1 km grid squares, size from the upload form
   const allMaps: MapInfo[] = [...maps, ...custom.list.map((c) => ({ id: c.id, name: c.name, km: c.km, metres: c.km * 1000, cell: 1000, url: c.url }))];
@@ -187,7 +189,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   // on a narrow screen the colours fill the row: the map buttons go above them (--lift)
   useEffect(() => {
     const el = styleRef.current!;
-    const ro = new ResizeObserver(() => rootRef.current?.style.setProperty("--lift", `${el.offsetHeight}px`));
+    const ro = new ResizeObserver(() => rootRef.current?.style.setProperty("--lift", `${el.offsetHeight && el.offsetHeight + 8}px`));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -299,6 +301,13 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     },
   });
   const { player, tl, replaying, mode } = b;
+  useToolPage(stageRef, () => {
+    b.wake();
+    cancelAnimationFrame(viewRaf.current);
+    viewRaf.current = 0; // else setView waits for a frame that never comes, and the map stands still
+    setViewState({ ...viewRef.current });
+  });
+  useEffect(() => () => { cancelAnimationFrame(viewRaf.current); viewRaf.current = 0; cancelAnimationFrame(anim.current); }, []);
 
   const putCircle = (p: Point) => {
     if (zone === undefined || diameter <= 0) return;
@@ -451,7 +460,17 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     { id: "rivals", label: t.rivals.tab },
     { id: "replay", label: t.map.tabReplay },
   ];
+  const phone = size.width < 640; // room for one window at a time
   const circleBtn = "size-9 sm:size-10";
+  const zoomBtns = (
+    <>
+       <IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} onClick={() => zoom(1.5)} />
+       <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
+       <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />
+       {canFull() && <IconBtn icon="full" label={tip(full ? t.map.exitFull : t.map.full, "full")} active={full} onClick={toggleFull} />}
+       {places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />}
+    </>
+  );
 
   return (
     <div ref={rootRef} className="relative h-full min-h-0 select-none overflow-hidden bg-[#050d18]"
@@ -506,7 +525,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       <BoardOverlay b={b} view={view} size={size} />
 
-      {(mapForm !== null || lost) && <MapForm now={custom.list.find((m) => m.id === mapForm)} lost={lost} onSave={putMap} onClose={() => { setMapForm(null); setWanted(undefined); }} />}
+      {(mapForm !== null || lost) && <MapForm now={custom.list.find((m) => m.id === mapForm)} lost={lost} onSave={putMap} onClose={() => { picked.file = undefined; setMapForm(null); setWanted(undefined); }} />}
       {mapStep?.text && undoMap && (
         <p role="status" className="float drop-in absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl py-1 pl-4 pr-1 max-sm:top-[4.25rem]">
           <span className="min-w-0 break-words">{mapStep.text}</span>
@@ -531,7 +550,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       {/* Bottom dock: every tool. Pin it open, or leave it folded and hover to bring it out. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
-        <div ref={styleRef} className="flex max-w-full flex-col items-center gap-2 empty:hidden">
+        <div ref={styleRef} data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
           {b.hint && (
             <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-muted">
               {b.hint}
@@ -549,86 +568,83 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         <span>Y <b className="inline-block min-w-14 text-text" /></span>
       </p>
 
-      {layersOpen && <LayersWindow b={b} onClose={() => setLayersOpen(false)} className="bottom-[8.5rem] right-3 max-sm:bottom-[9rem] min-[1440px]:bottom-[4.5rem]" />}
+      {layersOpen && <LayersWindow b={b} onClose={() => setLayersOpen(false)} className="bottom-[calc(8.25rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 sm:portrait:right-16 min-[1440px]:right-3! max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] min-[1440px]:bottom-[4.5rem]" />}
 
       {/* Map controls, outside the panel */}
-      <div className="absolute bottom-[calc(4.75rem+var(--lift,0px))] right-3 z-20 flex flex-col items-end gap-2 max-sm:bottom-[calc(6.75rem+var(--lift,0px))] min-[1440px]:bottom-3">
+      <div className={`absolute bottom-[calc(4.5rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 flex flex-col items-end gap-2 min-[1440px]:bottom-3 ${vehOpen ? "z-30" : "z-20"}`}>
         {/* on a wide screen or a phone on its side it moves to the left, so the side window never covers it */}
-        <div className="float flex flex-col overflow-hidden rounded-xl min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-3 max-[1439px]:landscape:short:bottom-[4.75rem]">
-          <IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} onClick={() => zoom(1.5)} />
-          <IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} onClick={() => zoom(1 / 1.5)} />
-          <IconBtn icon="home" label={tip(t.map.reset, "fit")} onClick={resetView} />
-          <IconBtn icon="full" label={tip(full ? t.map.exitFull : t.map.full, "full")} active={full} onClick={toggleFull} />
-          {places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />}
+        <div className="float flex flex-col overflow-hidden rounded-xl max-sm:hidden min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-[calc(0.75rem+env(safe-area-inset-left))] max-[1439px]:landscape:short:bottom-[4.75rem]">
+          {zoomBtns}
         </div>
 
-        <div className="flex max-w-[calc(100vw-1.5rem)] flex-wrap justify-end gap-0.5 rounded-xl float p-1">
-          <div className="relative">
             {spawn && spawnsOn && vehOpen && (
-              <div className="absolute bottom-full right-0 mb-2 max-h-[min(26rem,55dvh)] w-72 max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[10.5rem] max-sm:mb-0 max-sm:w-auto overflow-y-auto rounded-xl float p-3">
-                <div className="mb-1 flex items-center justify-between">
-                  <p className="text-xs font-bold text-muted">{t.map.spawns}</p>
-                  <button onClick={() => setVehOpen(false)} aria-label={t.map.close}
-                    className="glow grid size-7 place-items-center rounded-md text-muted hover:text-text">
-                    <Icon name="close" className="size-4" />
+          <div className={`absolute bottom-[3.5rem] right-0 max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl float p-3 ${panelOpen ? "sm:right-[19.25rem]" : "sm:portrait:right-12 min-[1440px]:right-0"}`}>
+            <div className="mb-1 flex items-center justify-between">
+              <p className="text-xs font-bold text-muted">{t.map.spawns}</p>
+              <button onClick={() => setVehOpen(false)} aria-label={t.map.close}
+                className="glow grid size-7 place-items-center rounded-md text-muted hover:text-text">
+                <Icon name="close" className="size-4" />
+              </button>
+            </div>
+            {spawn.layers.map((l, n) => {
+              const on = spawnKinds.includes(l.id);
+              return (
+                <div key={l.id} className="flex items-center gap-1">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full text-white" style={{ background: layerColors[l.id] }}>
+                    <Icon name={layerGlyph[l.id] as IconName} className="size-3.5" />
+                  </span>
+                  <SwitchRow label={`${(t.map.layerNames as Record<string, string>)[l.id]} · ${spawn.spots.filter((x) => x[2] === n).length}`} on={on}
+                    toggle={() => setSpawnKinds(on ? spawnKinds.filter((x) => x !== l.id) : [...spawnKinds, l.id])} />
+                  <button onClick={() => setSpawnKinds([l.id])} aria-label={`${t.map.only}: ${(t.map.layerNames as Record<string, string>)[l.id]}`}
+                    className={chip(on && spawnKinds.filter((x) => spawn.layers.some((o) => o.id === x)).length === 1)}>{t.map.only}</button>
+                </div>
+              );
+            })}
+            {vehList.length > 0 && <>
+            <p className="mt-3 border-t border-line pt-3 text-xs font-bold text-muted">{t.map.types}</p>
+            <SwitchRow label={t.map.fixedOnly} on={fixedOnly} toggle={() => setFixedOnly(!fixedOnly)} />
+            <div className="mt-2 flex flex-wrap gap-1">
+              {vehList.map((v) => {
+                const on = !hiddenVeh.includes(v);
+                return (
+                  <button key={v} aria-pressed={on}
+                    onClick={() => setHiddenVeh(on ? [...hiddenVeh, v] : hiddenVeh.filter((x) => x !== v))}
+                    className={`glow rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                      on ? "border-accent bg-accent/15 text-text" : "border-line text-muted line-through"
+                    }`}>
+                    {v}
                   </button>
-                </div>
-                {spawn.layers.map((l, n) => {
-                  const on = spawnKinds.includes(l.id);
-                  return (
-                    <div key={l.id} className="flex items-center gap-1">
-                      <span className="grid size-6 shrink-0 place-items-center rounded-full text-white" style={{ background: layerColors[l.id] }}>
-                        <Icon name={layerGlyph[l.id] as IconName} className="size-3.5" />
-                      </span>
-                      <SwitchRow label={`${(t.map.layerNames as Record<string, string>)[l.id]} · ${spawn.spots.filter((x) => x[2] === n).length}`} on={on}
-                        toggle={() => setSpawnKinds(on ? spawnKinds.filter((x) => x !== l.id) : [...spawnKinds, l.id])} />
-                      <button onClick={() => setSpawnKinds([l.id])} aria-label={`${t.map.only}: ${(t.map.layerNames as Record<string, string>)[l.id]}`}
-                        className={chip(on && spawnKinds.filter((x) => spawn.layers.some((o) => o.id === x)).length === 1)}>{t.map.only}</button>
-                    </div>
-                  );
-                })}
-                {vehList.length > 0 && <>
-                <p className="mt-3 border-t border-line pt-3 text-xs font-bold text-muted">{t.map.types}</p>
-                <SwitchRow label={t.map.fixedOnly} on={fixedOnly} toggle={() => setFixedOnly(!fixedOnly)} />
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {vehList.map((v) => {
-                    const on = !hiddenVeh.includes(v);
-                    return (
-                      <button key={v} aria-pressed={on}
-                        onClick={() => setHiddenVeh(on ? [...hiddenVeh, v] : hiddenVeh.filter((x) => x !== v))}
-                        className={`glow rounded-lg border px-2.5 py-1 text-xs font-bold ${
-                          on ? "border-accent bg-accent/15 text-text" : "border-line text-muted line-through"
-                        }`}>
-                        {v}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-2 flex gap-3 text-xs font-bold">
-                  <button onClick={() => setHiddenVeh([])} className="text-link hover:underline">{t.map.all}</button>
-                  <button onClick={() => setHiddenVeh(vehList)} className="text-link hover:underline">{t.map.none}</button>
-                </div>
-                <p className="mt-2 text-xs leading-snug text-muted">{t.map.spawnHelp}</p>
-                </>}
-              </div>
-            )}
-            <IconBtn icon="vehicle" size={circleBtn} active={spawnsOn} label={tip(t.map.spawns, "spawns")}
-              onClick={() => { setSpawnsOn(!spawnsOn || !vehOpen); setVehOpen(!spawnsOn || !vehOpen); }} />
+                );
+              })}
+            </div>
+            <div className="mt-2 flex gap-3 text-xs font-bold">
+              <button onClick={() => setHiddenVeh([])} className="text-link hover:underline">{t.map.all}</button>
+              <button onClick={() => setHiddenVeh(vehList)} className="text-link hover:underline">{t.map.none}</button>
+            </div>
+            <p className="mt-2 text-xs leading-snug text-muted">{t.map.spawnHelp}</p>
+            </>}
           </div>
+        )}
+        <div data-bars className="max-w-[calc(100vw-1.5rem)] rounded-xl float p-1">
+          <Scroller>
+          <span className="flex gap-0.5 border-r border-line pr-0.5 sm:hidden">{zoomBtns}</span>
+            <IconBtn icon="vehicle" size={circleBtn} active={spawnsOn} label={tip(t.map.spawns, "spawns")}
+              onClick={() => { const open = !spawnsOn || !vehOpen; setSpawnsOn(open); setVehOpen(open); if (open && phone) setPanelOpen(false); }} />
           <IconBtn icon={locked ? "lock" : "unlock"} size={circleBtn} active={locked}
             label={tip(locked ? t.map.unlockMap : t.map.lockMap, "lock")} onClick={() => setLocked(!locked)} />
           <IconBtn icon="grab" size={circleBtn} active={b.carryOn} label={tip(t.map.carry, "carry")} onClick={() => b.setCarryOn(!b.carryOn)} />
           <IconBtn icon="grid" size={circleBtn} active={showGrid} label={tip(t.map.grid, "grid")} onClick={() => setShowGrid(!showGrid)} />
-          <IconBtn icon="layers" size={circleBtn} active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => setLayersOpen(!layersOpen)} />
+          <IconBtn icon="layers" size={circleBtn} active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => { setLayersOpen(!layersOpen); setVehOpen(false); }} />
           <IconBtn icon="download" size={circleBtn} disabled={busy}
             label={busy ? t.map.saving : tip(t.map.download, "save")} onClick={() => void download()} />
+          </Scroller>
         </div>
       </div>
 
       {/* Compact floating window: drag by the title, F folds it */}
-      <FloatWin saveKey="zxfps.mapWin" side="right" open={panelOpen} onToggle={() => setPanelOpen(!panelOpen)}
+      <FloatWin saveKey="zxfps.mapWin" side="right" open={panelOpen} onToggle={() => { setPanelOpen(!panelOpen); if (phone) setVehOpen(false); }}
         foldKey={panelKey} foldLabel={t.map.fold} openLabel={t.map.panel} tabs={tabs} tab={tab} onTab={(id) => setTab(id as Tab)}
-        title={<span className="display truncate pl-2 text-2xl leading-none">{map.name}</span>}
+        title={<span className="display truncate pl-2 text-2xl leading-none max-sm:text-xl">{map.name}</span>}
         className={`transition-opacity duration-500 ${panelReady ? "opacity-100" : "pointer-events-none opacity-0"}`}>
                 {tab === "map" && (
                   <Section title={t.map.tabMap}>
@@ -665,7 +681,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                         <Icon name="plus" className="size-3.5" /> {t.map.addMap}
                       </button>
                     </div>
-                    <p className="mt-1.5 text-xs text-muted">{prevKey && <Kbd>{prevKey}</Kbd>} {nextKey && <Kbd>{nextKey}</Kbd>} {t.map.switchMap}</p>
+                    <p className="mt-1.5 text-xs text-muted pointer-coarse:hidden">{prevKey && <Kbd>{prevKey}</Kbd>} {nextKey && <Kbd>{nextKey}</Kbd>} {t.map.switchMap}</p>
                   </Section>
                 )}
 

@@ -7,6 +7,7 @@ import { Drawing, coneAngles, drawColors, fillAlphas, ringSteps } from "./Drawin
 import Icon, { IconName } from "./Icons";
 import { useTip } from "./Keymap";
 import { IconBtn, NumBox, chip } from "./MapUi";
+import Scroller from "./Scroller";
 import type { Board } from "./useBoard";
 
 // The same tools, keys, style panel and dock on Maps and Map Feed.
@@ -35,7 +36,8 @@ export function StylePanel({ b }: { b: Board }) {
   const fillable = kind === "rect" || kind === "circle" || kind === "cone" || kind === "rings";
   const shownFill = selItem ?? { fill: draw.fill, fillAlpha: draw.fillAlpha, fillColor: draw.fillColor, width: draw.width, size: draw.size, step_m: draw.ring, angle: draw.angle };
   return (
-      <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl float px-3 py-2">
+      <div className="pointer-events-auto max-w-full rounded-2xl float px-3 py-1.5">
+      <Scroller key={kind ?? "pin"} gap="gap-3">
         {pin ? (
           <div className="flex flex-wrap justify-center gap-1">
             {markerTypes.map((type) => (
@@ -136,6 +138,7 @@ export function StylePanel({ b }: { b: Board }) {
             )}
           </>
         ) : null}
+      </Scroller>
       </div>
   );
 }
@@ -149,24 +152,28 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
   const tip = useTip();
   const { draw } = b;
   return (
-    <div className="pointer-events-auto max-w-full" onMouseEnter={() => setPeek(true)} onMouseLeave={() => setPeek(false)}>
+    <div data-bars className="pointer-events-auto max-w-full" onMouseEnter={() => setPeek(true)} onMouseLeave={() => setPeek(false)}>
       {pinned || peek ? (
-        <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-2xl float p-1.5">
+        <div className="flex max-w-full items-center gap-0.5 rounded-2xl float p-1.5">
+          <Scroller>
           {lead}
           {toolList.filter((x) => b.metric || x.id !== "ruler").map(({ id, icon }) => (
             <IconBtn key={id} icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={tip(toolLabel(id), id)} />
           ))}
           <span className="mx-1 h-6 w-px shrink-0 bg-line" />
-          <IconBtn icon="undo" label={tip(t.draw.undo, "undo")} disabled={!draw.canUndo} onClick={draw.undo} />
+          <span className="pointer-coarse:hidden"><IconBtn icon="undo" label={tip(t.draw.undo, "undo")} disabled={!draw.canUndo} onClick={draw.undo} /></span>
           <IconBtn icon="redo" label={tip(t.draw.redo, "redo")} disabled={!draw.canRedo} onClick={draw.redo} />
           <IconBtn icon="trash" label={tip(t.keys.names.clear, "clear")} onClick={b.clearBoard} />
           <span className="mx-1 h-6 w-px shrink-0 bg-line" />
           {tail}
           {b.metric && <IconBtn icon="hash" active={b.numbers} label={tip(t.keys.names.numbers, "numbers")} onClick={() => b.setNumbers(!b.numbers)} />}
-          <IconBtn icon="keyboard" label={tip(t.keys.title, "keys")} onClick={() => b.run("keys")} />
+          <span className="max-sm:hidden"><IconBtn icon="keyboard" label={tip(t.keys.title, "keys")} onClick={() => b.run("keys")} /></span>
           <span className="mx-1 h-6 w-px shrink-0 bg-line" />
           <IconBtn icon={pinned ? "chevron" : "up"} active={!pinned}
             label={tip(pinned ? t.map.foldTools : t.map.pinTools, "dock")} onClick={() => { setPinned(!pinned); setPeek(false); }} />
+          </Scroller>
+          {/* fingers have no Ctrl+Z: undo never scrolls away */}
+          <span className="hidden shrink-0 border-l border-line pl-0.5 pointer-coarse:block"><IconBtn icon="undo" label={t.draw.undo} disabled={!draw.canUndo} onClick={draw.undo} /></span>
         </div>
       ) : (
         <button onClick={() => setPinned(true)}

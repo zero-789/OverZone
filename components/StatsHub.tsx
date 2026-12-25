@@ -164,11 +164,11 @@ export default function StatsHub() {
           {as === "me" ? me && <select aria-label={t.stats.you} title={t.stats.you} value={me} onChange={(e) => { if (e.target.value === "new") setMaking("me"); else iAm(e.target.value); }} className={select}>{profiles.own.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="new">{t.stats.newProfile}</option></select>
             : <TeamPick teams={teams} value={mine} onPick={setTeam} onNew={() => setMaking("team")} className={select} />}
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-auto max-sm:*:px-3">
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-auto max-sm:*:justify-center max-sm:*:px-2 max-sm:[&>*_svg]:hidden">
           <button className={`${plain} disabled:opacity-40`} disabled={asking} title={t.stats.csvHelp} onClick={() => setExporting(true)}><Icon name="download" className="size-5 text-muted" />{t.stats.export}</button>
           {!asking && <Link href="/stats/edit" className={plain}><Icon name="edit" className="size-5 text-muted" />{t.stats.edit}</Link>}
           <PasteButton className={plain} onFiles={add} onError={setErr} />
-          <FileButton onFiles={add} className="cta max-sm:w-full">{t.stats.add}</FileButton>
+          <FileButton onFiles={add} className="cta max-sm:w-full max-sm:min-h-12!">{t.stats.add}</FileButton>
         </div>
       </div>
       {exporting && <StatsExport name={title} list={played} players={players} who={me} me={me} field={field} onClose={() => setExporting(false)} />}

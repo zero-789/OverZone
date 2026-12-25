@@ -51,13 +51,13 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${barlow.variable} ${condensed.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: motionScript }} /></head>
       <body className="flex h-dvh flex-col">
-        <header className="z-40 flex shrink-0 flex-wrap items-center border-b border-line bg-panel px-4 pt-2 sm:h-16 sm:py-0 sm:short:h-12 md:px-10">
+        <header className="z-40 flex h-12 shrink-0 items-center border-b border-line bg-panel px-3 sm:h-16 sm:px-4 sm:short:h-12 md:px-10">
           <Link href="/" aria-label={t.nav.homeLink}
-            className="display text-3xl leading-none text-accent hover:text-text sm:mr-8">
+            className="display flex min-h-11 items-center text-xl leading-none text-accent hover:text-text max-[339px]:hidden min-[400px]:text-2xl sm:mr-8 sm:text-3xl">
             {t.site.name}
           </Link>
           <NavBar />
-          <div className="ml-auto flex items-center gap-4"><Online /><AccountMenu /></div>
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4"><Online /><AccountMenu /></div>
         </header>
         <LeaveGuard />
         <SmoothWheel />
