@@ -85,6 +85,8 @@ export default function LiveMap({ controls = false, className = "" }: { controls
   useEffect(() => {
     const el = canvas.current!;
     const names = [...labels.current!.children] as HTMLElement[];
+    // reading a width makes the browser lay the page out again: once per name is enough, after the letters are there
+    const wide: number[] = [], widthOf = (i: number) => wide[i] || (document.fonts.status === "loaded" ? (wide[i] = names[i].offsetWidth) : names[i].offsetWidth);
     live.current = startLiveMap(el, {
       still: startsStill(controls),
       shift: (wide) => (wide ? [controls ? 0.34 : 0.3, controls ? 0.02 : 0] : [0, controls ? 0.34 : 0]),
@@ -95,7 +97,7 @@ export default function LiveMap({ controls = false, className = "" }: { controls
         const spots = towns.map((town, i) => {
           const p = project(town[1], town[2]);
           const on = (controls || w >= 768) && p && p[0] > left && p[0] < 0.97 && p[1] > 0.06 && p[1] < (controls && w < 768 ? (h < 560 ? 0.12 : 0.4) : 0.84) && p[2] < 1.7;
-          return on ? { x: p[0] * w, y: p[1] * h, w: names[i].offsetWidth, h: 14, on: names[i].style.opacity === "1" } : null;
+          return on ? { x: p[0] * w, y: p[1] * h, w: widthOf(i), h: 14, on: names[i].style.opacity === "1" } : null;
         });
         const room = fitNames(spots);
         names.forEach((n, i) => {

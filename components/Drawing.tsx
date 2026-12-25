@@ -525,8 +525,8 @@ export const DrawingShapes = memo(function DrawingShapes({ items, unit, scale, s
       return [
         <Rect key={`${item.id}-pb${n}`} x={x - w / 2} y={y - h / 2} width={w} height={h} cornerRadius={h / 2}
           fill="rgba(8,11,17,0.88)" stroke={item.color} strokeWidth={1} strokeScaleEnabled={false} />,
-        <Text key={`${item.id}-pt${n}`} x={x - w / 2} y={y - h / 2} width={w} height={h} align="center"
-          verticalAlign="middle" fontSize={11 * k} fontStyle="bold" fill="#ffffff" text={text} />,
+        <Text key={`${item.id}-pt${n}`} x={x - w / 2} y={y - h / 2} scaleX={k} scaleY={k} width={w * scale} height={18} align="center"
+          verticalAlign="middle" fontSize={11} fontStyle="bold" fill="#ffffff" text={text} />,
       ];
     };
     switch (item.type) {

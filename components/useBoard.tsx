@@ -279,6 +279,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   const kickFx = useCallback(() => {
     const layer = fxRef.current;
     if (!layer || fxAnim.current) return;
+    let pulsed = 0;
     const a = new Konva.Animation(() => {
       if (!laserPos.current && !laser.current.length && !danger.current && !born.current.size) {
         a.stop();
@@ -287,6 +288,11 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
         return false;
       }
       const now = nowMs();
+      // only the slow danger pulse is left: 25 times a second is enough, so a phone can rest
+      if (!laserPos.current && !laser.current.length && !born.current.size) {
+        if (now - pulsed < 38) return false;
+        pulsed = now;
+      }
       if (dragRef.current === null && laserPos.current) laser.current.push({ ...laserPos.current, t: now, c: colorRef.current });
       laser.current = laser.current.filter((p) => now - p.t < LASER_MS);
       for (const [id, at] of born.current) if (now - at > 900) born.current.delete(id);

@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { folderImage, saveFile } from "./folder";
 import { t } from "./i18n";
-import { maps } from "./maps";
+import { tileUrl } from "./maps";
 
 const MAP = 1000;
 const TILE = 512;
@@ -23,7 +23,7 @@ const load = (url: string) =>
 // and your drawings at the same density (not a screenshot). A JPEG, because a PNG of a map is ten times as big and slow.
 export async function exportView(opts: {
   stage: Konva.Stage;
-  hide: Konva.Layer[]; // layers drawn separately (the map) or left out (laser, effects)
+  hide: (Konva.Layer | Konva.Group)[]; // parts drawn separately (the map) or left out (laser, effects)
   mapId: string;
   picture?: string; // your own map: one image instead of tiles
   view: View;
@@ -61,7 +61,6 @@ export async function exportView(opts: {
   const y0 = Math.max(0, -view.y / view.scale);
   const y1 = Math.min(MAP, (size.height - view.y) / view.scale);
 
-  ctx.filter = maps.find((m) => m.id === mapId)?.look ?? "none"; // older Safari ignores this and saves the plain art
   const jobs: Promise<void>[] = [];
   if (picture) {
     const img = await load(picture);
@@ -71,7 +70,7 @@ export async function exportView(opts: {
   } else for (let x = Math.floor(x0 / step); x <= Math.min(n - 1, Math.ceil(x1 / step) - 1); x++) {
     for (let y = Math.floor(y0 / step); y <= Math.min(n - 1, Math.ceil(y1 / step) - 1); y++) {
       jobs.push(
-        load(`/tiles/${mapId}/${z}/${x}_${y}.webp`).then((img) => {
+        load(tileUrl(mapId, z, x, y)).then((img) => {
           if (!img) return;
           const px = (view.x + x * step * view.scale) * ratio;
           const py = (view.y + y * step * view.scale) * ratio;
@@ -82,7 +81,6 @@ export async function exportView(opts: {
     }
   }
   await Promise.all(jobs);
-  ctx.filter = "none";
 
   const was = hide.map((l) => l.visible());
   hide.forEach((l) => l.visible(false));

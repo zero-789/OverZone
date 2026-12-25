@@ -4,7 +4,7 @@ import Konva from "konva";
 import NextImage from "next/image";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Image as KImage, Layer, Rect, Stage, Text } from "react-konva";
+import { Group, Image as KImage, Layer, Rect, Stage, Text } from "react-konva";
 import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
@@ -12,7 +12,7 @@ import { type StoredMap, picked, useCustomMaps } from "@/lib/customMaps";
 import { exportView } from "@/lib/exportImage";
 import { t } from "@/lib/i18n";
 import { layerColors, layerGlyph } from "@/lib/layers";
-import { maps } from "@/lib/maps";
+import { maps, tileUrl } from "@/lib/maps";
 import { usePref } from "@/lib/prefs";
 import { simulateCircles } from "@/lib/simulate";
 import { type Plan, isEmpty, onMap } from "@/lib/plans";
@@ -40,7 +40,7 @@ const nowMs = () => performance.now();
 const MAP = 1000;
 const MAX_PX = 16384; // deepest zoom: map shown 16384 css px wide (2x the 8192 px source)
 
-type MapInfo = { id: string; name: string; km: number; metres: number; cell: number; url?: string; look?: string };
+type MapInfo = { id: string; name: string; km: number; metres: number; cell: number; url?: string };
 type Size = { width: number; height: number };
 type Tab = "map" | "circles" | "crew" | "rivals" | "replay";
 type Tip = { x: number; y: number; title: string; info?: string; extra?: string };
@@ -92,7 +92,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const stageRef = useRef<Konva.Stage>(null);
   const styleRef = useRef<HTMLDivElement>(null);
   const coordsRef = useRef<HTMLParagraphElement>(null);
-  const baseRef = useRef<Konva.Layer>(null);
+  const baseRef = useRef<Konva.Group>(null); // the map picture alone, left out of a saved image
   const first = useRef(true);
   const sizeRef = useRef<Size>({ width: 0, height: 0 });
   const viewRef = useRef<View>({ x: 0, y: 0, scale: 1 });
@@ -163,10 +163,6 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     });
   }, []);
 
-  useEffect(() => {
-    // only the map picture is graded, never the drawings on top; the browser does it on the GPU
-    if (size.width > 0 && baseRef.current) baseRef.current.getNativeCanvasElement().style.filter = map.look ?? "";
-  }, [map.look, size.width]);
   useEffect(() => {
     const id = setTimeout(() => setPanelReady(true), 500);
     return () => clearTimeout(id);
@@ -490,20 +486,18 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         className={`absolute inset-0 touch-none overflow-hidden ${b.cursorClass(locked ? "cursor-default" : "cursor-grab active:cursor-grabbing")}`}
       >
         <Stage ref={stageRef} width={size.width} height={size.height}>
-          {/* 1: the map itself */}
-          <Layer ref={baseRef} listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
-            <Rect width={MAP} height={MAP} fill="#1f3a2e" />
-            {map.url ? <CustomMapImage url={map.url} /> : <MapTiles mapId={map.id} view={view} size={size} />}
-          </Layer>
-
-          {/* 2: grid, place names and spawns, all under everything you add. Hidden when empty: every layer costs time on a phone */}
-          <Layer visible={showGrid || (!!places && showNames) || (!!spawn && spawnsOn)} listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
+          {/* 1: the map itself, and on it the grid, place names and spawns, all under everything you add. One layer: each one is a whole screen of pixels for a phone */}
+          <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
+            <Group ref={baseRef}>
+              <Rect width={MAP} height={MAP} fill="#1f3a2e" />
+              {map.url ? <CustomMapImage url={map.url} /> : <MapTiles mapId={map.id} view={view} size={size} />}
+            </Group>
             {showGrid && <MapGrid scale={view.scale} step={bigStep} />}
             {places && showNames && <MapNames places={places} scale={view.scale} />}
             {spawn && spawnsOn && <MapSpawns spawn={spawn} scale={view.scale} kinds={spawnKinds} hidden={hiddenVeh} fixedOnly={fixedOnly} />}
           </Layer>
 
-          {/* 3: everything you add */}
+          {/* 2: everything you add */}
           <Layer listening={false} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale}>
             {cell && showGrid && (
               <>
@@ -655,7 +649,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                             className={`glow relative block h-20 w-full overflow-hidden rounded-lg text-left ${
                               m.id === mapId ? "outline-2 -outline-offset-2 outline-accent" : ""
                             }`}>
-                            <NextImage src={m.url ?? `/tiles/${m.id}/0/0_0.webp`} unoptimized alt="" fill sizes="96px" className="object-cover" style={{ filter: m.look }} />
+                            <NextImage src={m.url ?? tileUrl(m.id, 0, 0, 0)} unoptimized alt="" fill sizes="96px" className="object-cover" />
                             <span className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
                             <span className="absolute inset-x-1.5 bottom-1">
                               <span className={`display block truncate text-lg leading-none ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>

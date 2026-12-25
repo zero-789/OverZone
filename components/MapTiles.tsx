@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Image as KonvaImage } from "react-konva";
+import { tileUrl } from "@/lib/maps";
 import { slowNet } from "@/lib/net";
 
 const MAP = 1000; // drawing space, same as MapViewer
@@ -108,7 +109,7 @@ function tilesFor(mapId: string, view: View, size: Size) {
     const yb = Math.min(n - 1, Math.ceil(y1 / step) - 1);
     for (let x = xa; x <= xb; x++) {
       for (let y = ya; y <= yb; y++) {
-        out.push({ url: `/tiles/${mapId}/${z}/${x}_${y}.webp`, z, x: x * step, y: y * step, side: step + pad });
+        out.push({ url: tileUrl(mapId, z, x, y), z, x: x * step, y: y * step, side: step + pad });
       }
     }
   }

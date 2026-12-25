@@ -22,12 +22,6 @@ export type Spawn = {
 export const typed = ["vehicles", "boats"]; // spawn layers with vehicle types and chances
 const badgeFixed = "#e8dcc0";
 const badgeDark = "#26261f";
-const glyphCache = new Map<string, Path2D>();
-const glyphPath = (name: string) => {
-  let g = glyphCache.get(name);
-  if (!g) glyphCache.set(name, (g = new Path2D(paths[name].join(" "))));
-  return g;
-};
 const lines = (step: number) => Array.from({ length: Math.round(MAP / step) + 1 }, (_, i) => i * step);
 
 // Is this point (with some room around it, in screen pixels) on the canvas? What is off screen is not painted: that is what kept a phone busy
@@ -91,25 +85,74 @@ export const MapNames = memo(function MapNames({ places, scale }: { places: Plac
       c.textAlign = "center";
       c.textBaseline = "middle";
       c.lineJoin = "round";
-      c.lineWidth = 3.5 * k;
+      c.lineWidth = 3.5;
       c.strokeStyle = "rgba(8,10,16,0.85)";
       c.fillStyle = "#ffffff";
       const f = Math.min(1, Math.max(0.78, scale / 1.4)); // the whole map on screen: smaller, so every name has room
       const { list, family } = namesOf(c, places), shown = onScreen(c, k, 90);
       const px = (big: number) => (big ? 15 : 13) * f;
       const room = fitNames(list.map(({ rows, x, y, big, w }) => ({ x: x * MAP * scale, y: y * MAP * scale, w: w * px(big), h: rows.length * 14 * f })));
+      c.save();
+      c.scale(k, k); // from here on in screen pixels, so the letters keep their size and the browser its measured font
+      let last = "";
       list.forEach(({ rows, x, y, big }, n) => {
         if (!room[n] || !shown(x * MAP, y * MAP)) return; // zoomed far out: it would lie on another name
-        c.font = `600 ${px(big) * k}px ${family}`;
+        const font = `600 ${px(big)}px ${family}`;
+        if (font !== last) c.font = last = font; // setting it is slow in Safari
         rows.forEach((line, i) => { // a long one takes two lines, like on the game's own map
-          const at = y * MAP + (i - (rows.length - 1) / 2) * 14 * f * k;
-          c.strokeText(line, x * MAP, at);
-          c.fillText(line, x * MAP, at);
+          const at = y * MAP * scale + (i - (rows.length - 1) / 2) * 14 * f;
+          c.strokeText(line, x * MAP * scale, at);
+          c.fillText(line, x * MAP * scale, at);
         });
       });
+      c.restore();
     }} />
   );
 });
+
+// One spawn badge around 0,0 in screen pixels
+function paintBadge(c: CanvasRenderingContext2D, id: string, chance: number | null) {
+  const fixed = chance === 100;
+  c.font = "700 11px sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(0, 0, 10, 0, Math.PI * 2);
+  c.fillStyle = id === "boats" || id === "gliders" || chance == null ? layerColors[id] : fixed ? badgeFixed : badgeDark;
+  c.fill();
+  c.strokeStyle = fixed || chance == null ? "#ffffff" : badgeFixed;
+  c.stroke();
+  if (chance == null) {
+    c.translate(-7, -7);
+    c.scale(14 / 24, 14 / 24);
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 2.2;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    c.stroke(new Path2D(paths[layerGlyph[id]].join(" ")));
+  } else {
+    c.fillStyle = fixed && id !== "boats" && id !== "gliders" ? "#1a1a1a" : "#ffffff";
+    c.fillText(String(chance), 0, 0.5);
+  }
+}
+// Hundreds of spawns share a few badges: each one is painted once and then stamped
+const SIDE = 24, SHARP = 2;
+const stamps = new Map<string, HTMLCanvasElement>();
+const stamp = (id: string, chance: number | null) => {
+  const key = `${id} ${chance}`;
+  let s = stamps.get(key);
+  if (!s) {
+    s = document.createElement("canvas");
+    s.width = s.height = SIDE * SHARP;
+    const c = s.getContext("2d")!;
+    c.scale(SHARP, SHARP);
+    c.translate(SIDE / 2, SIDE / 2);
+    paintBadge(c, id, chance);
+    stamps.set(key, s);
+  }
+  return s;
+};
 
 export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden, fixedOnly }: {
   spawn: Spawn; scale: number; kinds: string[]; hidden: string[]; fixedOnly: boolean;
@@ -117,40 +160,18 @@ export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden, 
   return (
     <Shape sceneFunc={(ctx) => {
       const c = (ctx as unknown as { _context: CanvasRenderingContext2D })._context;
-      const k = 1 / scale;
-      const r = 10 * k;
-      c.font = `700 ${11 * k}px sans-serif`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.lineWidth = 1.5 * k;
-      const shown = onScreen(c, k, 12);
+      const k = 1 / scale, side = SIDE * k;
+      const shown = onScreen(c, k, 12), print = c.getTransform().a * k > SHARP + 0.1; // a saved picture has more pixels: painted, not stamped
       for (const spot of spawn.spots) {
-        const [x, y, g] = spot as number[];
-        const chance = spot[3] as number | null;
-        if (!shown(x * MAP, y * MAP)) continue;
-        const id = spawn.layers[g].id;
-        if (!spotShown(spawn, spot, kinds, hidden, fixedOnly)) continue;
-        const fixed = chance === 100;
-        c.beginPath();
-        c.arc(x * MAP, y * MAP, r, 0, Math.PI * 2);
-        c.fillStyle = id === "boats" || id === "gliders" || chance == null ? layerColors[id] : fixed ? badgeFixed : badgeDark;
-        c.fill();
-        c.strokeStyle = fixed || chance == null ? "#ffffff" : badgeFixed;
-        c.stroke();
-        if (chance == null) {
-          c.save();
-          c.translate(x * MAP - 7 * k, y * MAP - 7 * k);
-          c.scale((14 / 24) * k, (14 / 24) * k);
-          c.strokeStyle = "#ffffff";
-          c.lineWidth = 2.2;
-          c.lineCap = "round";
-          c.lineJoin = "round";
-          c.stroke(glyphPath(layerGlyph[id]));
-          c.restore();
-        } else {
-          c.fillStyle = fixed && id !== "boats" && id !== "gliders" ? "#1a1a1a" : "#ffffff";
-          c.fillText(String(chance), x * MAP, y * MAP + 0.5 * k);
-        }
+        const x = (spot[0] as number) * MAP, y = (spot[1] as number) * MAP;
+        if (!shown(x, y) || !spotShown(spawn, spot, kinds, hidden, fixedOnly)) continue;
+        const id = spawn.layers[spot[2] as number].id;
+        if (!print) { c.drawImage(stamp(id, spot[3]), x - side / 2, y - side / 2, side, side); continue; }
+        c.save();
+        c.translate(x, y);
+        c.scale(k, k);
+        paintBadge(c, id, spot[3]);
+        c.restore();
       }
     }} />
   );

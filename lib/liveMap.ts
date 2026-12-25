@@ -283,7 +283,11 @@ export function startLiveMap(canvas: HTMLCanvasElement, opt: {
 
   let t = opt.still ? REST : 0;
   let paused = opt.still, ready = false, close = 0, visible = true, raf = 0, last = 0, clock = 0;
-  let quality = Math.min(window.devicePixelRatio || 1, 1.5);
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  let quality = Math.min(window.devicePixelRatio || 1, touch ? 1 : 1.5);
+  let scrolled = -1e4; // a finger scrolls the page: the map waits, all power goes to the page
+  const onScroll = () => { scrolled = performance.now(); };
+  if (touch) document.addEventListener("scroll", onScroll, { passive: true, capture: true });
   let slow = 0, frames = 0, half = false, odd = false;
   const mouse = [0, 0], aim = [0, 0];
   gl.enable(gl.BLEND);
@@ -435,12 +439,13 @@ export function startLiveMap(canvas: HTMLCanvasElement, opt: {
 
   const loop = (now: number) => {
     raf = 0;
+    if (now - scrolled < 160) { last = 0; return wake(); }
     const dt = last ? (now - last) / 1000 : 0;
     last = now;
     // a slow device first gets fewer pixels, then every second frame, so scrolling stays free
     if (dt > 0.026 && dt < 0.5) slow++;
-    if (++frames === 50) {
-      if (slow > 25) { if (quality > 0.6) quality = Math.max(0.6, quality * 0.8); else half = true; }
+    if (++frames === 24) {
+      if (slow > 12) { if (quality > 0.6) quality = Math.max(0.6, quality * 0.8); else half = true; }
       slow = frames = 0;
     }
     const step = Math.min(dt, 0.1);
@@ -489,6 +494,7 @@ export function startLiveMap(canvas: HTMLCanvasElement, opt: {
       sized.disconnect();
       window.removeEventListener("pointermove", move);
       document.removeEventListener("visibilitychange", wake);
+      document.removeEventListener("scroll", onScroll, true);
       // not loseContext: React can mount the same canvas again
     },
   };

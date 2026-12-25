@@ -66,11 +66,11 @@ function UnitDot({ unit, x, y, label, scale, selected }: {
         <Circle radius={r} stroke={unit.color} strokeWidth={3} strokeScaleEnabled={false} {...fill} />
       )}
       {!img && (
-        <Text x={-r} y={-6.5 * k} width={2 * r} align="center" fontSize={13 * k} fontStyle="bold"
+        <Text x={-r} y={-6.5 * k} scaleX={k} scaleY={k} width={34} align="center" fontSize={13} fontStyle="bold"
           fill={unit.color} text={label} />
       )}
-      <Text x={-70 * k} y={r + 4 * k} width={140 * k} align="center" fontSize={12 * k}
-        fontStyle="bold" fill="#ffffff" stroke="#080b11" strokeWidth={3 * k} fillAfterStrokeEnabled text={unit.name} />
+      <Text x={-70 * k} y={r + 4 * k} scaleX={k} scaleY={k} width={140} align="center" fontSize={12}
+        fontStyle="bold" fill="#ffffff" stroke="#080b11" strokeWidth={3} fillAfterStrokeEnabled text={unit.name} />
     </Group>
   );
 }
@@ -114,7 +114,7 @@ export const UnitShapes = memo(function UnitShapes({ units, list, scale, selecte
             {u.path.slice(1).map((p, i) => (
               <Group key={`c${i}`} x={p.x * MAP} y={p.y * MAP}>
                 <Circle radius={9 * k} fill="#080b11" stroke={u.color} strokeWidth={2.5} strokeScaleEnabled={false} />
-                <Text x={-9 * k} y={-5.5 * k} width={18 * k} align="center" fontSize={10.5 * k} fontStyle="bold"
+                <Text x={-9 * k} y={-5.5 * k} scaleX={k} scaleY={k} width={18} align="center" fontSize={10.5} fontStyle="bold"
                   fill={u.color} text={String(checkpointOf(u, i + 1))} />
               </Group>
             ))}

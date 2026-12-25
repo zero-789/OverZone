@@ -11,7 +11,8 @@ import { paths } from "./Icons";
 
 const MAP = 1000;
 
-// Dark pill with white text: every distance on the map looks like this
+// Dark pill with white text: every distance on the map looks like this.
+// The letters keep one size and the scale makes them right: a new size per frame made a pinch measure every word again
 export function Pill({ x, y, text, scale, color = "#ffffff", size = 12 }: {
   x: number; y: number; text: string; scale: number; color?: string; size?: number;
 }) {
@@ -21,7 +22,7 @@ export function Pill({ x, y, text, scale, color = "#ffffff", size = 12 }: {
   return (
     <Group x={x} y={y}>
       <Rect x={-w / 2} y={-h / 2} width={w} height={h} cornerRadius={h / 2} fill="rgba(8,11,17,0.94)" stroke={color} strokeWidth={1.5} strokeScaleEnabled={false} />
-      <Text x={-w / 2} y={-h / 2} width={w} height={h} align="center" verticalAlign="middle" fontSize={size * k} fontStyle="bold" fill="#ffffff" text={text} />
+      <Text x={-w / 2} y={-h / 2} scaleX={k} scaleY={k} width={w * scale} height={size + 9} align="center" verticalAlign="middle" fontSize={size} fontStyle="bold" fill="#ffffff" text={text} />
     </Group>
   );
 }
@@ -65,8 +66,8 @@ export const CircleShapes = memo(function CircleShapes({ list, metres, scale, se
         <Circle radius={(c.d * MAP) / (2 * metres)} stroke={red ? "#ff4d4d" : "#ffffff"} strokeWidth={red || sel ? 4 : 2} strokeScaleEnabled={false} />
         <Circle radius={7 * k} fill="#ffffff" stroke="#000000" strokeWidth={1.5} strokeScaleEnabled={false} />
         {sel && <Circle radius={14 * k} stroke="#ffffff" strokeWidth={1.5} strokeScaleEnabled={false} dash={[5 * k, 4 * k]} />}
-        {c.z ? <Text x={-20 * k} y={-24 * k} width={40 * k} align="center" fontSize={13 * k} fontStyle="bold" fill="#ffffff"
-          stroke="#080b11" strokeWidth={3 * k} fillAfterStrokeEnabled text={`C${c.z}`} /> : null}
+        {c.z ? <Text x={-20 * k} y={-24 * k} scaleX={k} scaleY={k} width={40} align="center" fontSize={13} fontStyle="bold" fill="#ffffff"
+          stroke="#080b11" strokeWidth={3} fillAfterStrokeEnabled text={`C${c.z}`} /> : null}
       </Group>
     );
   });

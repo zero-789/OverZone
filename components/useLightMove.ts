@@ -12,12 +12,14 @@ export function useLightMove(stage: RefObject<Konva.Stage | null>, { x, y, scale
     if (!s || !first) return;
     const tv = document.documentElement.dataset.tv !== undefined;
     if (!tv && !(window.matchMedia("(pointer: coarse)").matches && window.devicePixelRatio > 1)) return;
-    const paint = (ratio: number) => s.getLayers().forEach((l) => { l.getCanvas().setPixelRatio(ratio); l.drawScene(); });
-    if (!sharp.current) {
-      sharp.current = first.getPixelRatio();
-      paint(tv ? sharp.current * 0.6 : 1);
-    }
-    const id = setTimeout(() => { paint(sharp.current); sharp.current = 0; }, 180);
+    const paint = (l: Konva.Layer, ratio: number) => { if (l.getCanvas().getPixelRatio() !== ratio) { l.getCanvas().setPixelRatio(ratio); l.drawScene(); } };
+    if (!sharp.current) sharp.current = first.getPixelRatio();
+    s.getLayers().forEach((l) => paint(l, tv ? sharp.current * 0.6 : 1)); // also when a new swipe starts while it was getting sharp
+    // 350 ms: long enough for a row of quick swipes. One layer at a time: all at once stopped an iPad for a moment
+    let id = window.setTimeout(function next() {
+      const l = s.getLayers().find((x) => x.getCanvas().getPixelRatio() !== sharp.current);
+      if (l) { paint(l, sharp.current); id = window.setTimeout(next, 30); } else sharp.current = 0;
+    }, 350);
     return () => clearTimeout(id);
   }, [stage, x, y, scale]);
 }

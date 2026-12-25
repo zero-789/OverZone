@@ -127,7 +127,9 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 
 ## Speed and screens
 - lib/net.ts slowNet(): data saver or 2g/3g gets erangel-small.webp, no close-up and softer map tiles. Phones also get the small picture.
-- Maps and Map Feed stay smooth by painting less: useLightMove.ts draws with fewer pixels while the picture moves on phones, tablets and TVs (sharp again after 180 ms), an empty layer is hidden, MapLabels.tsx paints only what is on screen and is memo so a line under your finger does not repaint the grid and names, MapTiles shows a tile only once it is decoded and leaves out softer tiles under a full sharp set.
+- Never put a CSS filter on the live map: iPhone and iPad redo the whole screen for it, also when nothing moves. The colours are in the tiles (scripts/make-tiles.mjs, public/tiles/v2, address from tileUrl in lib/maps.ts).
+- Letters on the map keep one font size and get scaleX/scaleY, so a pinch measures nothing. Spawn badges are stamped pictures. The moving map on Home waits while a finger scrolls.
+- Maps and Map Feed stay smooth by painting less: useLightMove.ts draws with fewer pixels while the picture moves on phones, tablets and TVs (sharp again after 350 ms), map, grid, names and spawns share one canvas, MapLabels.tsx paints only what is on screen and is memo so a line under your finger does not repaint the grid and names, MapTiles shows a tile only once it is decoded and leaves out softer tiles under a full sharp set.
 - TVs have old browsers: no toSorted, findLast or findLastIndex.
 - MapTiles: a level is picked for at most 2x pixels; a tile that failed is asked for again after 4 s. The live map does the same.
 - lib/cloud.ts loads the Supabase library on demand. CloudGate fetches the tool while the boards load, and after 10 s offers a reload; it never opens a tool without the saved work by itself.

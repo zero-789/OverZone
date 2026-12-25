@@ -7,7 +7,7 @@ import { client } from "@/lib/cloud";
 import nameData from "@/data/names.json";
 import { fitNames } from "@/lib/fitNames";
 import { t } from "@/lib/i18n";
-import { maps } from "@/lib/maps";
+import { maps, tileUrl } from "@/lib/maps";
 import { type SharedPlan as Shared, openShort, unpackPlan } from "@/lib/plans";
 import BoardPreview from "./BoardPreview";
 import Icon from "./Icons";
@@ -16,7 +16,7 @@ import { mapArt } from "./MapPanels";
 import { HANDOFF } from "./StrategyMenu";
 
 type Open = { plan: Shared; code: string; art?: string };
-type MapInfo = { id: string; name: string; metres: number; look?: string };
+type MapInfo = { id: string; name: string; metres: number };
 
 // Somebody opened a shared link: look first, no account needed
 export default function SharedPlan() {
@@ -135,9 +135,9 @@ function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string
           <div className="absolute left-0 top-0" style={{ width: at.side, height: at.side, transform: `translate(${at.x}px, ${at.y}px)` }}>
             <Image src={art ?? mapArt[map.id]} unoptimized={!!art} alt="" fill sizes="100vw" draggable={false} />
             {!art && at.side > 1100 && (
-              <div className="absolute inset-0 grid grid-cols-4" style={{ filter: map.look }}>
+              <div className="absolute inset-0 grid grid-cols-4">
                 {/* eslint-disable-next-line @next/next/no-img-element -- ready-made map tiles */}
-                {Array.from({ length: 16 }, (_, i) => <img key={i} src={`/tiles/${map.id}/2/${i % 4}_${i >> 2}.webp`} alt="" draggable={false} className="size-full" />)}
+                {Array.from({ length: 16 }, (_, i) => <img key={i} src={tileUrl(map.id, 2, i % 4, i >> 2)} alt="" draggable={false} className="size-full" />)}
               </div>
             )}
             {places.filter((_, i) => room[i]).map(([name, x, y]) => <span key={name} className="town absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{name}</span>)}

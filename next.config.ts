@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
   experimental: { staleTimes: { static: 3600 } }, // a page that was fetched once opens at once for an hour. Pages hold no account data
   images: { formats: ["image/avif", "image/webp"], deviceSizes: [640, 828, 1200, 1600, 2048], minimumCacheTTL: 2678400,
     remotePatterns: [new URL("https://i.ytimg.com/vi/**")] }, // video covers on Saved,
+  // tabs that were open before the map pictures moved (2026-12-25)
+  async redirects() {
+    return [{ source: "/tiles/:map(erangel|miramar|rondo)/:rest*", destination: "/tiles/v2/:map/:rest*", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: security },
