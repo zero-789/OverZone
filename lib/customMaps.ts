@@ -31,6 +31,7 @@ export const newMapId = () => `custom-${Date.now().toString(36)}${Math.random().
 
 export function useCustomMaps() {
   const [list, setList] = useState<CustomMap[]>([]);
+  const [ready, setReady] = useState(false); // true once this device was asked, so "no picture" is only said when it is so
   const urls = useRef<string[]>([]);
 
   const show = (all: StoredMap[]) => {
@@ -42,7 +43,8 @@ export function useCustomMaps() {
 
   useEffect(() => {
     let gone = false;
-    readAll().then((all) => { if (!gone) show(all); }, () => {}); // storage blocked: no custom maps
+    readAll().then((all) => { if (!gone) show(all); }, () => {}) // storage blocked: no custom maps
+      .then(() => { if (!gone) setReady(true); });
     return () => {
       gone = true;
       urls.current.forEach((u) => URL.revokeObjectURL(u));
@@ -50,7 +52,7 @@ export function useCustomMaps() {
   }, []);
 
   return {
-    list,
+    list, ready,
     // put = a new map, or another picture, name or size for one that is there. Gives what was there before, for undo
     async put(m: StoredMap) {
       const before = await run<StoredMap | undefined>("readonly", (s) => s.get(m.id));

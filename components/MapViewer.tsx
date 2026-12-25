@@ -15,7 +15,7 @@ import { layerColors, layerGlyph } from "@/lib/layers";
 import { maps } from "@/lib/maps";
 import { usePref } from "@/lib/prefs";
 import { simulateCircles } from "@/lib/simulate";
-import type { Plan } from "@/lib/plans";
+import { type Plan, isEmpty, onMap } from "@/lib/plans";
 import { ReplayShow, replayAll } from "@/lib/replay";
 import { spotInfo } from "@/lib/spawns";
 import { useKept } from "@/lib/store";
@@ -113,6 +113,9 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   // a map of your own that is not on this device opens as the first map
   const map = allMaps.find((m) => m.id === mapPick) ?? allMaps[0];
   const mapId = map.id;
+  // opened from Saved, but its picture is not on this device: ask for it instead of showing the drawings' map as Erangel
+  const [wanted, setWanted] = useState(openMap);
+  const lost = custom.ready && wanted?.startsWith("custom-") && !allMaps.some((m) => m.id === wanted) ? wanted : undefined;
 
   // openMap comes from a link (/maps?map=rondo): use it once, then drop it from the address so a refresh keeps your own pick
   useEffect(() => {
@@ -366,6 +369,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
   // one map fades into the next, where the browser can do that
   const switchMap = (id: string) => {
+    setWanted(undefined);
     const change = () => {
       b.dropAll();
       setMapId(id);
@@ -389,7 +393,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     const from = mapId;
     if (id === mapId) switchMap(maps[0].id);
     const before = await custom.remove(id);
-    if (before) setMapStep({ text: t.map.mapRemoved.replace("{name}", name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
+    if (before) setMapStep({ text: (isEmpty(onMap(b.hist.now, id)) ? t.map.mapRemoved : t.map.mapRemovedKept).replace("{name}", name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
   };
   const undoMap = mapStep && mapStep.at === b.hist.now ? () => { setMapStep(null); void mapStep.undo(); } : null; // after a drawing, Undo is about the drawing again
   const dock = undoMap ? { ...b, draw: { ...b.draw, canUndo: true, undo: undoMap } } : b;
@@ -402,6 +406,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const showPlan = (p: Plan) => {
     if (p.map !== mapId) switchMap(p.map);
     else b.dropAll();
+    setWanted(p.map);
     b.replaceMap(p.map, p.data);
     for (const k of ["drawings", "pins", "circles"] as const) b.reveal(k);
   };
@@ -501,10 +506,10 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       <BoardOverlay b={b} view={view} size={size} />
 
-      {mapForm !== null && <MapForm now={custom.list.find((m) => m.id === mapForm)} onSave={putMap} onClose={() => setMapForm(null)} />}
+      {(mapForm !== null || lost) && <MapForm now={custom.list.find((m) => m.id === mapForm)} lost={lost} onSave={putMap} onClose={() => { setMapForm(null); setWanted(undefined); }} />}
       {mapStep?.text && undoMap && (
         <p role="status" className="float drop-in absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl py-1 pl-4 pr-1 max-sm:top-[4.25rem]">
-          <span className="truncate">{mapStep.text}</span>
+          <span className="min-w-0 break-words">{mapStep.text}</span>
           <button onClick={undoMap} className="glow min-h-11 rounded-lg px-3 font-bold text-accent">{t.draw.undo}</button>
         </p>
       )}

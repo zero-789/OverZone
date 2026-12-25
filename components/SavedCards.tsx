@@ -26,13 +26,16 @@ export function countsOf(data: Saved, map?: string) {
 
 // name, size and picture of a map: the site's or your own (one that is not on this device has no picture)
 export function useMapInfo() {
-  const { list } = useCustomMaps();
+  const { list, ready } = useCustomMaps();
   return (id: string) => {
     const m = maps.find((x) => x.id === id);
     const own = list.find((x) => x.id === id);
-    return { id, name: m?.name ?? own?.name ?? t.saved.ownMap, metres: m?.metres ?? (own?.km ?? 8) * 1000, art: mapArt[id] ?? own?.url };
+    return { id, name: m?.name ?? own?.name ?? t.saved.ownMap, metres: m?.metres ?? (own?.km ?? 8) * 1000, art: mapArt[id] ?? own?.url, lost: ready && !m && !own };
   };
 }
+
+// your own map without its picture: say why it is empty and what opening it does (MapViewer asks for the picture)
+export const LostPicture = () => <p className="absolute inset-x-0 bottom-0 bg-bg/85 px-3 py-2 text-sm font-bold max-md:px-2 max-md:text-xs">{t.saved.lost}</p>;
 
 export function CardButton({ icon, label, onClick, danger }: { icon: IconName; label: string; onClick: () => void; danger?: boolean }) {
   return (
@@ -55,6 +58,7 @@ export function PlanCard({ plan: p, wide, children }: { plan: SavedPlan; wide?: 
     <li className={`${card} flex flex-col`}>
       <div className={`relative overflow-hidden bg-[#123a4d] ${wide ? "aspect-[4/3]" : "aspect-square short:aspect-[4/3]"}`}>
         <BoardPreview data={p.data} map={p.map} metres={m.metres} art={m.art} />
+        {m.lost && <LostPicture />}
       </div>
       <div className="flex flex-1 flex-col p-4 max-md:p-3 max-md:pb-1.5">
         <h3 className="display break-words text-2xl leading-none group-hover:text-accent max-md:text-xl">

@@ -7,7 +7,7 @@ import FolderBox, { OpenLocal } from "@/components/FolderBox";
 import Loading from "@/components/Loading";
 import Icon from "@/components/Icons";
 import MapPanels from "@/components/MapPanels";
-import { CardButton, PlanCard, card, countsOf, cover, useMapInfo, when } from "@/components/SavedCards";
+import { CardButton, LostPicture, PlanCard, card, countsOf, cover, useMapInfo, when } from "@/components/SavedCards";
 import { NameWindow, PickSections, SectionView } from "@/components/Sections";
 import { cloudFlush, cloudGet, cloudKeys, cloudOn, cloudRemove, cloudSave, cloudUser, loadCloud } from "@/lib/cloud";
 import type { BoardState } from "@/lib/board";
@@ -190,6 +190,7 @@ export default function SavedPage() {
                 <li key={m.id} className={`${card} flex md:max-lg:flex-col`}>
                   <div className="relative aspect-square w-36 shrink-0 overflow-hidden bg-[#123a4d] sm:w-44 md:aspect-[4/3] md:w-full lg:aspect-square lg:w-[62%]">
                     <BoardPreview data={mapBoard!.data} map={m.id} metres={m.metres} art={m.art} />
+                    {m.lost && <LostPicture />}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col p-4 max-lg:pb-2">
                     <h3 className="display break-words text-3xl leading-none group-hover:text-accent">

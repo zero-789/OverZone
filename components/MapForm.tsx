@@ -33,8 +33,8 @@ const inside = (p: Pic, { z, x, y }: Spot): Spot => {
   return { z: k, x: Math.min(1 - w / 2, Math.max(w / 2, x)), y: Math.min(1 - h / 2, Math.max(h / 2, y)) };
 };
 
-// Your own map: every map is a square like Erangel, so drawing, saving and downloading work the same on it. now = the map being changed
-export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onSave: (m: StoredMap) => Promise<void>; onClose: () => void }) {
+// Your own map: every map is a square like Erangel, so drawing, saving and downloading work the same on it. now = the map being changed, lost = the id of a map whose picture is not on this device
+export default function MapForm({ now, lost, onSave, onClose }: { now?: CustomMap; lost?: string; onSave: (m: StoredMap) => Promise<void>; onClose: () => void }) {
   const [pic, setPic] = useState<Pic | null>(null);
   const [spot, setSpot] = useState<Spot>({ z: 1, x: 0.5, y: 0.5 });
   const [name, setName] = useState(now?.name ?? "");
@@ -93,7 +93,7 @@ export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onS
       g.drawImage(pic.img, (spot.x - w / 2) * pic.img.naturalWidth, (spot.y - h / 2) * pic.img.naturalHeight, s, s, 0, 0, side, side);
       const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.9)); // Safari has no webp and gives a png
       if (!blob) throw new Error("map");
-      await onSave({ id: now?.id ?? newMapId(), name: name.trim() || t.saved.ownMap, km: Math.min(16, Math.max(1, Math.round(Number(km)) || 8)), blob });
+      await onSave({ id: now?.id ?? lost ?? newMapId(), name: name.trim() || t.saved.ownMap, km: Math.min(16, Math.max(1, Math.round(Number(km)) || 8)), blob });
       onClose();
     } catch {
       setErr(t.map.mapSaveFailed);
@@ -103,7 +103,7 @@ export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onS
 
   const part = pic && seen(pic, spot.z);
   return (
-    <Dialog title={now ? t.map.changeMap : t.map.addMap} onClose={onClose}>
+    <Dialog title={now ? t.map.changeMap : lost ? t.map.lostMap : t.map.addMap} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="grid gap-5 sm:grid-cols-[15rem_1fr]">
         <div>
           <div ref={box} role="group" tabIndex={pic ? 0 : -1} aria-label={t.map.placeMap}
@@ -126,7 +126,7 @@ export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onS
           {pic && <input type="range" aria-label={t.map.zoomMap} min={1} max={10} step={0.02} value={spot.z} onChange={(e) => setSpot(inside(pic, { ...spot, z: +e.target.value }))} className="mt-3 block w-full accent-accent" />}
         </div>
         <div className="grid content-start gap-4">
-          <p className="text-sm text-muted">{pic ? t.map.placeMap : t.map.customHint}</p>
+          <p className="text-sm text-muted">{pic ? t.map.placeMap : lost ? t.map.lostHint : t.map.customHint}</p>
           {pic && (
             <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-edge px-3 font-bold transition-colors focus-within:border-accent hover:border-accent">
               <Icon name="image" className="size-5 text-accent" />{t.map.mapOther}

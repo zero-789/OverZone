@@ -64,7 +64,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Downloaded images: only the map part of the screen, JPEG, at most 9 megapixels, with a strip for the site name and the map rights (lib/exportImage.ts).
 - Coordinates at the bottom left: grid square and metres from the top left corner of the map, written straight to the DOM.
 - Page to page: the new page is there at once with a short fade of light (app/template.tsx). No crossfade: it ghosted and stretched. Nothing may be blank in between: CloudGate and Saved start from what is already loaded. Map to map is a 0.2 s crossfade (switchMap in MapViewer.tsx).
-- Your own maps: MapForm.tsx (the user picks a square part of any picture), lib/customMaps.ts, IndexedDB "zxfps.maps". Add, change and remove can be undone (`undoMap` in MapViewer.tsx) until the next drawing. Always a square, so saving and downloading work like on Erangel.
+- Your own maps: MapForm.tsx (the user picks a square part of any picture), lib/customMaps.ts, IndexedDB "zxfps.maps". Add, change and remove can be undone (`undoMap` in MapViewer.tsx) until the next drawing. The picture is on one device only, its drawings are in the account: Saved says so when the picture is missing, and opening it asks for the picture again under the same id (`lost` in MapViewer.tsx). Always a square, so saving and downloading work like on Erangel.
 - From 1440 px the icon bar stands in line with the tools and the zoom buttons are on the left, so the side window never covers them.
 
 ## Map Feed (/feed/[id])
