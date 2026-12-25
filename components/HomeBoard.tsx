@@ -134,7 +134,7 @@ export default function HomeBoard({ side }: { side: HTMLElement | null }) {
     const p = point(e);
     if (draw.tool === "erase") return draw.erase(p, reach, 1);
     if (draw.tool === "rings") return draw.addRings(p);
-    if (draw.armed) return draw.commitArmed(p);
+    if (draw.armed) return void draw.commitArmed(p);
     e.currentTarget.setPointerCapture(e.pointerId);
     draw.start(p);
   };

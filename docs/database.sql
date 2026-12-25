@@ -48,26 +48,85 @@ end $$;
 drop trigger if exists boards_limit on public.boards;
 create trigger boards_limit before insert or update on public.boards for each row execute function public.boards_limit();
 
--- how many people are here: each open page calls here() with a random number. Only an admin gets the count back
+-- who is on the site: each open page calls here() with a random number. Only an admin gets the count back.
+-- The account and the address (IP) stand beside it only while the page is open
 create unlogged table if not exists public.online (tab uuid primary key, seen timestamptz not null default now());
+alter table public.online add column if not exists who uuid, add column if not exists ip text;
 alter table public.online enable row level security;
 revoke all on public.online from anon, authenticated;
+
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin')
+$$;
+
 create or replace function public.here(tab uuid) returns integer language plpgsql security definer set search_path = '' as $$
+declare head json := nullif(current_setting('request.headers', true), '')::json; addr text;
 begin
+  addr := left(coalesce(head ->> 'cf-connecting-ip', trim(split_part(head ->> 'x-forwarded-for', ',', 1))), 45);
   if random() < 0.1 then
     delete from public.online o where o.tab in (select x.tab from public.online x where x.seen < now() - interval '3 minutes' for update skip locked);
   end if;
   -- a flood of made-up numbers can't fill the database
   if (select count(*) from public.online) < 10000 then
-    insert into public.online values (here.tab, now()) on conflict on constraint online_pkey do update set seen = now();
+    insert into public.online values (here.tab, now(), auth.uid(), addr)
+      on conflict on constraint online_pkey do update set seen = now(), who = excluded.who, ip = excluded.ip;
   end if;
-  if exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin') then
-    return (select count(*) from public.online o where o.seen > now() - interval '100 seconds');
-  end if;
+  if public.is_admin() then return (select count(*) from public.online o where o.seen > now() - interval '100 seconds'); end if;
   return null;
 end $$;
-revoke all on function public.here(uuid) from public;
-grant execute on function public.here(uuid) to anon, authenticated;
+
+-- the admin window: who has an account and who is here, block, delete. Each one refuses everybody who isn't the admin, and never touches an admin
+create or replace function public.admin_people(find text) returns table (id uuid, email text, name text, made timestamptz, last timestamptz, blocked boolean, admin boolean, tabs integer, ip text, total bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query select u.id, u.email::text, coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', '')::text, u.created_at, u.last_sign_in_at,
+      coalesce(u.banned_until > now(), false), exists (select 1 from public.profiles p where p.id = u.id and p.role = 'admin'), coalesce(o.n, 0)::integer, o.ip, count(*) over ()
+    from auth.users u left join (select x.who, count(*) as n, max(x.ip) as ip from public.online x where x.seen > now() - interval '100 seconds' group by x.who) o on o.who = u.id
+    where find = '' or position(lower(find) in lower(concat_ws(' ', u.email, u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'))) > 0
+    order by (o.n is not null) desc, u.created_at desc limit 200;
+end $$;
+
+create or replace function public.admin_block(who uuid, block boolean) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or exists (select 1 from public.profiles p where p.id = admin_block.who and p.role = 'admin') then raise exception 'not allowed'; end if;
+  update auth.users u set banned_until = case when block then now() + interval '100 years' end where u.id = admin_block.who;
+  if block then delete from auth.sessions s where s.user_id = admin_block.who; end if;
+end $$;
+
+create or replace function public.admin_delete(who uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or exists (select 1 from public.profiles p where p.id = admin_delete.who and p.role = 'admin') then raise exception 'not allowed'; end if;
+  delete from public.boards b where b.user_id = admin_delete.who;
+  delete from public.profiles p where p.id = admin_delete.who;
+  delete from auth.users u where u.id = admin_delete.who;
+end $$;
+
+-- short share links: the strategy waits here under 10 characters. Nobody can list them, and one account can keep 500
+create table if not exists public.shared (id text primary key, user_id uuid not null references auth.users on delete cascade, code text not null, made timestamptz not null default now());
+create index if not exists shared_user on public.shared (user_id);
+alter table public.shared enable row level security;
+revoke all on public.shared from anon, authenticated;
+
+create or replace function public.share_plan(code text) returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); short text;
+begin
+  if me is null or length(code) not between 20 and 100000 or code !~ '^[A-Za-z0-9_-]+$' then raise exception 'not allowed'; end if;
+  short := left(translate(encode(sha256(convert_to(me::text || code, 'UTF8')), 'base64'), '+/', '-_'), 10); -- the same strategy gives the same link
+  if not exists (select 1 from public.shared s where s.id = short) then
+    if (select count(*) >= 500 or coalesce(sum(length(s.code)), 0) > 5000000 from public.shared s where s.user_id = me) then raise exception 'too many links'; end if;
+    insert into public.shared values (short, me, share_plan.code) on conflict do nothing;
+  end if;
+  return short;
+end $$;
+
+create or replace function public.open_shared(id text) returns text language sql stable security definer set search_path = '' as $$
+  select s.code from public.shared s where s.id = open_shared.id
+$$;
+
+revoke all on function public.is_admin(), public.here(uuid), public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.share_plan(text), public.open_shared(text) from public, anon, authenticated;
+grant execute on function public.here(uuid), public.open_shared(text) to anon, authenticated;
+grant execute on function public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.share_plan(text) to authenticated;
 commit;
 
 
@@ -88,7 +147,7 @@ select case kind when 'v' then 'view' when 'm' then 'stored view' when 'f' then 
 from rel
 union all
 select 'function', p.proname, 'LOOK', 'runs with full rights and anyone can call it' from pg_proc p
-  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname <> 'here' and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 union all
 select 'key', 'boards', case when exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype in ('p', 'u') and pg_get_constraintdef(oid) ~ '\(user_id, key\)') then 'OK' else 'LOOK' end, 'one row for each person and key'
 order by 3 desc, 1, 2;

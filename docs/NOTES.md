@@ -10,7 +10,12 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Motion classes live in globals.css (grow-bar, ticker, load-wall, scroll-cue).
 - Motion: lib/motion.ts. Everything moves from the start on every page load, also with Windows "Animation effects" off (mohammed asked for this). Pause sets html[data-paused]: only the big map on Home stops, until the next load. Code that moves by itself uses useMoving(). SmoothWheel.tsx glides the mouse wheel for visitors with reduced motion, because browsers turn that off there.
 - Login pictures: components/AuthShow.tsx. The picture and the heading follow the page someone wants to open (?next=): live Erangel for Maps, arrows on Pochinki for Map Feed, the example card for Stats, three maps with a plan for Saved.
-- Live count: components/Online.tsx in the header calls here() in the database (docs/database.sql) every 45 s, every 10 s for an admin. Only an account with profiles.role = 'admin' gets the number.
+- Live count and admin window: components/Online.tsx calls here() in the database (docs/database.sql) every 45 s, every 10 s for an admin. Only an account with profiles.role = 'admin' gets the number; a click opens AdminPeople.tsx (who is here, block, delete). The database functions admin_* check the role themselves.
+- Share links: /plan#<10 characters>, the strategy waits in the table shared (share_plan, open_shared). If that fails the whole strategy goes in the link, and old long links keep working. SharedPlan.tsx shows it.
+- Google login opens in a small window on computers. It ends in app/auth/callback, which tells the page behind it over a BroadcastChannel and closes. Phones and blocked windows use the whole page.
+- NavBar.tsx fetches the other pages and tools in advance for people with an account; staleTimes in next.config.ts keeps them an hour.
+- Line and arrow: a tap end on a player or team goes on to the next line from there (commitArmed in Drawing.tsx).
+- ClipPlayer.tsx: after a jump it checks that YouTube really got there and plays; if not it presses pause and play itself (`jump`).
 - Place names on Maps: data/names.json (positions read from the official map pictures, see data/NAMES-LICENSE.txt), drawn in MapViewer.tsx under the drawings; the tag button beside the zoom buttons or 8 switches them. Small places show from zoom 2.2.
 
 ## Moving map (lib/liveMap.ts, components/LiveMap.tsx)

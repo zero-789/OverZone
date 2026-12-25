@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "@/components/Link";
 import { t } from "@/lib/i18n";
-import { NEXT_COOKIE } from "@/lib/safeNext";
+import { LOGIN_CHANNEL, NEXT_COOKIE, POPUP_COOKIE } from "@/lib/safeNext";
 import AuthShow from "./AuthShow";
 
 // Shared frame and inputs for the login and signup pages: the form stands beside a picture of the page it opens (next)
@@ -29,14 +29,26 @@ export const primary =
 
 export function GoogleButton({ next }: { next: string }) {
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  // the small window says how it went (app/auth/callback)
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const c = new BroadcastChannel(LOGIN_CHANNEL);
+    c.onmessage = (e) => { if (e.data === "ok") location.assign(next); else setFailed(true); };
+    return () => c.close();
+  }, [next]);
   const go = async () => {
-    setBusy(true); setFailed(false);
+    // computers: Google opens in a small window, this page stays. Phones, and a browser that blocks it: the whole page goes there
+    const w = 500, h = 640, big = window.matchMedia("(pointer: fine) and (min-width: 48rem)").matches && typeof BroadcastChannel !== "undefined";
+    const win = big ? window.open("", "oz-google", `popup,width=${w},height=${h},left=${Math.round(screenX + (outerWidth - w) / 2)},top=${Math.round(screenY + Math.max(0, (outerHeight - h) / 2))}`) : null;
+    setBusy(!win); setFailed(false);
+    document.cookie = `${POPUP_COOKIE}=${win ? 1 : ""}; path=/; max-age=${win ? 600 : 0}; samesite=lax`;
     document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
     const { supabase } = await import("@/lib/supabase/client");
-    const { error } = await supabase().auth.signInWithOAuth({
+    const { data, error } = await supabase().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${location.origin}/auth/callback` },
+      options: { redirectTo: `${location.origin}/auth/callback`, skipBrowserRedirect: !!win },
     });
+    if (win && data?.url) win.location.replace(data.url); else win?.close();
     if (error) { setBusy(false); setFailed(true); }
   };
   return (

@@ -6,3 +6,5 @@ export function safeNext(next: string | null | undefined, fallback = "/start") {
 }
 // where to go after a Google login. In a cookie, because Supabase refuses a callback address with extra text on it
 export const NEXT_COOKIE = "oz-next";
+export const POPUP_COOKIE = "oz-popup"; // the login runs in its own small window
+export const LOGIN_CHANNEL = "oz-login"; // how that window tells the page behind it

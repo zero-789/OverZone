@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardState } from "@/lib/board";
 import { t } from "@/lib/i18n";
-import { Plan, isEmpty, listPlans, onMap, packPlan, removePlan, samePlan, savePlan, unpackPlan } from "@/lib/plans";
+import { Plan, isEmpty, listPlans, onMap, packPlan, shortCode, removePlan, samePlan, savePlan, unpackPlan } from "@/lib/plans";
 import { maps } from "@/lib/maps";
 import { LAST, listSections, saveSection, sectionFor, withRef } from "@/lib/sections";
 import BoardPreview from "./BoardPreview";
@@ -198,7 +198,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own: boolean; onClose
   const box = useRef<HTMLInputElement>(null);
   const off = own ? t.plans.shareOwn : isEmpty(plan.data) ? t.plans.empty.replace("{map}", plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
   useEffect(() => {
-    if (!off) void packPlan(plan).then((s) => setLink(`${location.origin}/plan#${s}`));
+    if (!off) void packPlan(plan).then((s) => shortCode(s).catch(() => s)).then((s) => setLink(`${location.origin}/plan#${s}`));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the map cannot change while this window is in front
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); }

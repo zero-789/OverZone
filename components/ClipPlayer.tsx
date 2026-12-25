@@ -37,6 +37,9 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
   const tip = useTip();
   const silent = muted || !volume;
   const dragging = useRef(false);
+  // where the user just jumped to. Until YouTube is there the bar waits at that place (it still reports the old one)
+  const jump = useRef<{ to: number; at: number; play: boolean; tries: number; near?: boolean } | null>(null);
+  const lastSent = useRef(0);
   const hi = end > start ? end : Math.max(start + 1, dur);
   const known = end > start || dur > 0;
 
@@ -57,22 +60,45 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
       if (!info) return;
       got = true;
       setReady(true);
-      if (typeof info.currentTime === "number" && !dragging.current) setTime(info.currentTime);
+      if (typeof info.currentTime === "number" && !dragging.current) {
+        const j = jump.current;
+        if (j) j.near = Math.abs(info.currentTime - j.to) < 3;
+        if (j?.near && (!j.play || info.currentTime > j.to)) jump.current = null; // it is there, and moving if it should
+        if (!j || j.near) setTime(info.currentTime);
+      }
       if (typeof info.duration === "number" && info.duration > 0) setDur(info.duration);
-      if (typeof info.playerState === "number") setPlaying(info.playerState === 1 || info.playerState === 3);
+      if (info.playerState === 1 && jump.current && !jump.current.play) send("pauseVideo"); // it only had to show the picture there
+      if (typeof info.playerState === "number") setPlaying(jump.current ? jump.current.play : info.playerState === 1 || info.playerState === 3);
     };
     window.addEventListener("message", on);
     return () => { window.clearInterval(iv); window.removeEventListener("message", on); };
-  }, [frameRef]);
+  }, [frameRef]); // eslint-disable-line react-hooks/exhaustive-deps -- send only reads refs
 
-  const seek = (s: number, ahead = true) => {
+  const seek = (s: number, play = playing) => {
     const v = clamp(s, start, hi);
     setTime(v);
-    send("seekTo", [v, ahead]);
+    jump.current = { to: v, at: Date.now(), play, tries: 0 };
+    send("seekTo", [v, true]);
+    if (play) send("playVideo");
   };
+  // YouTube sometimes stays where it was, or stands still while it says it loads, until somebody presses pause and play.
+  // This does it for you: up to three times, 2 s apart
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const j = jump.current;
+      if (!j || dragging.current || Date.now() - j.at < 2000 * (j.tries + 1)) return;
+      if (++j.tries > 3) { jump.current = null; return; }
+      if (j.play) send("pauseVideo");
+      if (!j.near) send("seekTo", [j.to, true]); // not again when it is there and only loads: that would start the loading over
+      send("playVideo");
+    }, 300);
+    return () => window.clearInterval(id);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- send only reads refs
   const toggle = () => {
+    if (jump.current) jump.current.play = !playing;
+    setPlaying(!playing); // at once, not when YouTube answers
     if (playing) return send("pauseVideo");
-    if (time >= hi - 0.5) seek(start);
+    if (time >= hi - 0.5) return seek(start, true);
     send("playVideo");
   };
 
@@ -104,7 +130,7 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
   const commit = () => {
     if (!dragging.current) return;
     dragging.current = false;
-    send("seekTo", [time, true]);
+    seek(time);
   };
 
   if (hidden) return null;
@@ -119,8 +145,8 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
       <div className="order-last flex w-full items-center gap-2 px-1 sm:order-none sm:w-auto sm:flex-1">
         <span className="w-10 text-right text-xs tabular-nums">{fmt(time - start)}</span>
         <input type="range" aria-label={t.feed.seek} min={start} max={hi} step={1} value={clamp(time, start, hi)} disabled={!known}
-          onChange={(e) => { dragging.current = true; const v = Number(e.target.value); setTime(v); send("seekTo", [v, false]); }}
-          onPointerUp={commit} onKeyUp={commit} onBlur={commit}
+          onChange={(e) => { dragging.current = true; const v = Number(e.target.value), now = Date.now(); setTime(v); if (now - lastSent.current > 200) { lastSent.current = now; send("seekTo", [v, false]); } }}
+          onPointerUp={(e) => { commit(); e.currentTarget.blur(); }} onKeyUp={commit} onBlur={commit}
           className="h-6 min-w-0 flex-1 cursor-pointer accent-[#ffb020] disabled:opacity-40" />
         <span className="w-10 text-xs tabular-nums text-muted">{known ? fmt(hi - start) : "–:––"}</span>
       </div>

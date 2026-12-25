@@ -1,6 +1,6 @@
 import type { Item } from "@/components/Drawing";
 import { BoardState, madeAt } from "./board";
-import { cloudGet, cloudKeys, cloudOn, cloudRemove, cloudSave } from "./cloud";
+import { client, cloudGet, cloudKeys, cloudOn, cloudRemove, cloudSave } from "./cloud";
 import { Marker, markerTypes } from "./markers";
 
 // A strategy: everything on one map, under a name. Saved in the account ("plan:<id>") or packed into a link.
@@ -26,8 +26,17 @@ export function savePlan(p: Plan) {
 }
 export const removePlan = (id: string) => cloudRemove(`plan:${id}`);
 
-// ---------- the link: the whole strategy, packed small, after the # (so it never reaches a server)
-// ponytail: a big plan makes a long link; short links need a shared table in the database
+// ---------- the link: the strategy, packed small. It waits in the database under 10 characters (share_plan() in
+// docs/database.sql). When that can't be reached, the whole strategy goes in the link itself: long, but it works
+export async function shortCode(code: string) {
+  const { data } = await client().then((sb) => sb.rpc("share_plan", { code }));
+  return typeof data === "string" ? data : code;
+}
+export async function openShort(id: string) {
+  if (id.length !== 10) return id;
+  const { data } = await client().then((sb) => sb.rpc("open_shared", { id }));
+  return typeof data === "string" ? data : "";
+}
 
 // Drop the points of a stroke that nobody would miss (Ramer-Douglas-Peucker, 0.7 of 1000 = about 6 m)
 export function thin(p: number[], eps = 0.7): number[] {

@@ -31,7 +31,7 @@ const security = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
-  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }, // the Google login has its own window
 ];
 
 const nextConfig: NextConfig = {
@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
   devIndicators: false, // the round N covered page text; build errors still show
   productionBrowserSourceMaps: false,
   compress: true,
+  experimental: { staleTimes: { static: 3600 } }, // a page that was fetched once opens at once for an hour. Pages hold no account data
   images: { formats: ["image/avif", "image/webp"], deviceSizes: [640, 828, 1200, 1600, 2048], minimumCacheTTL: 2678400,
     remotePatterns: [new URL("https://i.ytimg.com/vi/**")] }, // video covers on Saved,
   async headers() {

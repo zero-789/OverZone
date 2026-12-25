@@ -116,7 +116,7 @@
     "pinTools": "Keep the tools open",
     "fixedOnly": "Fixed spawns only (100%)",
     "carryHint": "Carrying: tap to put it down. Esc puts it back.",
-    "armedHint": "Move, then tap the end point. Esc cancels.",
+    "armedHint": "Tap the end point. End on a player and the next line starts there. Esc stops.",
     "selected": "selected",
     "edit": "Edit text",
     "rotateLeft": "Rotate left",
@@ -202,7 +202,7 @@
     "hints": {
       "pen": "Drag on the map to draw.",
       "highlight": "Drag to highlight an area.",
-      "arrow": "Drag, or tap the start and then where the arrow points.",
+      "arrow": "Drag, or tap the start and then where the arrow points. Tap player after player to connect them all.",
       "rect": "Drag, or tap one corner and then the opposite corner.",
       "circle": "Drag from the centre outwards, or tap the centre then the edge.",
       "text": "Tap the map, type, press Enter. Double-tap a text to edit it.",
@@ -211,7 +211,7 @@
       "erase": "Hover to highlight, click or drag to remove. In Rub out part mode pen strokes are cut.",
       "select": "Click to pick. Shift+click adds or removes. Drag a box to select, Shift+box adds, Alt+box removes. Drag inside the frame to move everything.",
       "laser": "Hold and move to point at a spot. It fades after a moment.",
-      "line": "Drag, or tap the start and then the end. Start or end on a player or team and the line stays attached to them.",
+      "line": "Tap player after player to connect them all. Tap the last one again or press Esc to stop. Or drag a single line.",
       "flight": "Drag or tap two points to set the plane's route. It runs edge to edge."
     },
     "select": "Select",
@@ -399,6 +399,25 @@
     "title": "Admin",
     "signedInAs": "Signed in as",
     "empty": "No admin tools yet.",
+    "people": "People",
+    "here": "On the site now",
+    "visitors": "Visitors without login",
+    "nobody": "Nobody with an account is here right now.",
+    "all": "All accounts",
+    "find": "Find a name or email",
+    "none": "No account matches.",
+    "you": "You",
+    "blocked": "Blocked",
+    "joined": "Joined {date}",
+    "seen": "last login {date}",
+    "block": "Block",
+    "unblock": "Unblock",
+    "delete": "Delete",
+    "askBlock": "Block {name}? They are logged out and can't log in again until you unblock them.",
+    "askDelete": "Delete {name} with everything they saved? This can't be undone. They can sign up again: block them instead to keep them out.",
+    "failed": "That didn't work. Try again.",
+    "ipHelp": "The number under a name is the IP address. To keep an address out, add it in Vercel under Firewall. Many phones share one address, so blocking the account is safer.",
+    "more": "Showing 200 of {n}. Search to find the others.",
     "online": "online",
     "onlineHint": "People with OverZone open right now. Only you see this."
   },
@@ -551,9 +570,16 @@
     "copy": "Copy",
     "copied": "Copied",
     "badLink": "This strategy link doesn't work",
-    "badLinkHelp": "It may be cut off. Ask for the full link again.",
+    "badLinkHelp": "It may be cut off, or its owner deleted the account. Ask for the link again.",
     "sharedTitle": "Shared strategy",
-    "sharedHelp": "Open it in Maps to change it, replay it or save it. You need a free account for that.",
+    "sharedHelp": "Change it, replay it or save it. You need a free account for that.",
+    "sharedMine": "You get your own copy to change, replay or save.",
+    "opening": "Opening the strategy",
+    "drawings": "Drawings",
+    "players": "Players",
+    "circles": "Circles",
+    "markers": "Markers",
+    "moveHint": "Drag to move, scroll to zoom.",
     "openHere": "Open in Maps",
     "noImage": "The image couldn't be made. Try again."
   },
@@ -914,7 +940,7 @@
             "What you make and save: drawings, strategies, sections, crew names, video links and your settings.",
             "On Stats: the numbers, team names, player names, countries, logos and player pictures you add.",
             "Result screenshots are read in your own browser. They are not sent to us or saved.",
-            "While the site is open: a random number, to count how many people are here. It has no name with it and is deleted soon after you leave."
+            "While the site is open: a random number, your IP address and, when you are logged in, your account. This shows who is here and helps to stop abuse. It is deleted soon after you leave."
           ]
         ],
         [
@@ -936,13 +962,13 @@
           "Who can see your work",
           [
             "Only you. The person who runs OverZone can reach the database to fix problems or delete an account.",
-            "A strategy you share by link can be seen by everyone who has the link. The strategy is inside the link itself, so a link that was sent can't be taken back."
+            "A strategy you share by link can be seen by everyone who has the link. We keep a copy for that link until your account is deleted. Some links hold the whole strategy themselves: those can't be taken back."
           ]
         ],
         [
           "On your device",
           [
-            "A cookie that keeps you logged in, and one that remembers which page to open after login.",
+            "A cookie that keeps you logged in, and two short ones that remember which page to open after login and that the login has its own window.",
             "Your settings and window positions, and any map picture you add yourself.",
             "None of these follow you around other websites."
           ]

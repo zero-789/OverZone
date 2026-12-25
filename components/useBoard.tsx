@@ -654,10 +654,10 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       return; // touch puts it down when the tap ends, so you can still pinch
     }
     if (draw.armed) {
-      draw.commitArmed(...snap(p, tool));
-      setLinkAt(null);
+      const more = draw.commitArmed(...snap(p, tool));
+      if (!more) setLinkAt(null);
       tap.current = null;
-      return usedOnce();
+      return more ? undefined : usedOnce();
     }
     if (tool === "erase") {
       tap.current = null;
@@ -813,8 +813,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     erasing.current = false;
     if (drag?.kind === "marquee" && !wasTap && marquee) finishMarquee(marquee, drag.how);
     setMarquee(null);
-    const made = (draw.draft?.points.length ?? 0) >= 4;
-    draw.finish();
+    const made = !draw.armed && !(wasTap && draw.twoTap) && (draw.draft?.points.length ?? 0) >= 4;
+    draw.finish(!!wasTap);
     if (drag?.kind === "group" && drag.moved && selItem) relink(selItem.id);
     if (!carry.current) endTx();
     if (!draw.armed) setLinkAt(null);

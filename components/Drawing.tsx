@@ -329,8 +329,10 @@ export function useDrawing({ map, area, anchor, anchorKey, items: stored, apply,
       });
     },
     // Pointer released. A bare tap on a two-tap shape arms it: the next tap sets the end.
-    finish() {
-      if (!draft) return;
+    // tap = the pointer hardly moved, so a shaky tap is a tap and not a tiny line
+    finish(tap = false) {
+      if (!draft || armed) return;
+      if (tap && twoTap.includes(tool)) { setDraft({ ...draft, points: draft.points.slice(0, 2) }); setArmed(true); return; }
       if (draft.points.length >= 4) {
         apply((list) => [...list, draft]);
         setDraft(null);
@@ -338,11 +340,16 @@ export function useDrawing({ map, area, anchor, anchorKey, items: stored, apply,
       } else if (twoTap.includes(tool)) setArmed(true);
       else setDraft(null);
     },
+    // A line or arrow that ends on a player or team goes on from there to the next one: true = still drawing.
+    // A tap on the same one, on empty ground, or Esc ends it.
     commitArmed(p: Point, link?: string) {
-      if (!draft) return setArmed(false);
+      if (!draft) { setArmed(false); return false; }
+      if (link && link === draft.ends?.[0]) { setDraft(null); setArmed(false); return false; }
       apply((list) => [...list, { ...draft, points: [draft.points[0], draft.points[1], p.x, p.y], ends: draft.ends ? [draft.ends[0], link ?? null] : undefined }]);
-      setDraft(null);
-      setArmed(false);
+      const more = !!link && !!draft.ends;
+      setDraft(more ? { ...base(draft.type, [p.x, p.y]), ends: [link, null] } : null);
+      setArmed(more);
+      return more;
     },
     cancel() {
       setDraft(null);

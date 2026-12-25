@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "@/components/Link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { t } from "@/lib/i18n";
+import { slowNet } from "@/lib/net";
 
 const links = [
   { href: "/maps", label: t.nav.maps },
@@ -12,7 +14,19 @@ const links = [
 ];
 
 export default function NavBar() {
-  const pathname = usePathname();
+  const pathname = usePathname(), router = useRouter();
+  // Somebody with an account is on one of these pages: fetch the others and their tools while nothing else happens,
+  // so the next click opens at once. Not for visitors: they would only get the login, and Home stays light
+  const inside = links.some((l) => pathname.startsWith(l.href)) || pathname === "/start";
+  useEffect(() => {
+    if (!inside || slowNet()) return;
+    const id = setTimeout(() => {
+      links.forEach((l) => router.prefetch(l.href));
+      void import("./MapViewer").catch(() => {});
+      void import("./MatchReview").catch(() => {});
+    }, 1500);
+    return () => clearTimeout(id);
+  }, [inside, router]);
 
   return (
     <nav className="order-last flex w-full sm:order-none sm:w-auto sm:self-stretch">
