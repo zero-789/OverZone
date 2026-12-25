@@ -23,7 +23,7 @@ function step(row: HTMLElement, by: number) {
 }
 
 export default function HandKeys() {
-  const on = PAGES.test(usePathname());
+  const path = usePathname(), on = PAGES.test(path);
   useEffect(() => {
     if (!on) return;
     const main = document.querySelector("main")!, held = new Set<string>();
@@ -51,6 +51,18 @@ export default function HandKeys() {
     window.addEventListener("keydown", down); window.addEventListener("keyup", up); window.addEventListener("blur", stop);
     return () => { cancelAnimationFrame(raf); window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", stop); };
   }, [on]);
+  // Arrow up and down (also on a TV remote) scroll the page, because the page scrolls inside <main> and not in the window
+  const arrows = on || path === "/";
+  useEffect(() => {
+    if (!arrows) return;
+    const down = (e: KeyboardEvent) => {
+      if (e.target !== document.body || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.defaultPrevented || !/^Arrow(Up|Down)$/.test(e.key) || document.querySelector("dialog[open], [role=dialog]")) return;
+      e.preventDefault();
+      document.querySelector("main")!.scrollBy({ top: (e.key === "ArrowUp" ? -1 : 1) * innerHeight * 0.15, behavior: "instant" });
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [arrows]);
   return null;
 }
 

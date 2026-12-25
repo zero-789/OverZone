@@ -127,7 +127,7 @@ export default function SavedPage() {
   return (
     <div className="px-4 pb-24 pt-6 md:px-10">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="display text-5xl leading-none">{t.saved.title}</h1>
+        <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.saved.title}</h1>
         {ready && <OpenLocal text={t.folder.open} onOpened={() => setPlans(listPlans())} onSay={setErr} />}
       </div>
       {err && <p role="alert" className="mt-4 text-red-400">{err}</p>}
@@ -185,19 +185,19 @@ export default function SavedPage() {
               {mapCards.length > 0 && <p className="text-sm text-muted">{when(mapBoard!.updated)}</p>}
             </div>
             {!mapCards.length && none(t.saved.noMaps, "/maps", t.saved.openMaps)}
-            <ul className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="mt-5 grid gap-3 md:grid-cols-3 md:gap-5">
               {mapCards.map((m) => (
-                <li key={m.id} className={`${card} flex max-sm:flex-col`}>
-                  <div className="relative aspect-square shrink-0 overflow-hidden bg-[#123a4d] sm:w-[62%]">
+                <li key={m.id} className={`${card} flex md:max-lg:flex-col`}>
+                  <div className="relative aspect-square w-36 shrink-0 overflow-hidden bg-[#123a4d] sm:w-44 md:aspect-[4/3] md:w-full lg:aspect-square lg:w-[62%]">
                     <BoardPreview data={mapBoard!.data} map={m.id} metres={m.metres} art={m.art} />
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col p-4">
+                  <div className="flex min-w-0 flex-1 flex-col p-4 max-lg:pb-2">
                     <h3 className="display break-words text-3xl leading-none group-hover:text-accent">
                       <Link href={`/maps?map=${encodeURIComponent(m.id)}`} aria-label={`${t.saved.open} ${m.name}`}>{m.name}<span className={cover} /></Link>
                     </h3>
-                    <dl className="mt-4 grid gap-1.5 text-sm">
+                    <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm lg:mt-4 lg:grid lg:gap-1.5">
                       {m.counts.map((c) => (
-                        <div key={c.label} className="flex justify-between gap-3 border-b border-line/70 pb-1.5"><dt className="text-muted">{c.label}</dt><dd className="font-bold">{c.n}</dd></div>
+                        <div key={c.label} className="flex flex-row-reverse gap-1.5 lg:flex-row lg:justify-between lg:gap-3 lg:border-b lg:border-line/70 lg:pb-1.5"><dt className="text-muted">{c.label}</dt><dd className="font-bold">{c.n}</dd></div>
                       ))}
                     </dl>
                     <div className="mt-auto flex justify-end pt-3">{into({ map: m.id, name: m.name })}{bin(m.name, () => removeMap(m.id, m.name))}</div>
@@ -208,9 +208,9 @@ export default function SavedPage() {
           </section>
 
           {plans.length > 0 && (
-            <section aria-labelledby="saved-plans" className="pt-14 md:pt-20">
+            <section aria-labelledby="saved-plans" className="pt-10 md:pt-20 short:pt-10">
               <h2 id="saved-plans" className="display text-4xl leading-none">{t.plans.title}</h2>
-              <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              <ul className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
                 {plans.map((p) => <PlanCard key={p.id} plan={p}>{into({ ref: `plan:${p.id}`, name: p.name })}{bin(p.name, () => removeSaved(p))}</PlanCard>)}
               </ul>
             </section>

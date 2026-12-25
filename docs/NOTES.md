@@ -93,7 +93,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - public/stats-example.webp is an example with made-up names. Never put a real player's card in the project. Game logos and characters were taken out of it on purpose (copyright): keep it that way.
 
 ## Moving between pages
-- HandKeys.tsx: left-hand keys on Start, Stats, Saved and the Map Feed list. W S scroll, A D move along a row (data-keys="row"), Q E change tab. A new page with choices only needs that attribute. Maps, a Map Feed game and Home keep their own keys.
+- HandKeys.tsx: left-hand keys on Start, Stats, Saved and the Map Feed list. W S scroll (arrow up and down too, also on Home, for a TV remote), A D move along a row (data-keys="row"), Q E change tab. A new page with choices only needs that attribute. Maps, a Map Feed game and Home keep their own keys.
 - CloudGate only waits on pages that open saved work. AccountMenu loads the account ahead of time. Loading.tsx: the closing circle is for Maps only, other pages pass their own icon; it shows after 0.3 s.
 - SaveBlock.tsx: no right-click, long press, drag, Ctrl+S or Ctrl+P saving on any page; text fields keep their menu.
 - ScrollKeeper.tsx: a new page opens at its top at once, back and forward return to the old place.
@@ -123,6 +123,8 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - MapTiles: a level is picked for at most 2x pixels; a tile that failed is asked for again after 4 s. The live map does the same.
 - lib/cloud.ts loads the Supabase library on demand. CloudGate fetches the tool while the boards load, and after 10 s offers a reload; it never opens a tool without the saved work by itself.
 - liveMap.ts: at most 2.6 million pixels; a slow device gets fewer pixels first, then every second frame.
-- From 1920 px wide, html font-size grows with the screen (TV). Use rem, not px. Short screens (phone on its side) have max-height rules on Home.
+- From 1920 px wide, html font-size grows with the screen. Use rem, not px. A real TV or console (found by its browser name in lib/motionScript.ts, html[data-tv]) gets everything bigger than a monitor of the same size.
+- `short:` (globals.css) = at most 560 px high: a phone on its side, some TV browsers. Home sections then stand beside their heading, and the side window of Maps and Map Feed starts folded.
+- Phones: the three maps on Home are one row to swipe, Saved shows maps as small rows and strategies two in a row. Check 430 x 932, 360 x 740, 932 x 430, 820 x 1180, 1180 x 820, 1500 x 596 and 1920 x 1080.
 - After changing a picture in public/live, make its -small version again; browsers keep the old one for a day.
 - Gliders: data/spawns.json holds community glider spots only. mohammed had the Motorglider (20%) and Esports Motorglider (100%) spots removed; don't add them back.

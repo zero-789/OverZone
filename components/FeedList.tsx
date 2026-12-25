@@ -45,9 +45,9 @@ export default function FeedList() {
 
   return (
     <article>
-      <header className="px-4 pb-6 pt-6 md:px-10">
-        <h1 className="display text-5xl leading-none">{t.feed.title}</h1>
-        <p className="mt-3 text-pretty text-muted md:text-lg">{t.feed.subtitle}</p>
+      <header className="px-4 pb-6 pt-6 max-sm:pb-4 md:px-10">
+        <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.feed.title}</h1>
+        <p className="mt-3 max-sm:mt-2 text-pretty text-muted md:text-lg">{t.feed.subtitle}</p>
       </header>
 
       <nav aria-label={t.feed.contents} className="border-b border-line bg-panel">
@@ -55,7 +55,7 @@ export default function FeedList() {
           {[{ id: "all", label: t.feed.all, color: "#e8edf6" }, ...tournaments].map((x) => (
             <li key={x.id} className="shrink-0">
               <button onClick={() => pick(x.id)} aria-pressed={tour === x.id} title={names[x.id]}
-                className="display flex h-16 items-center gap-2 whitespace-nowrap px-4 text-2xl transition-colors duration-150 -outline-offset-4 hover:bg-line"
+                className="display flex h-16 max-sm:h-12 short:h-12 items-center gap-2 whitespace-nowrap px-4 text-2xl transition-colors duration-150 -outline-offset-4 hover:bg-line"
                 style={tour === x.id ? { background: x.color, color: "#080a10" } : { color: x.color }}>
                 {x.label}
                 {count(x.id) > 0 && <span className="text-base tabular-nums opacity-80">{count(x.id)}</span>}
@@ -65,7 +65,7 @@ export default function FeedList() {
         </ul>
       </nav>
 
-      <div className="flex flex-wrap items-center gap-3 px-4 py-6 md:px-10">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-6 max-sm:py-4 short:py-3 md:px-10">
         {names[tour] && <p className="mr-4 font-semibold">{names[tour]}</p>}
         <label className="sr-only" htmlFor="f-region">{t.feed.region}</label>
         <select id="f-region" className={select} value={region} onChange={(e) => setRegion(e.target.value)}>
@@ -86,22 +86,22 @@ export default function FeedList() {
         )}
       </div>
 
-      {ready.length > 0 && <div className="flex flex-col gap-16 pb-16 pt-2">{ready.map((e) => <EventBlock key={e.id} event={e} />)}</div>}
+      {ready.length > 0 && <div className="flex flex-col gap-16 pb-10 pt-2 md:pb-16 short:pb-10">{ready.map((e) => <EventBlock key={e.id} event={e} />)}</div>}
 
-      <Link href="/feed/custom" className="group mx-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-link px-5 py-8 text-bg transition-colors duration-150 hover:bg-white md:mx-10 md:px-14">
+      <Link href="/feed/custom" className="group mx-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-link px-5 py-6 md:py-8 text-bg transition-colors duration-150 hover:bg-white md:mx-10 md:px-14">
         <Icon name="video" className="size-10 shrink-0 transition-transform duration-200 group-hover:scale-110" />
         <span className="display text-4xl leading-none">{t.feed.own}</span>
         <span className="font-semibold">{t.feed.ownText}</span>
       </Link>
 
       {groups.length > 0 && (
-        <section className="px-4 py-20 md:px-10 md:py-28">
+        <section className="px-4 py-12 md:px-10 md:py-28 short:py-12">
           <h2 className="display text-4xl">{t.feed.soon}</h2>
-          <ul className="mt-8">
+          <ul className="mt-8 max-sm:mt-5">
             {groups.map(({ tour: x, season: n, list }) => (
-              <li key={`${x.id}${n}`} className="grid gap-x-8 gap-y-2 border-t border-line py-6 md:grid-cols-[15rem_1fr]">
+              <li key={`${x.id}${n}`} className="grid gap-x-8 gap-y-2 border-t border-line py-6 max-sm:py-4 md:grid-cols-[15rem_1fr] short:py-4">
                 <h3 className="display text-2xl" style={{ color: x.color }}>{x.label}{n ? ` ${t.feed.season} ${n}` : ""}</h3>
-                <ul className="flex flex-wrap gap-x-6 gap-y-1 text-lg">
+                <ul className="flex flex-wrap gap-x-5 sm:gap-x-6 gap-y-1 sm:text-lg">
                   {list.map((e) => <li key={e.id} title={e.name}>{e.region}</li>)}
                 </ul>
               </li>

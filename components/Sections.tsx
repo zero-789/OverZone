@@ -86,7 +86,7 @@ export function SectionView({ section: s, plans, board, onChange, onDelete, onCo
         </div>
       </div>
 
-      <div className="mt-8 grid gap-x-5 gap-y-12 lg:grid-cols-3">
+      <div className="mt-8 max-sm:mt-6 grid gap-x-5 gap-y-8 lg:grid-cols-3">
         {ids.map((id) => {
           const m = info(id);
           const here = mine.filter((p) => p.map === id);
@@ -96,7 +96,7 @@ export function SectionView({ section: s, plans, board, onChange, onDelete, onCo
                 <span className="display text-3xl leading-none">{m.name}</span>
                 {here.length > 0 && <span className="text-sm font-bold text-muted">{here.length}</span>}
               </h3>
-              <ul className="mt-5 grid gap-5 sm:max-lg:grid-cols-2">
+              <ul className="mt-5 grid gap-3 max-md:grid-cols-2 md:gap-5 md:max-lg:grid-cols-3">
                 {here.map((p) => (
                   <PlanCard key={p.id} plan={p} wide>
                     {out(`plan:${p.id}`, p.name)}

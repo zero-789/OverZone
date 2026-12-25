@@ -17,7 +17,7 @@ export default function BoardPreview({ data, map, metres = 8000, art, big = fals
   const here = <T extends { map?: string }>(v: T[] | undefined) => list(v).filter((x) => !map || x.map === map);
   return (
     <>
-      {art && <Image src={art} alt="" fill unoptimized={typeof art === "string"} sizes={big ? "(min-width: 1024px) 60vw, 100vw" : "(min-width: 1024px) 25vw, 90vw"} className="object-cover" />}
+      {art && <Image src={art} alt="" fill unoptimized={typeof art === "string"} sizes={big ? "(min-width: 1024px) 60vw, 100vw" : "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"} className="object-cover" />}
       <svg aria-hidden viewBox={`0 0 ${w} ${h}`} fill="none" strokeLinecap="round" strokeLinejoin="round" className="absolute inset-0 size-full">
         {here(data.circles).map((c, i) => <circle key={i} cx={c.x * w} cy={c.y * h} r={(c.d / 2 / metres) * w} stroke="#fff" strokeWidth={scale ? 3 * f : 5} />)}
         {here(data.items).map((it) => {

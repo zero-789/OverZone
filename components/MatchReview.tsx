@@ -31,7 +31,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
   const panelKey = useKeyText("panel");
   const tip = useTip();
   const [videoOn, setVideoOn] = useState(true);
-  const [open, setOpen] = useState(() => window.innerWidth >= 768); // folded on phones, so the video shows first
+  const [open, setOpen] = useState(() => window.innerWidth >= 768 && window.innerHeight > 560); // folded on phones, so the video shows first
   const [tab, setTab] = useState<Tab>("games");
   const ov = useOverrides();
   const [jump, setJump] = useState(0); // bumps on every game click, so the open game restarts

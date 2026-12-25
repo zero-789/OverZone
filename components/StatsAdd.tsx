@@ -254,7 +254,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
       {!editing && dropping}
       <button onClick={leave} className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h1 ref={top} tabIndex={-1} className="display text-5xl leading-none outline-none!">{editing ? t.stats.editGame : t.stats.add}</h1>
+        <h1 ref={top} tabIndex={-1} className="display text-5xl leading-none outline-none! max-sm:text-4xl short:text-4xl">{editing ? t.stats.editGame : t.stats.add}</h1>
         {drafts.length > 0 && <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 max-sm:w-full">
           {left > 0 && !reading && <p className="text-sm text-muted">{left > 1 ? fill(t.stats.leftOut, { n: left }) : t.stats.leftOutOne}</p>}
           <button className="cta disabled:opacity-50 max-sm:w-full" disabled={reading || !ready} onClick={save}>{reading ? t.stats.reading : editing ? t.stats.save : ready > 1 ? fill(t.stats.saveMany, { n: ready }) : t.stats.saveOne}</button></div>}

@@ -157,7 +157,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const [locked, setLocked] = useState(false); // not remembered: a map that will not move looks broken on the next visit
   const [cell, setCell] = useState<{ c: number; r: number } | null>(null);
   // phones and big screens each remember their own, and phones start with the panel folded
-  const [wide] = useState(() => window.innerWidth >= 768);
+  const [wide] = useState(() => window.innerWidth >= 768 && window.innerHeight > 560);
   const [panelOpen, setPanelOpen] = usePref(wide ? "panel" : "panelPhone", wide);
   const [panelReady, setPanelReady] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* wide but very low: a phone on its side, and some TV browsers (960 x 540) */
+@custom-variant short (@media (max-height: 560px));
+
 /* Blue-tinted greys share one hue (about 250) so surfaces feel like one family */
 @theme {
   --color-bg: #080a10;
@@ -31,6 +34,8 @@ html {
 }
 /* TV and very big screens: everything grows with the screen, so it reads from the sofa */
 @media (min-width: 120rem) { html { font-size: 0.8333vw; } }
+/* a real TV (lib/motionScript.ts finds it) is watched from the sofa, a monitor of the same size is not */
+html[data-tv] { font-size: max(16px, 1.15vw); }
 
 body {
   background: var(--color-bg);
@@ -151,6 +156,7 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .side-by-side { display: grid; gap: 1.5rem; margin-inline: 1rem; }
 @media (min-width: 48rem) { .side-by-side { margin-inline: 2.5rem; } }
 @media (min-width: 64rem) { .side-by-side { grid-template-columns: 15rem minmax(0, 1fr); gap: 2.5rem; } }
+@media (min-width: 40rem) and (max-height: 560px) { .side-by-side { grid-template-columns: 12rem minmax(0, 1fr); gap: 1.5rem; } }
 
 /* The lists beside the pictures on Home. The colored line fills while the list takes turns by itself (.turn) */
 .pick-row { position: relative; border-bottom: 1px solid var(--color-line); outline-offset: -2px; }

@@ -22,13 +22,13 @@ export default function ToolShow() {
   return (
     <section ref={box} className="side-by-side scroll-mt-8">
       <div className="flex flex-col items-start">
-        <h2 className="display text-5xl leading-[0.95]">{t.home.toolsTitle}</h2>
-        <p className="mt-4 text-pretty">{t.home.subtitle}</p>
+        <h2 className="display text-5xl leading-[0.95] max-sm:text-4xl short:text-3xl">{t.home.toolsTitle}</h2>
+        <p className="mt-4 max-sm:mt-2 text-pretty">{t.home.subtitle}</p>
         {/* HomeBoard puts the tools and their keys here; phones have no keys and use the bar on the map */}
         <div ref={setSide} className="mt-5 min-h-[23.2rem] [@media(max-height:700px)]:min-h-[20.7rem] w-full max-lg:hidden" />
-        <Link href="/maps" className="display mt-4 py-2 text-2xl text-link hover:text-text lg:mt-auto">{t.home.toolsAll}</Link>
+        <Link href="/maps" className="display mt-4 max-sm:mt-1 py-2 text-2xl text-link hover:text-text lg:mt-auto">{t.home.toolsAll}</Link>
       </div>
-      <figure className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-panel md:aspect-[2040/1000] md:max-h-[calc(100dvh-8rem)]">
+      <figure className="relative aspect-square w-full overflow-hidden rounded-xl bg-panel md:aspect-[2040/1000] md:max-h-[calc(100dvh-8rem)]">
         <Image src={pochinki} alt={t.home.toolsAlt} fill placeholder="blur" sizes="(min-width: 768px) 85vw, 110vw" className="object-cover" />
         {near && <HomeBoard side={side} />}
       </figure>

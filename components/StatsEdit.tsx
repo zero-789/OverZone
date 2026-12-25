@@ -80,7 +80,7 @@ export default function StatsEdit() {
   return (
     <div className="px-4 pb-24 pt-6 md:px-10">
       <button onClick={() => { if (history.length > 1) router.back(); else router.push("/stats"); }} className="-ml-1.5 -mt-2 inline-flex min-h-9 items-center gap-1 pr-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
-      <h1 className="display text-5xl leading-none">{t.stats.edit}</h1>
+      <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.stats.edit}</h1>
       {err && <p role="alert" className="mt-4 font-bold text-red-400">{err}</p>}
       <div className="mt-8 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <section aria-labelledby="people">

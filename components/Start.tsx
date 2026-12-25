@@ -32,8 +32,8 @@ function lastOf(key: string, at: string): Last | null {
 }
 
 const fill = (s: string, v: { elims: string; damage: string }) => s.replace("{elims}", v.elims).replace("{damage}", v.damage);
-const door = "group relative isolate flex flex-col justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 transition-colors hover:border-accent md:p-6 lg:[@media(max-height:700px)]:p-4";
-const quick = "relative z-10 inline-flex min-h-11 items-center rounded-lg border border-edge bg-bg/85 px-4 font-bold transition-colors hover:border-accent hover:text-accent";
+const door = "group relative isolate flex flex-col justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 max-sm:p-4 transition-colors hover:border-accent md:p-6 lg:[@media(max-height:700px)]:p-4";
+const quick = "relative z-10 inline-flex min-h-11 items-center rounded-lg border border-edge bg-bg/85 px-4 max-sm:px-3 font-bold transition-colors hover:border-accent hover:text-accent";
 const shade = "absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/55 to-transparent";
 
 function Name({ n, children }: { n: number; children: React.ReactNode }) {
@@ -83,19 +83,19 @@ export default function Start() {
   return (
     <div className="flex min-h-full flex-col gap-5 px-4 pb-8 pt-6 md:px-10 lg:h-full lg:min-h-[30rem]">
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-8 gap-y-3">
-        <h1 className="display text-5xl leading-none">{t.start.title}</h1>
+        <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.start.title}</h1>
         {last !== undefined && (
-          <div className="page-in flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3 max-sm:w-full">
-            <p className="min-w-0 text-muted">
+          <div className="page-in flex min-w-0 items-center gap-x-5 max-sm:w-full">
+            <p className="min-w-0 flex-1 text-muted">
               {last ? <><b className="block truncate text-lg text-text">{last.name}</b><span className="text-sm">{when(last.at)}</span></> : t.start.first}
             </p>
-            <Link href={last?.href ?? "/maps?map=erangel"} className="cta max-sm:w-full">{last ? t.start.continue : t.start.open}</Link>
+            <Link href={last?.href ?? "/maps?map=erangel"} className="cta shrink-0 max-sm:min-h-12! max-sm:px-6!">{last ? t.start.continue : t.start.open}</Link>
           </div>
         )}
       </div>
 
-      <div className="grid flex-1 gap-4 md:grid-cols-2 lg:min-h-0 lg:grid-cols-[1.25fr_1fr_1fr] lg:grid-rows-2">
-        <section ref={box} className={`${door} min-h-80 md:max-lg:col-span-2 lg:row-span-2`}>
+      <div className="grid flex-1 grid-cols-2 gap-3 md:gap-4 lg:min-h-0 lg:grid-cols-[1.25fr_1fr_1fr] lg:grid-rows-2">
+        <section ref={box} className={`${door} min-h-80 max-md:min-h-52 max-lg:col-span-2 short:min-h-52 lg:row-span-2`}>
           {maps.map((m, i) => (
             <Image key={m.id} src={mapArt[m.id]} alt="" fill sizes="(min-width: 1024px) 40vw, 100vw" loading={i ? "lazy" : "eager"}
               className={`-z-20 object-cover transition-[opacity,scale] duration-300 group-hover:scale-105 ${i === at ? "" : "opacity-0"}`} />
@@ -108,7 +108,7 @@ export default function Start() {
           </div>
         </section>
 
-        <section className={`${door} min-h-60 md:max-lg:col-span-2 lg:col-span-2 lg:min-h-0`}>
+        <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:col-span-2 lg:min-h-0`}>
           {video && <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><Cover id={video} /></div>}
           <div className={shade} />
           <Name n={1}>{t.nav.feed}</Name>
@@ -119,23 +119,23 @@ export default function Start() {
           </div>
         </section>
 
-        <section className={`${door} min-h-60 lg:min-h-0`}>
+        <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
           {mine.meet ? (
             // the damage of your last games
-            <div aria-hidden className="absolute bottom-0 left-[55%] right-5 top-16 -z-20 flex items-end gap-1 md:right-6 md:gap-1.5">
+            <div aria-hidden className="absolute bottom-0 left-[55%] right-5 top-16 max-md:left-4 max-md:right-4 max-md:opacity-25 -z-20 flex items-end gap-1 md:right-6 md:gap-1.5">
               {mine.meet.bars.map((v, i) => <span key={i} className="bar-up min-w-0 flex-1 bg-link/80" style={{ height: `${(v / Math.max(1, ...mine.meet!.bars)) * 100}%` }} />)}
             </div>
           ) : <Image src={card} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105" />}
           {!mine.meet && <div className={shade} />}
           <Name n={2}>{t.nav.stats}</Name>
-          <p className={`mt-2 ${mine.meet ? "max-w-1/2 leading-snug" : ""}`}>{mine.meet ? fill(t.start.lately, mine.meet) : t.start.stats}</p>
+          <p className={`mt-2 ${mine.meet ? "leading-snug md:max-w-1/2" : ""}`}>{mine.meet ? fill(t.start.lately, mine.meet) : t.start.stats}</p>
           <div className="mt-4"><Link href="/stats?add=1" className={quick}>{t.start.add}</Link></div>
         </section>
 
-        <section className={`${door} min-h-60 lg:min-h-0`}>
+        <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
           <Image src={mapArt.miramar} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover transition-transform duration-300 group-hover:scale-105" />
           <div className={shade} />
-          <ul className="mb-auto grid justify-items-start gap-1 pr-10">
+          <ul className="mb-auto grid grid-cols-1 justify-items-start gap-1 pb-3 md:pr-10 max-md:[&>:nth-child(3)]:hidden short:[&>:nth-child(3)]:hidden">
             {mine.plans.map((p) => <li key={p.id} className="max-w-full"><Link href={`/maps?plan=${encodeURIComponent(p.id)}`} className="relative z-10 block truncate rounded-lg border border-edge bg-bg/85 px-3 py-1 font-bold transition-colors hover:border-accent hover:text-accent">{p.name}</Link></li>)}
           </ul>
           <Name n={3}>{t.nav.saved}</Name>

@@ -11,7 +11,8 @@ import BoardPreview, { Saved } from "./BoardPreview";
 import Icon, { IconName } from "./Icons";
 import { mapArt } from "./MapPanels";
 
-export const when = (d: string) => `${t.saved.updated} ${new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+const day = (d: string) => new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+export const when = (d: string) => `${t.saved.updated} ${day(d)}`;
 export const card = "group relative overflow-hidden rounded-xl border border-line bg-panel transition-colors hover:border-accent";
 export const cover = "absolute inset-0 z-0 rounded-xl -outline-offset-4"; // makes the whole card the link
 
@@ -51,19 +52,22 @@ export function Cover({ id }: { id: string }) {
 export function PlanCard({ plan: p, wide, children }: { plan: SavedPlan; wide?: boolean; children: React.ReactNode }) {
   const m = useMapInfo()(p.map);
   return (
-    <li className={card}>
-      <div className={`relative overflow-hidden bg-[#123a4d] ${wide ? "aspect-[4/3]" : "aspect-square"}`}>
+    <li className={`${card} flex flex-col`}>
+      <div className={`relative overflow-hidden bg-[#123a4d] ${wide ? "aspect-[4/3]" : "aspect-square short:aspect-[4/3]"}`}>
         <BoardPreview data={p.data} map={p.map} metres={m.metres} art={m.art} />
       </div>
-      <div className="flex items-end gap-1 p-4">
-        <div className="min-w-0 flex-1">
-          <h3 className="display break-words text-3xl leading-none group-hover:text-accent">
-            <Link href={`/maps?plan=${encodeURIComponent(p.id)}`} aria-label={`${t.saved.open} ${p.name}`}>{p.name}<span className={cover} /></Link>
-          </h3>
-          {!wide && <p className="mt-2 text-sm font-bold">{m.name}</p>}
-          <p className="mt-1 text-sm text-muted">{when(p.at!)}</p>
+      <div className="flex flex-1 flex-col p-4 max-md:p-3 max-md:pb-1.5">
+        <h3 className="display break-words text-2xl leading-none group-hover:text-accent max-md:text-xl">
+          <Link href={`/maps?plan=${encodeURIComponent(p.id)}`} aria-label={`${t.saved.open} ${p.name}`}>{p.name}<span className={cover} /></Link>
+        </h3>
+        {/* narrow cards: the buttons go on a line of their own */}
+        <div className="mt-auto flex flex-wrap items-end justify-end pt-2">
+          <div className="mr-auto text-sm">
+            {!wide && <p className="font-bold">{m.name}</p>}
+            <p className="text-muted">{day(p.at!)}</p>
+          </div>
+          <div className="-mr-2 flex">{children}</div>
         </div>
-        {children}
       </div>
     </li>
   );

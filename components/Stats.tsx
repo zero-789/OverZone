@@ -168,23 +168,23 @@ export default function Stats({ kind }: { kind: Kind }) {
     <>
     {dropping}
     <div className="grid gap-x-10 gap-y-8 px-4 pb-24 pt-6 lg:[@media(max-height:700px)]:pt-4 md:px-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
-      <aside className="lg:sticky lg:top-6 lg:[@media(max-height:700px)]:top-4 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:self-start">
-        <Link href="/stats" className="-ml-1.5 -mt-2 inline-flex min-h-9 shrink-0 items-center gap-1 self-start pr-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.title}</Link>
-        <h1 className="display text-5xl leading-none">{t.stats.pages[kind]}</h1>
-        <div role="group" aria-label={t.stats.track} className="mt-4 flex shrink-0 rounded-lg border border-edge p-0.5">
+      <aside className="max-lg:grid max-lg:grid-cols-6 max-lg:items-center max-lg:gap-2 lg:sticky lg:top-6 lg:[@media(max-height:700px)]:top-4 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col lg:self-start">
+        <Link href="/stats" className="-ml-1.5 -mt-2 inline-flex min-h-9 shrink-0 items-center gap-1 self-start pr-2 max-lg:col-span-6 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.title}</Link>
+        <h1 className="max-lg:col-span-3 display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.stats.pages[kind]}</h1>
+        <div role="group" aria-label={t.stats.track} className="max-lg:col-span-3 flex shrink-0 rounded-lg border lg:mt-4 border-edge p-0.5">
           {(["team", "me"] as const).map((x) => <button key={x} aria-pressed={(x === "me") === !!me} onClick={() => { setAs(x); setWho(""); if (x === "me" && !myId) setTimeout(() => router.push("/stats")); }} className={`min-h-10 flex-1 rounded-md font-bold transition-colors ${(x === "me") === !!me ? "bg-accent text-bg" : "text-muted hover:text-accent"}`}>{x === "me" ? t.stats.trackMe : t.stats.trackTeam}</button>)}
         </div>
-        <FileButton onFiles={(files) => add({ files, into: meet })} className="cta mt-3 w-full shrink-0 px-4!">{t.stats.add}</FileButton>
-        <nav aria-label={t.stats.type} className="mt-4 flex gap-1.5">
+        <FileButton onFiles={(files) => add({ files, into: meet })} className="cta w-full shrink-0 px-4! max-sm:col-span-6 sm:max-lg:col-span-3 max-lg:min-h-12! lg:mt-3">{t.stats.add}</FileButton>
+        <nav aria-label={t.stats.type} className="flex gap-1.5 max-sm:col-span-6 sm:max-lg:col-span-3 lg:mt-4">
           {(["scrim", "tournament"] as const).map((k) => <Link key={k} href={`/stats/${k}s`} aria-current={kind === k ? "page" : undefined} className={`${seg(kind === k)} inline-flex flex-1 items-center justify-center px-2!`}>{t.stats.pages[k]}</Link>)}
         </nav>
-        <div className="mt-3 flex items-stretch rounded-lg border border-edge">
+        <div className="max-lg:col-span-4 flex items-stretch rounded-lg lg:mt-3 border border-edge">
           <button disabled={!older} onClick={() => go({ month: older! })} aria-label={t.stats.prevMonth} title={t.stats.prevMonth} className="grid min-h-11 w-11 shrink-0 place-items-center hover:text-accent disabled:opacity-30"><Icon name="chevron" className="size-5 rotate-90" /></button>
           <button onClick={() => go({ month: scope.month || months.at(-1) || "" })} aria-pressed={!!scope.month && !scope.date && !scope.meet} className="min-w-0 flex-1 truncate font-bold hover:text-accent aria-pressed:text-accent">{scope.month ? monthName(scope.month) : t.stats.month}</button>
           <button disabled={!newer || !scope.month} onClick={() => go({ month: newer! })} aria-label={t.stats.nextMonth} title={t.stats.nextMonth} className="grid min-h-11 w-11 shrink-0 place-items-center hover:text-accent disabled:opacity-30"><Icon name="chevron" className="size-5 -rotate-90" /></button>
         </div>
-        <button onClick={() => go({ month: "" })} aria-pressed={!scope.month && !scope.date && !scope.meet} className={`${seg(!scope.month && !scope.date && !scope.meet)} mt-3 w-full shrink-0`}>{t.stats.allTime}</button>
-        <ul className="mt-4 grid content-start gap-3 max-lg:max-h-72 overflow-y-auto overscroll-contain lg:min-h-0">
+        <button onClick={() => go({ month: "" })} aria-pressed={!scope.month && !scope.date && !scope.meet} className={`${seg(!scope.month && !scope.date && !scope.meet)} max-lg:col-span-2 w-full shrink-0 lg:mt-3`}>{t.stats.allTime}</button>
+        <ul className="max-lg:col-span-6 max-lg:mt-1 grid content-start gap-3 max-lg:gap-1 max-lg:max-h-48 sm:max-lg:grid-cols-2 lg:mt-4 overflow-y-auto overscroll-contain lg:min-h-0">
           {days.map((d) => {
             const on = scope.date === d && !scope.meet, of = inMonth.filter((p) => p.game.date === d);
             return (

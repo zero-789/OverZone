@@ -56,7 +56,7 @@ export default function Lineup({ list, onOpen }: { list: Side[]; onOpen: (s: Sid
       {list.map((s, i) => {
         const f = faceOf(s.id);
         return (
-          <li key={s.id} className={`group/card relative isolate flex h-64 w-44 shrink-0 flex-col justify-end overflow-hidden rounded-xl border bg-linear-to-b from-line/70 to-panel transition-colors hover:border-accent lg:[@media(max-height:700px)]:h-52 lg:[@media(max-height:700px)]:w-40 ${i ? "border-line" : "border-accent/70"} ${i || list.length < 4 ? "" : "xl:ml-4"}`}>
+          <li key={s.id} className={`group/card relative isolate flex h-64 max-sm:h-48 w-44 max-sm:w-36 shrink-0 flex-col justify-end overflow-hidden rounded-xl border bg-linear-to-b from-line/70 to-panel transition-colors hover:border-accent lg:[@media(max-height:700px)]:h-52 short:h-48 lg:[@media(max-height:700px)]:w-40 ${i ? "border-line" : "border-accent/70"} ${i || list.length < 4 ? "" : "xl:ml-4"}`}>
             <div className="absolute inset-x-1 bottom-14 top-3 -z-10 origin-bottom transition-transform duration-300 group-hover/card:scale-105"><Portrait face={f} /></div>
             <div className="bg-linear-to-t from-panel from-65% to-transparent px-3 pb-3 pt-9">
               <h3 className="display flex items-center gap-2 text-2xl leading-tight group-hover/card:text-accent"><Flag land={f.land} className="w-6" /><button onClick={() => onOpen(s)} className="min-w-0 truncate">{s.name}<span className="absolute inset-0" /></button></h3>

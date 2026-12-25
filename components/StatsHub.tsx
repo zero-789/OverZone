@@ -44,7 +44,7 @@ function Door({ n, kind, list, who, enter }: { n: number; kind: Kind; list: Play
   const last = list.slice(-12).map((p) => numberOf(p.game, "damage", who) ?? 0), max = Math.max(1, ...last);
   const to = (href: string) => ({ href, onClick: (e: MouseEvent) => { if (plainClick(e)) { e.preventDefault(); enter(href, who); } } });
   return (
-    <section className="group relative isolate flex min-h-44 flex-col lg:[@media(max-height:700px)]:min-h-40 justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 transition-colors hover:border-accent md:p-6">
+    <section className="group relative isolate flex min-h-44 max-sm:min-h-32 flex-col lg:[@media(max-height:700px)]:min-h-40 justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 transition-colors hover:border-accent md:p-6">
       <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105">
         <Image src={kind === "scrim" ? mapArt.rondo : mapArt.miramar} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" loading="eager" className="object-cover" />
       </div>
@@ -54,7 +54,7 @@ function Door({ n, kind, list, who, enter }: { n: number; kind: Kind; list: Play
           {last.map((v, i) => <span key={i} className={`bar-up min-w-0 flex-1 ${kind === "scrim" ? "bg-link/80" : "bg-accent/80"}`} style={{ height: `${(v / max) * 100}%` }} />)}
         </div>
       )}
-      <h2 className="display text-5xl leading-none group-hover:text-accent">
+      <h2 className="display text-5xl max-sm:text-4xl leading-none group-hover:text-accent">
         <Link {...to(doors[n])} aria-keyshortcuts={String(n + 1)}>{t.stats.pages[kind]}<span className="absolute inset-0 rounded-xl" /></Link>
         <span className="ml-4 inline-flex h-9 items-center gap-1 rounded-lg bg-text pl-3.5 pr-2 align-middle font-sans text-base font-bold normal-case tracking-normal text-bg transition-colors group-hover:bg-accent">{t.stats.open}<Icon name="chevron" className="size-4 -rotate-90 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
         <kbd aria-hidden className="absolute right-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
@@ -151,7 +151,7 @@ export default function StatsHub() {
       {dropping}
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <h1 className="display text-5xl leading-none">{t.stats.title}</h1>
+          <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.stats.title}</h1>
           <div role="group" aria-label={t.stats.track} className="flex rounded-lg border border-edge p-0.5">
             {(["team", "me"] as const).map((x) => <button key={x} aria-pressed={as === x} aria-keyshortcuts={x[0]} title={`${x === "me" ? t.stats.trackMe : t.stats.trackTeam} (${x[0].toUpperCase()})`} onClick={() => setAs(x)} className={`min-h-11 rounded-md px-5 font-bold transition-colors ${as === x ? "bg-accent text-bg" : "text-muted hover:text-accent"}`}>{x === "me" ? t.stats.trackMe : t.stats.trackTeam}</button>)}
           </div>
@@ -186,12 +186,12 @@ export default function StatsHub() {
             <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/75 to-bg/30" /><div className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
           </div>
           <div className={`grid gap-x-8 ${mePlayer ? "md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,24rem)]" : "xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"}`}>
-            {mePlayer && <div className="relative h-72 w-full overflow-hidden md:h-full md:min-h-80 md:w-70 lg:[@media(max-height:700px)]:min-h-60 lg:[@media(max-height:700px)]:w-56"><Portrait face={faceOf(me)} className="mt-3" /></div>}
+            {mePlayer && <div className="relative h-72 max-sm:h-56 w-full overflow-hidden md:h-full md:min-h-80 md:w-70 lg:[@media(max-height:700px)]:min-h-60 lg:[@media(max-height:700px)]:w-56"><Portrait face={faceOf(me)} className="mt-3" /></div>}
             <div className="flex min-w-0 flex-col justify-end p-5 md:p-7">
               <p className="flex min-h-6 items-center gap-3 text-muted"><Flag land={(mePlayer ? faceOf(me) : teamPic).land} />{mePlayer && <TeamLogo face={teamPic} className="size-7" />}{mePlayer ? (played.length ? played.at(-1)!.game.team || t.stats.myTeam : t.stats.emptyProfile) : !played.length ? t.stats.emptyHere : fill(t.stats.squad, { n: squad.length })}</p>
               <div className="mt-1 flex min-w-0 items-center gap-4">{!mePlayer && <TeamLogo face={teamPic} className="size-[clamp(3rem,5.5vw,5.5rem)]" />}<h2 id="who" className="display -mb-1 min-w-0 truncate pb-1 text-[clamp(3rem,5.5vw,5.5rem)] leading-none">{title}</h2></div>
-              <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-4">
-                {[...sumsOf(played, me), [t.stats.fields.rating, show(overall(played.map((p) => p.game), "rating", me), "rating", false, true)], ...(me ? [[t.stats.ofTeam, share(played)]] : [])].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm">{k}</dt><dd className="display text-4xl leading-none tabular-nums">{v}</dd></div>)}
+              <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-4 max-sm:mt-4 max-sm:grid max-sm:grid-cols-3 max-sm:gap-3">
+                {[...sumsOf(played, me), [t.stats.fields.rating, show(overall(played.map((p) => p.game), "rating", me), "rating", false, true)], ...(me ? [[t.stats.ofTeam, share(played)]] : [])].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm">{k}</dt><dd className="display text-4xl max-sm:text-3xl leading-none tabular-nums">{v}</dd></div>)}
               </dl>
             </div>
             {mePlayer ? played.length > 0 && <div className="relative flex items-center max-xl:hidden"><Shape shapes={[{ values: valuesOf(sideOf(me)), color: tone.a }]} top={topOf([...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map((id) => valuesOf(sideOf(id))))} label={`${title}: ${t.stats.shape}`} className="mx-auto w-full max-w-96 p-4" /><div className="absolute right-4 top-4"><Info right about={t.stats.shapeName} text={t.stats.shapeInfo} /></div></div> : (

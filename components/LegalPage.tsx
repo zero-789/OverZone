@@ -7,7 +7,7 @@ export default function LegalPage({ of }: { of: "privacy" | "terms" }) {
   const page = t.legal[of];
   return (
     <article className="max-w-3xl px-4 pb-24 pt-6 md:px-10">
-      <h1 className="display text-5xl leading-none">{page.title}</h1>
+      <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{page.title}</h1>
       <p className="mt-4 text-lg text-pretty">{page.intro}</p>
       <p className="mt-2 text-sm text-muted">{t.legal.updated}</p>
       {(page.parts as [string, string[]][]).map(([title, lines]) => (

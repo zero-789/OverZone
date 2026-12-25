@@ -35,12 +35,12 @@ function OneMap({ map: m, kind }: { map: PanelMap; kind: string }) {
     setAt(i < 0 ? null : { i, x, y });
   };
   return (
-    <li>
+    <li className="max-md:w-[min(74vw,20rem)] max-md:shrink-0 max-md:snap-start">
       <Link href={`/maps?map=${m.id}`} className="group/map block">
         <span className="mb-3 flex h-9 items-center justify-between gap-3">
-          <h3 className="display text-4xl leading-none transition-colors duration-200 group-hover/map:text-accent">{m.name}</h3>
+          <h3 className="display text-4xl max-md:text-3xl short:text-2xl leading-none transition-colors duration-200 group-hover/map:text-accent">{m.name}</h3>
           {layer && (
-            <span className="display relative flex items-center gap-2 text-3xl leading-none tabular-nums">
+            <span className="display relative flex items-center gap-2 text-3xl max-md:text-2xl short:text-2xl leading-none tabular-nums">
               {layer.spots.length} <span className="sr-only">{label(kind)}</span>
               <span className="grid size-7 place-items-center rounded-full text-white" style={{ background: layerColors[kind] }}><Glyph kind={kind} className="size-4" /></span>
             </span>
@@ -49,7 +49,7 @@ function OneMap({ map: m, kind }: { map: PanelMap; kind: string }) {
         <span className="relative block" onPointerMove={point} onPointerLeave={() => setAt(null)}>
           <span className="map-zoom block aspect-square overflow-hidden rounded-xl bg-panel">
             <span ref={zoom} className="relative block size-full">
-              <Image src={m.art} alt="" fill sizes="(min-width: 768px) 30vw, 70vw" placeholder="blur"
+              <Image src={m.art} alt="" fill sizes="(min-width: 768px) 30vw, 74vw" placeholder="blur"
                 className={`object-cover transition-opacity duration-300 ${layer ? "" : "opacity-35"}`} />
               <span key={kind} aria-hidden>
                 {layer?.spots.map(([x, y, chance], i) => (
@@ -81,21 +81,22 @@ export default function MapPanel({ maps, kinds }: { maps: PanelMap[]; kinds: str
   return (
     <section id="maps" className="side-by-side scroll-mt-8">
       <div className="flex flex-col">
-        <h2 className="display text-5xl leading-[0.95]">{t.home.mapsTitle}</h2>
-        <div {...hold} role="group" aria-label={t.home.spots} className="mt-6 grid grid-cols-2 gap-x-4 md:grid-cols-4 lg:grid-cols-1">
+        <h2 className="display text-5xl leading-[0.95] max-sm:text-4xl short:text-3xl">{t.home.mapsTitle}</h2>
+        <div {...hold} role="group" aria-label={t.home.spots} className="mt-6 max-sm:mt-4 grid grid-cols-2 gap-x-4 md:grid-cols-4 lg:grid-cols-1 sm:short:mt-3 sm:short:grid-cols-1">
           {kinds.map((k, i) => (
             <button key={k} aria-pressed={kind === k} onClick={() => setAt(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setAt(i); }}
               style={{ "--c": layerColors[k] } as React.CSSProperties}
-              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-left text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 transition-colors duration-200 hover:bg-panel ${going ? "turn" : ""} ${kind === k ? "bg-panel text-accent" : "text-text"}`}>
+              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-left text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 short:h-10 short:text-xl transition-colors duration-200 hover:bg-panel ${going ? "turn" : ""} ${kind === k ? "bg-panel text-accent" : "text-text"}`}>
               <span className="grid size-7 shrink-0 place-items-center rounded-full text-white" style={{ background: layerColors[k] }}><Glyph kind={k} className="size-4" /></span>
               {label(k)}
             </button>
           ))}
         </div>
-        <p className="mt-4 lg:[@media(max-height:700px)]:mt-3 min-h-16 px-2 text-sm text-muted">{t.map.info[kind as keyof typeof t.map.info]}{maps.some((m) => m.layers[kind]?.spots.some((s) => s[2] != null)) && ` ${t.home.chance}`}</p>
+        <p className="mt-4 max-md:mt-3 lg:[@media(max-height:700px)]:mt-3 min-h-16 max-md:min-h-10 px-2 text-sm text-muted">{t.map.info[kind as keyof typeof t.map.info]}{maps.some((m) => m.layers[kind]?.spots.some((s) => s[2] != null)) && ` ${t.home.chance}`}</p>
       </div>
       <ul ref={box} {...hold}
-        className="grid gap-10 md:max-w-[calc(3*(100dvh-12rem))] md:grid-cols-3 md:gap-5">
+        /* phones: one row to swipe, the next map looks in from the side */
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:grid md:overflow-visible md:px-0 md:max-w-[calc(3*(100dvh-12rem))] md:grid-cols-3 md:gap-5">
         {maps.map((m) => <OneMap key={m.id} map={m} kind={kind} />)}
       </ul>
     </section>
