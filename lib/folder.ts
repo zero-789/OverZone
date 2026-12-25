@@ -152,10 +152,17 @@ export async function folderStop() {
   dir = null; written.clear();
   state = off; set({});
 }
-// a picture of the map. False = no folder, so download it
+// a picture of the map. Gives the name it got: one that is there already is never written over. False = no folder, so download it
 export async function folderImage(map: string, name: string, blob: Blob) {
   if (state.status !== "on") return false;
-  try { await write(`Maps/${safe(mapName(map))}/${safe(name)}`, blob); return true; } catch { return false; }
+  try {
+    const sub = safe(mapName(map)), at = await (await dir!.getDirectoryHandle("Maps", { create: true })).getDirectoryHandle(sub, { create: true });
+    const [, base, end] = /^(.*)(\.\w+)$/.exec(safe(name))!;
+    for (let n = 1; ; n++) {
+      const free = n > 1 ? `${base} (${n})${end}` : base + end;
+      if (await at.getFileHandle(free).then(() => false, (e: DOMException) => { if (e.name === "NotFoundError") return true; throw e; })) { await write(`Maps/${sub}/${free}`, blob); return free; }
+    }
+  } catch { return false; }
 }
 
 export function saveFile(name: string, data: string | Blob) {

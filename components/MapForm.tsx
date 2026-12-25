@@ -11,7 +11,19 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const SIDE = 4096; // the most pixels a map keeps per side (iOS stops near 16.7 million)
 // "OverZone Erangel 2026-12-25 16.35.09.jpg" -> "Erangel"; "Screenshot_123.png" -> "Screenshot"
 const nameFrom = (file: string) => file.replace(/\.[^.]+$/, "").replace(/overzone/gi, " ").replace(/\d[\d\s._:-]*\d/g, " ").replace(/[\s_.()-]+/g, " ").trim().slice(0, 24).replace(/^./, (c) => c.toUpperCase());
-type Pic = { img: HTMLImageElement; fresh: boolean };
+// A picture downloaded from here has our strip under the map (lib/exportImage.ts): gives the height without it.
+// The right edge of the strip is empty, so going up there it is all panel colour and then the yellow line
+function mapHeight(img: HTMLImageElement) {
+  const h = img.naturalHeight, c = document.createElement("canvas"), g = c.getContext("2d")!;
+  c.width = 1; c.height = h;
+  g.drawImage(img, img.naturalWidth - 4, 0, 1, h, 0, 0, 1, h);
+  const px = g.getImageData(0, 0, 1, h).data, like = (y: number, r: number, gr: number, b: number) => Math.abs(px[y * 4] - r) + Math.abs(px[y * 4 + 1] - gr) + Math.abs(px[y * 4 + 2] - b) < 60;
+  let y = h - 1;
+  while (y > h / 2 && like(y, 16, 20, 30)) y--;
+  for (let k = 0; k < 4 && h - y > 20 && y > h / 2; k++) if (like(y - k, 255, 176, 32)) { y -= k; while (like(y, 255, 176, 32)) y--; return y - 2; }
+  return h;
+}
+type Pic = { img: HTMLImageElement };
 type Spot = { z: number; x: number; y: number }; // z = zoom, 1 = just fills the square; x, y = the middle, 0..1 of the picture
 
 // How much of the picture (0..1) the square shows, and a middle that keeps the square full
@@ -33,12 +45,21 @@ export default function MapForm({ now, onSave, onClose }: { now?: CustomMap; onS
 
   const load = (url: string, fresh: boolean) => {
     const img = new window.Image();
-    img.onload = () => { setPic({ img, fresh }); setSpot({ z: 1, x: 0.5, y: 0.5 }); };
+    img.onload = () => {
+      const h = fresh ? mapHeight(img) : img.naturalHeight;
+      if (h < img.naturalHeight) {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = h;
+        c.getContext("2d")!.drawImage(img, 0, 0);
+        return c.toBlob((b) => (b ? load(URL.createObjectURL(b), false) : setErr(t.map.mapNotImage)), "image/png");
+      }
+      setPic({ img }); setSpot({ z: 1, x: 0.5, y: 0.5 });
+    };
     img.onerror = () => setErr(t.map.mapNotImage);
     img.src = url;
   };
   const start = useRef(now?.url);
-  useEffect(() => { if (start.current) load(start.current, false); }, []);
+  useEffect(() => { if (start.current) load(start.current, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, with the map as it is now
   const pick = (file?: File) => {
     setErr("");
     if (!file) return;

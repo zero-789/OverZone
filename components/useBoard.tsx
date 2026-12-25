@@ -46,6 +46,9 @@ const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const linkable = (type?: string) => type === "line" || type === "arrow";
 
+// boards saved before circles or players existed miss those lists
+const whole = (h: History): History => (h.now.circles && h.now.units ? h : { ...h, now: { ...emptyBoard, ...h.now } });
+
 // Everything Maps and Map Feed share: the saved board, tools, selecting, dragging, groups, undo and the keyboard.
 // The page brings the picture under it: how it moves (view, onMove) and what a tap on nothing does (onTap).
 export function useBoard({ page, board, mapId, space = square, metres, view, onMove, onTap, onHover, replay, actions, boxRef }: {
@@ -86,9 +89,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
 
   // ---------- one history for the whole board: drawings, markers, circles, crew and rivals.
   // useKept lives in memory, so it survives page switches but not a refresh.
-  const [saved, setHist] = useKept<History>(`${board}:history`, { past: [], now: emptyBoard, next: [] });
-  // boards saved before circles or players existed miss those lists
-  const hist = useMemo(() => (saved.now.circles && saved.now.units ? saved : { ...saved, now: { ...emptyBoard, ...saved.now } }), [saved]);
+  const [saved, setHist] = useKept<History>(`${board}:history`, { past: [], now: emptyBoard, next: [] }, (h) => { endTx(); histRef.current = whole(h); });
+  const hist = useMemo(() => whole(saved), [saved]);
   const histRef = useRef(hist);
   const tx = useRef<{ before: BoardState; pushed: boolean } | null>(null);
   const beginTx = () => { if (!tx.current) tx.current = { before: histRef.current.now, pushed: false }; };

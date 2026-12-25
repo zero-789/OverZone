@@ -279,15 +279,15 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   // High quality: fresh sharp tiles for this zoom plus your drawings at the same density
   const download = async () => {
     if (busy || !stageRef.current || !baseRef.current || !b.fxRef.current) return;
-    const now = new Date(), clean = (v: string) => v.replace(/[^\p{L}\p{N}]+/gu, " ").trim(); // each picture its own file: "OverZone Erangel 2026-12-25 16.35.09.jpg"
-    const name = ["OverZone", clean(map.name), clean(named[mapId] ?? ""), now.toLocaleString("sv").replace(/:/g, ".")].filter(Boolean).join(" ") + ".jpg";
+    const clean = (v: string) => v.replace(/[^\p{L}\p{N}]+/gu, " ").trim(); // "OverZone Erangel 2026-12-25.jpg"; a second one that day gets a number
+    const name = ["OverZone", clean(map.name), clean(named[mapId] ?? ""), new Date().toLocaleDateString("en-CA")].filter(Boolean).join(" ") + ".jpg";
     setBusy(true);
     try {
       const inFolder = await exportView({
         stage: stageRef.current, hide: [baseRef.current, b.fxRef.current], mapId, picture: map.url,
         view: viewRef.current, size: sizeRef.current, name, title: named[mapId] ? `${map.name}, ${named[mapId]}` : map.name,
       });
-      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", name));
+      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", inFolder || name));
     } catch {
       setSaid(t.plans.noImage);
     } finally {

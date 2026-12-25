@@ -10,6 +10,66 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const waiting = new Map<string, unknown>();
 let userId: string | null = null;
 let loading: Promise<void> | null = null;
+
+// The site open in two browser tabs, or on two devices: a change made in the other one arrives here too,
+// so no tab goes on with an old board and saves it over the new one.
+const tabs = typeof window === "undefined" || typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("overzone-boards");
+type News = (key: string, data: unknown) => void;
+const readers = new Set<News>();
+export function onNews(fn: News) {
+  readers.add(fn);
+  return () => { readers.delete(fn); };
+}
+function news(key: string, data: unknown) {
+  if (JSON.stringify(rows.get(key)) === JSON.stringify(data)) return;
+  if (data === undefined) rows.delete(key); else rows.set(key, data);
+  readers.forEach((fn) => fn(key, data));
+}
+tabs?.addEventListener("message", ({ data: m }: MessageEvent<{ user: string; key: string; data: unknown }>) => {
+  if (!userId || m.user !== userId) return;
+  clearTimeout(timers.get(m.key)); // the other tab has the newest and saves it
+  timers.delete(m.key);
+  waiting.delete(m.key);
+  remember();
+  news(m.key, m.data);
+});
+// back on this tab after a while: ask the account what another device changed
+const AWAY_MS = 20_000;
+let away = 0;
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { away = Date.now(); return void cloudFlush(); }
+  if (!userId || !away || Date.now() - away < AWAY_MS) return;
+  const since = new Date(away - 300_000).toISOString(); // clocks of two devices differ a little
+  void client().then((sb) => sb.from("boards").select("key, data").eq("user_id", userId).gt("updated_at", since))
+    .then(({ data }) => data?.forEach((r) => { if (!waiting.has(r.key as string)) news(r.key as string, r.data); }), () => {});
+});
+
+// What the account does not have yet also waits in this tab's own storage, so a refresh right after drawing loses nothing
+const WAIT = "zxfps.waiting.v1";
+function remember() {
+  try {
+    if (waiting.size) sessionStorage.setItem(WAIT, JSON.stringify({ user: userId, at: Date.now(), rows: [...waiting] }));
+    else sessionStorage.removeItem(WAIT);
+  } catch { try { sessionStorage.removeItem(WAIT); } catch { /* blocked */ } } // full: the browser still asks before leaving
+}
+// not for every step of a drag: once the hand rests
+const fresh = new Set<string>();
+let telling: ReturnType<typeof setTimeout> | undefined;
+function tell() {
+  clearTimeout(telling);
+  remember();
+  fresh.forEach((key) => { if (waiting.has(key)) tabs?.postMessage({ user: userId, key, data: waiting.get(key) }); });
+  fresh.clear();
+}
+if (typeof window !== "undefined") window.addEventListener("pagehide", () => { if (fresh.size) tell(); });
+function recall() {
+  try {
+    const was = JSON.parse(sessionStorage.getItem(WAIT) ?? "null") as { user: string; at: number; rows: [string, unknown][] } | null;
+    // older than that, another device may have gone on
+    if (was?.user === userId && Date.now() - was.at < 120_000) was.rows.forEach(([key, data]) => cloudSave(key, data));
+    else sessionStorage.removeItem(WAIT);
+  } catch { /* nothing to bring back */ }
+}
 export let loadError = ""; // shown on screen so a setup problem is easy to report
 
 export function loadCloud() {
@@ -26,6 +86,7 @@ export function loadCloud() {
     for (const r of data ?? []) rows.set(r.key as string, r.data);
     // saving is switched on only after a good load, so a failed load can never overwrite saved work
     userId = user.id;
+    recall();
   })().catch((e) => { loading = null; throw e; })); // the next page tries again
 }
 
@@ -67,6 +128,7 @@ async function push(key: string) {
   } else {
     failed.delete(key);
     if (waiting.get(key) === data) waiting.delete(key); // else a newer edit is still to be saved
+    remember();
   }
   watchers.forEach((fn) => fn());
 }
@@ -75,6 +137,9 @@ export function cloudSave(key: string, data: unknown) {
   if (!userId) return;
   rows.set(key, data);
   waiting.set(key, data);
+  fresh.add(key);
+  clearTimeout(telling);
+  telling = setTimeout(tell, 250);
   schedule(key, 1500);
 }
 
@@ -84,9 +149,10 @@ export async function cloudRemove(key: string) {
   clearTimeout(timers.get(key));
   timers.delete(key);
   waiting.delete(key);
+  remember();
   if (!userId) return false;
   const error = await client().then((sb) => sb.from("boards").delete().eq("user_id", userId).eq("key", key)).then((r) => r.error, (e: Error) => e);
-  if (!error) rows.delete(key);
+  if (!error) { rows.delete(key); tabs?.postMessage({ user: userId, key }); }
   return !error;
 }
 
@@ -101,4 +167,5 @@ export function cloudDrop() {
   timers.forEach((id) => clearTimeout(id));
   timers.clear();
   waiting.clear();
+  remember();
 }

@@ -116,7 +116,8 @@ export async function exportView(opts: {
 
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.92));
   if (!blob) throw new Error("export");
-  if (await folderImage(mapId, name, blob)) return true; // in the folder the user picked
+  const kept = await folderImage(mapId, name, blob);
+  if (kept) return kept; // in the folder the user picked
   saveFile(name, blob);
   return false;
 }

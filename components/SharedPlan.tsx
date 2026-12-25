@@ -49,7 +49,7 @@ export default function SharedPlan() {
     <div className="flex min-h-full flex-col lg:h-full lg:flex-row">
       <MapStage key={code} plan={plan} map={map} art={art} />
       <div className="flex shrink-0 flex-col bg-panel px-4 pb-10 pt-6 md:px-10 lg:w-96 lg:justify-center lg:overflow-y-auto lg:px-8 lg:py-8">
-        <p className="text-lg text-muted">{t.plans.sharedTitle}, {map.name}</p>
+        <p className="text-lg text-muted">{t.plans.sharedTitle}{map.name !== plan.name && `, ${map.name}`}</p>
         <h1 className="display mt-2 break-words text-5xl leading-[0.95]">{plan.name}</h1>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-4">
           {inside.map(([label, n]) => <div key={label} className="flex flex-col-reverse"><dt className="text-sm text-muted">{label}</dt><dd className="display text-3xl leading-none tabular-nums">{n}</dd></div>)}
@@ -122,7 +122,8 @@ function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string
   const keys: Record<string, () => void> = { ArrowLeft: () => pan(60, 0), ArrowRight: () => pan(-60, 0), ArrowUp: () => pan(0, 60), ArrowDown: () => pan(0, -60), "+": () => zoom(1.25), "=": () => zoom(1.25), "-": () => zoom(0.8), "0": fit };
   const drop = (e: React.PointerEvent) => void fingers.current.delete(e.pointerId);
   return (
-    <div className="relative h-[62dvh] min-w-0 overflow-hidden bg-bg lg:h-full lg:flex-1">
+    <div className="flex h-[62dvh] min-w-0 flex-col bg-bg lg:h-full lg:flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
       <div ref={box} role="group" tabIndex={0} aria-label={`${t.plans.sharedTitle}: ${plan.name}. ${t.plans.moveHint}`}
         onKeyDown={(e) => { if (keys[e.key] && !e.ctrlKey && !e.metaKey) { e.preventDefault(); keys[e.key](); } }}
         onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }); }}
@@ -146,6 +147,13 @@ function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string
         <button aria-label={t.map.zoomIn} title={t.map.zoomIn} onClick={() => zoom(1.4)} className="glow grid size-11 place-items-center hover:text-accent"><Icon name="plus" className="size-5" /></button>
         <button aria-label={t.map.zoomOut} title={t.map.zoomOut} onClick={() => zoom(1 / 1.4)} className="glow grid size-11 place-items-center hover:text-accent"><Icon name="minus" className="size-5" /></button>
         <button aria-label={t.map.reset} title={t.map.reset} onClick={fit} className="glow grid size-11 place-items-center hover:text-accent"><Icon name="home" className="size-5" /></button>
+      </div>
+      </div>
+      {/* the same strip as under a downloaded picture: it stays in every screenshot of a shared map */}
+      <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 border-t-[3px] border-accent bg-panel px-4 py-2">
+        <span className="display text-2xl leading-none text-accent">{t.site.name}</span>
+        <span className="text-sm font-bold">{location.host}</span>
+        <span className="text-xs text-muted sm:ml-auto">{art ? t.site.disclaimer : `${t.site.mapRights} ${t.site.disclaimer}`}</span>
       </div>
     </div>
   );

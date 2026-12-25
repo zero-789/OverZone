@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cloudGet, cloudOn, cloudPending, cloudSave } from "@/lib/cloud";
+import { cloudGet, cloudOn, cloudPending, cloudSave, onNews } from "@/lib/cloud";
 
 // Boards live in memory for the whole visit, so switching Maps <-> Map Feed keeps your work.
 // Signed in, each board is also saved to the account (lib/cloud.ts) and comes back on any device.
@@ -17,13 +17,30 @@ function unpack(c: unknown) {
   return (c as { v: unknown }).v;
 }
 
-export function useKept<T>(key: string, init: T) {
+// changed in another tab or on another device. What was here before stays one Undo away
+const merged = (was: unknown, data: unknown) => {
+  const now = unpack(data);
+  return isHist(was) && isHist(now) ? { past: [...was.past, was.now].slice(-120), now: now.now, next: [] } : now;
+};
+onNews((key, data) => { if (kept.has(key)) { if (data === undefined) kept.delete(key); else kept.set(key, merged(kept.get(key), data)); } });
+
+// onOutside: the board was changed somewhere else (called with the new value before it is shown)
+export function useKept<T>(key: string, init: T, onOutside?: (v: T) => void) {
   const [value, set] = useState<T>(() => {
     if (kept.has(key)) return kept.get(key) as T;
     const fromCloud = unpack(cloudGet(key));
     return fromCloud === undefined ? init : (fromCloud as T);
   });
   const loaded = useRef<{ key: string; value: unknown } | null>(null);
+  const tell = useRef(onOutside);
+  useEffect(() => { tell.current = onOutside; });
+  useEffect(() => onNews((k, data) => {
+    if (k !== key || data === undefined) return;
+    const next = kept.get(key) as T; // brought up to date by the listener above
+    loaded.current = { key, value: next }; // it is saved already
+    tell.current?.(next);
+    set(next);
+  }), [key]);
   useEffect(() => {
     kept.set(key, value);
     // save only real changes, not the value the board just opened with
