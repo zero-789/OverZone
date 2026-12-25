@@ -16,7 +16,7 @@ const row = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left f
 const reopen = (url: string) => location.assign(url);
 
 // What opens under your picture in the header. Only what is not in the header itself
-export default function AccountPanel({ email, onClose, onLogOut }: { email: string; onClose: () => void; onLogOut: () => void }) {
+export default function AccountPanel({ email, onClose, onLogOut, onDelete }: { email: string; onClose: () => void; onLogOut: () => void; onDelete: () => void }) {
   const [mine] = usePref("stats.me", ""), [, setAs] = usePref("stats.as", "team");
   const router = useRouter(), path = usePathname();
   const players = listPlayers(), me = profilesOf(players, mine).me, name = players.find((p) => p.id === me)?.name ?? "";
@@ -47,6 +47,7 @@ export default function AccountPanel({ email, onClose, onLogOut }: { email: stri
       </div>
       <div className="border-t border-line pt-1.5">
         <button onClick={onLogOut} className={row}><Icon name="logout" className="size-5 shrink-0 text-muted" />{t.auth.logOut}</button>
+        <button onClick={onDelete} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-muted transition-colors hover:bg-line hover:text-red-400">{t.account.delete}</button>
       </div>
     </>
   );

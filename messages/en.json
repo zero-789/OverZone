@@ -462,6 +462,7 @@
   },
   "footer": {
     "about": "A one-person project, made for the PUBG Mobile community.",
+    "madeBy": "Made by Zerox",
     "tools": "Tools",
     "maps": "Open a map",
     "top": "Back to top"
@@ -633,7 +634,19 @@
     "title": "Your account",
     "player": "Player",
     "firstPlan": "Draw your first plan",
-    "firstResult": "Add your first result"
+    "firstResult": "Add your first result",
+    "delete": "Delete my account",
+    "gone": "This deletes your account and everything saved in it: maps, strategies, sections, stats and pictures. Links you shared stop working. Your settings and your own map pictures on this device go too.",
+    "noUndo": "This can't be undone.",
+    "copy": "Download a copy first",
+    "type": "Type {word} to confirm",
+    "word": "delete",
+    "keep": "Keep my account",
+    "deleting": "Deleting…",
+    "deleteFailed": "Your account could not be deleted, and nothing was removed. Check your connection and try again. If it still fails, write to {email}.",
+    "deleteAdmin": "This is the admin account. It can't be deleted here.",
+    "deleted": "Your account is deleted",
+    "bye": "Everything saved in it is gone too. Thank you for trying OverZone."
   },
   "folder": {
     "title": "Backup",
@@ -668,7 +681,8 @@
     "exampleNote": "Example card. The names are made up.",
     "exampleName": "Example",
     "expect": "What you get",
-    "expectNote": "The real charts, with made-up games. They show damage a game. Pick a player, a game or a map.",
+    "number": "Number to look at",
+    "expectNote": "The real charts, with made-up games. Try it: pick a player on each side, then a number, a game or a map.",
     "expectLink": "See what you get",
     "h2h": "Head to head",
     "expectMore": "Also: who got what in every game, scrims and tournaments kept apart, any day, month or map next to another, and a file for Excel.",
@@ -960,7 +974,7 @@
         [
           "Why we keep it",
           [
-            "Only to log you in and to show your own work on any device. We don't sell it, use it for ads or read it for anything else."
+            "Only to log you in, to show your own work on any device and to stop abuse. We can block an account that breaks the terms. We don't sell your data, use it for ads or read it for anything else."
           ]
         ],
         [
@@ -970,7 +984,8 @@
             "Vercel runs the website. Like every web host, it sees your IP address and which pages were opened.",
             "Vercel also counts visits for us: the page, the website you came from, your country, region and city, and the kind of device and browser. We see only totals. It uses no cookies, and the code that tells visitors apart is thrown away after 24 hours.",
             "Google handles the login.",
-            "YouTube plays the videos on Map Feed. When you open a video, YouTube gets your IP address and may store its own data in your browser."
+            "YouTube plays the videos on Map Feed. When you open a video, YouTube gets your IP address and may store its own data in your browser.",
+          "These companies can keep the data in other countries than yours."
           ]
         ],
         [
@@ -991,7 +1006,8 @@
         [
           "How long",
           [
-            "Until you delete it or ask us to. You can delete saved work on the Saved page, and download a copy there first with Backup."
+            "Until you delete it or ask us to. You can delete saved work on the Saved page, and download a copy there first with Backup.",
+          "Delete my account, in the menu under your picture, removes the account, everything saved in it and your shared links at once. The companies above may keep technical records a little longer."
           ]
         ],
         [
@@ -1009,7 +1025,7 @@
         [
           "Children",
           [
-            "OverZone is not for children under 13. Where the law asks for a higher age, a parent has to agree."
+            "OverZone is not for children under 13. If the law of your country still counts you as a child, a parent or guardian has to agree first. In some countries that means everyone under 18."
           ]
         ]
       ]
@@ -1028,13 +1044,13 @@
         [
           "Your account",
           [
-            "You must be 13 or older. Keep your Google account safe: what happens in your OverZone account is up to you."
+            "You must be 13 or older. If the law of your country still counts you as a child, a parent or guardian has to agree first. Keep your Google account safe: what happens in your OverZone account is up to you."
           ]
         ],
         [
           "Your work",
           [
-            "What you make stays yours. You allow us to store it and show it back to you.",
+            "What you make stays yours. You allow us to store it and show it back to you. When you make a share link, you also allow us to show that strategy, and your own map if it is on one, to everyone who opens the link.",
             "Add only names, pictures and other material that you have the right to use."
           ]
         ],
@@ -1049,7 +1065,7 @@
         [
           "If you break the rules",
           [
-            "We can remove material or close an account. We try to tell you first when that is possible."
+            "We can remove material, or block or close an account. We try to tell you first when that is possible."
           ]
         ],
         [

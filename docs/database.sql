@@ -102,6 +102,27 @@ begin
   delete from auth.users u where u.id = admin_delete.who;
 end $$;
 
+-- a person deletes their own account. Refused for an admin (nobody could open the admin window) and for a blocked account (they could sign up again)
+create or replace function public.delete_me() returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not allowed'; end if;
+  if public.is_admin() then raise exception 'admin stays'; end if;
+  if exists (select 1 from auth.users u where u.id = me and u.banned_until > now()) then raise exception 'not allowed'; end if;
+  delete from public.online o where o.who = me;
+  delete from public.boards b where b.user_id = me;
+  delete from public.profiles p where p.id = me;
+  delete from auth.users u where u.id = me; -- shared links and logins go with it
+end $$;
+
+-- a phone that is still logged in can't save new work for an account that is gone. "not valid": old rows are left as they are
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass) then
+    alter table public.boards add constraint boards_owner foreign key (user_id) references auth.users (id) on delete cascade not valid;
+  end if;
+end $$;
+
 -- short share links: the strategy waits here under 10 characters. Nobody can list them, and one account can keep 500 (10 MB, own map pictures count)
 create table if not exists public.shared (id text primary key, user_id uuid not null references auth.users on delete cascade, code text not null, made timestamptz not null default now());
 create index if not exists shared_user on public.shared (user_id);
@@ -124,9 +145,9 @@ create or replace function public.open_shared(id text) returns text language sql
   select s.code from public.shared s where s.id = open_shared.id
 $$;
 
-revoke all on function public.is_admin(), public.here(uuid), public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.share_plan(text), public.open_shared(text) from public, anon, authenticated;
+revoke all on function public.is_admin(), public.here(uuid), public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.delete_me(), public.share_plan(text), public.open_shared(text) from public, anon, authenticated;
 grant execute on function public.here(uuid), public.open_shared(text) to anon, authenticated;
-grant execute on function public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.share_plan(text) to authenticated;
+grant execute on function public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.delete_me(), public.share_plan(text) to authenticated;
 commit;
 
 
@@ -147,7 +168,7 @@ select case kind when 'v' then 'view' when 'm' then 'stored view' when 'f' then 
 from rel
 union all
 select 'function', p.proname, 'LOOK', 'runs with full rights and anyone can call it' from pg_proc p
-  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete', 'delete_me') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 union all
 select 'key', 'boards', case when exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype in ('p', 'u') and pg_get_constraintdef(oid) ~ '\(user_id, key\)') then 'OK' else 'LOOK' end, 'one row for each person and key'
 union all

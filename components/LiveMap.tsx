@@ -128,9 +128,9 @@ export default function LiveMap({ controls = false, className = "" }: { controls
       {controls && (
         // not fully solid: some Chromium builds cut the canvas at the wrong end under a solid full-width bar
         <div className="absolute inset-x-0 bottom-0 z-10 flex items-stretch bg-bg/99 text-text lg:left-auto lg:w-[36rem]">
-          <button onClick={moving ? pause : play} aria-label={moving ? t.home.pause : t.home.play} aria-keyshortcuts="Space"
+          <button onClick={moving ? pause : play} aria-keyshortcuts="Space"
             className="flex w-14 shrink-0 flex-col items-center justify-center gap-1 bg-accent text-bg hover:bg-white">
-            <Icon name={moving ? "pause" : "play"} className="size-5" />
+            <span className="sr-only">{moving ? t.home.pause : t.home.play}</span><Icon name={moving ? "pause" : "play"} className="size-5" />
             <kbd aria-hidden className="text-xs font-bold leading-none max-md:hidden">{t.home.space}</kbd>
           </button>
           <div className="min-w-0 flex-1 px-4 pt-2.5">

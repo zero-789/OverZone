@@ -30,6 +30,7 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 }
 
 const readAll = () => run<StoredMap[]>("readonly", (s) => s.getAll());
+export const clearMaps = () => run("readwrite", (s) => s.clear()); // the account is being deleted
 export const newMapId = () => `custom-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export function useCustomMaps() {

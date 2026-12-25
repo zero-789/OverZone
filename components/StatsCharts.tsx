@@ -21,12 +21,13 @@ const ENOUGH = 10; // games before "a usual game" means something
 const Readout = ({ children }: { children: React.ReactNode }) => <p className="min-h-6 truncate text-sm text-muted">{children}</p>;
 
 // The average of the last games, after every game: are they getting better?
-export function Form({ list, field, who, onGame }: { list: Played[]; field: Field; who: string; onGame: (p: Played) => void }) {
+// on = the game that is picked now (Form), or the map (OnMaps)
+export function Form({ list, field, who, on: open, onGame }: { list: Played[]; field: Field; who: string; on?: string; onGame: (p: Played) => void }) {
   const [on, setOn] = useState<number | null>(null);
   const dots = dotsOf(list, field, who), line = averages(dots.map((d) => d.v));
   const lo = Math.min(...line), hi = Math.max(...line), gap = (hi - lo || hi || 1) * 0.12, min = Math.max(0, lo - gap), max = hi + gap;
   const x = (i: number) => (i / Math.max(1, dots.length - 1)) * 100, y = (v: number) => 100 - ((v - min) / (max - min)) * 100;
-  const d = on === null ? undefined : dots[on], last = line.length - 1, at = on ?? last;
+  const d = on === null ? undefined : dots[on], last = line.length - 1, kept = dots.findIndex((o) => o.p.game.id === open), at = on ?? (kept < 0 ? last : kept);
   return (
     <section aria-labelledby="form" className="min-w-0">
       <Head id="form" name={t.stats.form} info={fill(t.stats.formInfo, { n: LAST - 1 })} />
@@ -112,7 +113,7 @@ export function EveryGame({ list, field, who, on, onGame }: { list: Played[]; fi
 }
 
 // One number on each map. The line in the middle is the average of all games; a small gap is drawn small
-export function OnMaps({ list, field, who, onMap }: { list: Played[]; field: Field; who: string; onMap: (id: string) => void }) {
+export function OnMaps({ list, field, who, on, onMap }: { list: Played[]; field: Field; who: string; on?: string; onMap: (id: string) => void }) {
   const avg = overall(list.map((p) => p.game), field, who);
   const rows = maps.map((m) => { const of = list.filter((p) => p.game.map === m.id); return { id: m.id, name: m.name, of, open: () => onMap(m.id), v: overall(of.map((p) => p.game), field, who) }; });
   const got = rows.map((r) => r.v).filter((v): v is number => v !== null), most = Math.max(1, ...rows.map((r) => r.of.length));
@@ -124,9 +125,9 @@ export function OnMaps({ list, field, who, onMap }: { list: Played[]; field: Fie
       <ul className="mt-2">
         {rows.map((r) => (
           <li key={r.id} className="border-t border-line">
-            <button disabled={!r.of.length} onClick={r.open} className="group flex min-h-13 w-full items-center gap-3 text-left transition-colors enabled:hover:bg-panel disabled:opacity-50">
+            <button disabled={!r.of.length} aria-pressed={on === undefined ? undefined : on === r.id} onClick={r.open} className="group flex min-h-13 w-full items-center gap-3 text-left transition-colors enabled:hover:bg-panel disabled:opacity-50 aria-pressed:bg-line!">
               <span className="relative size-9 shrink-0 overflow-hidden rounded-md"><Image src={mapArt[r.id]} alt="" fill sizes="36px" className="object-cover" /></span>
-              <span className="w-26 shrink-0 leading-tight"><b className="block truncate group-enabled:group-hover:text-accent">{r.name}</b><span className="text-sm text-muted">{r.of.length === 1 ? t.stats.oneGame : fill(t.stats.manyGames, { n: r.of.length })}</span></span>
+              <span className="w-26 shrink-0 leading-tight"><b className="block truncate group-enabled:group-hover:text-accent group-aria-pressed:text-accent">{r.name}</b><span className="text-sm text-muted">{r.of.length === 1 ? t.stats.oneGame : fill(t.stats.manyGames, { n: r.of.length })}</span></span>
               <span className="relative h-10 min-w-0 flex-1">
                 {avg !== null && <span aria-hidden className="absolute inset-y-0 border-l border-dashed border-text/50" style={{ left: `${x(avg)}%` }} />}
                 {r.v !== null && <>

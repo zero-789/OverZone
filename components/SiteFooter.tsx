@@ -8,6 +8,9 @@ const groups = [
   { title: t.footer.maps, links: maps.map((m) => [`/maps?map=${m.id}`, m.name]) },
 ];
 
+// the person who made it: the only place with these links
+const maker = [["Instagram", "https://www.instagram.com/zeroxfps/"], ["TikTok", "https://www.tiktok.com/@zerox_fps"], ["YouTube", "https://www.youtube.com/@zerox02"]];
+
 // Bottom of Home. The plane draws its flight path along the top edge.
 export default function SiteFooter() {
   return (
@@ -22,6 +25,12 @@ export default function SiteFooter() {
         <div className="col-span-2 md:col-span-1">
           <p className="display text-5xl leading-none text-accent">{t.site.name}</p>
           <p className="mt-4 max-w-[34ch] text-lg text-pretty">{t.footer.about}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 text-sm">
+            <p id="maker" className="text-muted">{t.footer.madeBy}</p>
+            <ul aria-labelledby="maker" className="flex gap-x-5">
+              {maker.map(([name, href]) => <li key={name}><a href={href} target="_blank" rel="noopener" className="flex min-h-11 items-center font-bold hover:text-accent">{name}</a></li>)}
+            </ul>
+          </div>
         </div>
         {groups.map((g) => (
           <nav key={g.title} aria-label={g.title}>
