@@ -3,7 +3,7 @@ import data from "@/data/music.json";
 import { matchRate, posAt, rateAt, timeAt, type Run } from "./mixPlan";
 import { arm } from "./sound";
 
-// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it, and stops it when you leave (pause(true)).
+// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it (play(true): softly, 2 s after opening), and stops it when you leave (pause(true)).
 // Songs of nearly the same tempo are blended over 8 bars with both on the same beat, and the basses swap in the middle.
 // Songs that don't fit (another style or tempo) get a break: the old one thins out into an echo, the new one lands on the beat.
 export type Mood = "game" | "road" | "rest" | "mine";
@@ -21,9 +21,11 @@ function set(p: Partial<State>) {
   subs.forEach((f) => f());
 }
 
-let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, dip: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
+let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush: BiquadFilterNode, up: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
 let own: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
+let opened = 0, rising = false, riseAt = 0; // the music comes in slowly: when the page opened, still to do, and when it began (time of the mixer)
+const WAIT = 2, RISE = 15; // s after opening the page, and s until the music is whole
 
 const list = (m: Mood) => (m === "mine" ? own : tracks.filter((x) => x.set === m));
 const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song
@@ -32,13 +34,14 @@ const hz = (x: number) => 300 * (20000 / 300) ** x;
 function build() {
   if (ctx) return ctx;
   const c = ctx = arm(), g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
-  bus = g(); dip = g(); vol = g(0);
+  bus = g(); up = g(); vol = g(0);
+  hush = c.createBiquadFilter(); hush.type = "lowpass"; hush.Q.value = 0.4; hush.frequency.value = 20000;
   tone = c.createBiquadFilter(); tone.type = "lowpass"; tone.Q.value = 0.4; tone.frequency.value = hz(open);
   ear = c.createAnalyser(); ear.fftSize = 512; ear.smoothingTimeConstant = 0.72;
   echo = c.createDelay(1.5); const back = g(0.5);
   echo.connect(back).connect(echo); echo.connect(bus);
   const limit = c.createDynamicsCompressor(); limit.threshold.value = -4; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.15;
-  bus.connect(tone).connect(dip).connect(vol).connect(limit).connect(c.destination);
+  bus.connect(tone).connect(hush).connect(up).connect(vol).connect(limit).connect(c.destination);
   bus.connect(ear);
   return c;
 }
@@ -82,12 +85,21 @@ async function prepare(tries = 0) {
   if (!cur) begin(); else tick();
 }
 function begin() {
-  const c = ctx!;
-  cur = deck(ready!.tr, ready!.buf, c.currentTime + 0.05);
+  const c = ctx!, soon = c.currentTime + 0.05;
+  cur = deck(ready!.tr, ready!.buf, rising ? Math.max(soon, soon + WAIT - (performance.now() - opened) / 1000) : soon);
+  lift();
   set({ now: cur.tr });
   void prepare();
 }
 
+// Far away and quiet at first, then it opens up and comes closer: never full sound at once
+function lift() {
+  if (!rising || !cur || ctx!.state !== "running") return;
+  const T = riseAt = Math.max(ctx!.currentTime + 0.05, cur.t0, ctx!.currentTime + WAIT - (performance.now() - opened) / 1000), f = hush.frequency, v = up.gain;
+  rising = false;
+  f.cancelScheduledValues(0); f.setValueAtTime(260, T); f.exponentialRampToValueAtTime(20000, T + RISE);
+  v.cancelScheduledValues(0); v.setValueAtTime(0, 0); v.setValueAtTime(0.02, T); v.exponentialRampToValueAtTime(0.4, T + RISE * 0.55); v.linearRampToValueAtTime(1, T + RISE);
+}
 const quiet = (d: Deck) => d.tr.set === "rest" || !d.tr.bpm;
 function tick() {
   if (!ctx || !cur || !state.on) return;
@@ -177,16 +189,18 @@ function cut(a: Deck, T: number, D: number) {
 
 const GESTURE = ["pointerup", "keydown", "touchend"] as const;
 function wake() { if (state.blocked) play(); }
-export function play() {
+export function play(slowly = false) { // slowly = the page was just opened
   const c = build();
+  if (slowly) { rising = true; opened = performance.now(); up.gain.cancelScheduledValues(0); up.gain.setValueAtTime(0, c.currentTime); }
   if (state.mood === "mine" && !own.length) return;
   if (!cur && !ready && !state.next) void prepare(); // gets the first song ready even while the browser still wants a tap
   arm();
   const go = () => {
     GESTURE.forEach((e) => window.removeEventListener(e, wake, true));
-    vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume, c.currentTime, 0.18);
+    vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume, c.currentTime, 0.3);
     clearInterval(timer); timer = window.setInterval(tick, 200);
     set({ on: true, blocked: false });
+    lift();
   };
   if (c.state === "running") return go();
   GESTURE.forEach((e) => window.addEventListener(e, wake, true));
@@ -222,10 +236,16 @@ export function setOpen(x: number) { open = x; if (ctx) tone.frequency.setTarget
 
 // for the picture: which beat it is (counts up, whole number = on the beat, every 4th starts a bar), and how loud each tone is
 export function beatNow() {
-  if (!ctx || !cur?.tr.bpm || !state.on || ctx.state !== "running") return null;
+  if (!ctx || !cur?.tr.bpm || !state.on || ctx.state !== "running" || rising || ctx.currentTime < Math.max(cur.t0, riseAt)) return null;
   return (posAt(cur, ctx.currentTime - (ctx.outputLatency || 0)) * cur.tr.bpm) / 60;
 }
 export const speedNow = () => (cur?.tr.bpm ? cur.tr.bpm : 120);
-export function hear(into: Uint8Array<ArrayBuffer>) { if (!ctx || !state.on) return false; ear.getByteFrequencyData(into); return true; }
+export function hear(into: Uint8Array<ArrayBuffer>) {
+  if (!ctx || !state.on || rising || ctx.currentTime < riseAt) return false;
+  ear.getByteFrequencyData(into);
+  const near = 0.45 + 0.55 * Math.min(1, (ctx.currentTime - riseAt) / RISE); // the picture grows with the music
+  if (near < 1) for (let i = 0; i < into.length; i++) into[i] *= near;
+  return true;
+}
 
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!document.hidden && state.on && ctx && ctx.state !== "running") arm(); }); // after a phone call

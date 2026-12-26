@@ -17,7 +17,7 @@ const csp = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseUrl}${dev ? " ws: wss:" : ""}`,
-  "frame-src https://www.youtube-nocookie.com",
+  "frame-src https://www.youtube-nocookie.com https://open.spotify.com https://embed.music.apple.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

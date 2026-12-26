@@ -29,7 +29,7 @@
   },
   "hype": {
     "loading": "Opening Motivation",
-    "description": "What champions say about losing, owning it, training and winning, with music that never stops.",
+    "description": "What champions say about losing, trash talk, training and winning, with music that never stops.",
     "games": {
       "lol": "League of Legends",
       "cs": "Counter-Strike",
@@ -38,7 +38,8 @@
       "pubg": "PUBG",
       "val": "Valorant",
       "dota": "Dota 2",
-      "fgc": "Street Fighter"
+      "fgc": "Street Fighter",
+      "ow": "Overwatch"
     },
     "gamesAlso": {
       "lol": "lol leagueoflegends",
@@ -48,70 +49,70 @@
       "pubg": "pc",
       "val": "vct",
       "dota": "dota2 ti",
-      "fgc": "sf fgc fighting"
+      "fgc": "sf fgc fighting",
+      "ow": "ow"
     },
     "chapters": {
       "loss": {
         "name": "The loss",
-        "line": "Everyone on this page has lost a match that hurt.",
         "also": "lose losing lost sad tilt tilted defeat beaten cry accept hurt"
       },
       "own": {
         "name": "Own it",
-        "line": "First you say it out loud: that one was on me.",
         "also": "responsibility accountability accountable responsible blame mistake mistakes excuse excuses sorry honest"
       },
       "humble": {
         "name": "Stay humble",
-        "line": "Then you leave the ego outside and listen.",
         "also": "humbleness humility ego respect attitude complacent learn listen toxic"
       },
       "work": {
         "name": "The work",
-        "line": "Nobody claps for this part.",
         "also": "discipline hard work grind practice train training scrim routine consistent focus patience"
       },
       "pressure": {
         "name": "Match day",
-        "line": "Your hands are cold. So are theirs.",
         "also": "pressure nervous nerves scared afraid fear calm final stage tournament big match focus"
       },
       "team": {
         "name": "Your team",
-        "line": "You were never playing this alone.",
         "also": "teamwork trust friends together teammates squad brothers communication leader"
       },
       "back": {
         "name": "The comeback",
-        "line": "You are behind. Good, now they relax.",
         "also": "come back give up giving never stop believe confidence doubt haters prove resilience"
       },
       "win": {
         "name": "The win",
-        "line": "This is what all those nights were for.",
         "also": "winner victory champion champions happy celebrate trophy proud dream family parents"
       },
       "hungry": {
         "name": "Again",
-        "line": "The trophy is on the shelf. Practice is tomorrow.",
         "also": "hungry stay hungry more better improve goal motivation satisfied next"
+      },
+      "trash": {
+        "name": "Trash talk",
+        "also": "trashtalk trash talk ego rival rivalry cocky easy revenge savage"
+      },
+      "mind": {
+        "name": "Mentality",
+        "also": "mental mentality mindset psychology calm head nerves tilt sleep healthy"
       }
     },
     "moods": {
       "game": "Game on",
       "road": "On the road",
       "rest": "Rest",
-      "mine": "Your songs"
+      "mine": "Your music"
     },
     "moodAbout": {
       "game": "Phonk, trap and hard beats, for before and during a match",
       "road": "House and synthwave, for the bus and the plane",
       "rest": "Lo-fi and slow beats, for after practice",
-      "mine": "Songs from this device"
+      "mine": "Your own playlist, or songs from this device"
     },
     "music": "Music",
     "quotes": "Quotes",
-    "songs": "Songs",
+    "songs": "Choose music",
     "playMusic": "Play the music",
     "pauseMusic": "Pause the music",
     "skip": "Next song",
@@ -136,15 +137,14 @@
     "notAudio": "These files are not music. Try MP3 or M4A.",
     "unsaved": "Playing now, but this browser has no room to keep it for next time.",
     "remove": "Remove {name}",
-    "mineEmpty": "No songs of yours yet.",
     "credits": "Sources and credits",
     "creditMusic": "Music by free-stock-music.com. Every song may be used under Creative Commons Attribution. We cut them to their best part and blend them.",
-    "creditPhotos": "Photos from Wikimedia Commons, cropped. Some are shown in one colour behind the words. The players and photographers have nothing to do with OverZone and don't support it.",
+    "creditPhotos": "Photos from Wikimedia Commons, cropped. The players and photographers have nothing to do with OverZone and don't support it.",
     "creditQuotes": "Every quote links to where it was said. Quotes marked as from fans come from community pages and nobody confirmed them. Long quotes are shortened, never changed.",
     "lic": "CC BY {v}",
     "topics": {
-      "story": {
-        "name": "The whole story",
+      "auto": {
+        "name": "Auto",
         "line": ""
       },
       "discipline": {
@@ -185,10 +185,42 @@
       "back": {
         "name": "Never give up",
         "line": "You are behind. Good, now they relax."
+      },
+      "trash": {
+        "name": "Trash talk",
+        "line": "Say it before the match. Then back it up.",
+        "also": "trashtalk ego rival rivalry cocky easy revenge savage"
+      },
+      "mind": {
+        "name": "Mentality",
+        "line": "Your aim is fine. Now look after your head.",
+        "also": "mental mentality mindset psychology calm nerves tilt healthy"
       }
     },
     "topicsLabel": "Pick what you need today",
-    "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim."
+    "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim.",
+    "choose": "Choose music",
+    "musicOff": "Music is off",
+    "yours": "Your {name}",
+    "players": {
+      "spotify": "Spotify",
+      "apple": "Apple Music",
+      "youtube": "YouTube"
+    },
+    "backToOurs": "Back to OverZone music",
+    "playerWaits": "Your playlist waits while the video plays. Press play here again after it.",
+    "playNote": "Press play here. Log in to hear whole songs, else you may get short previews.",
+    "listNote": "OverZone music waits while this plays.",
+    "hear": "Hear {name} say it",
+    "hearNote": "Plays the real moment on YouTube. The music waits.",
+    "stopClip": "Close the video",
+    "linkLabel": "Link to your playlist",
+    "linkHint": "Paste a playlist link",
+    "linkAdd": "Play it",
+    "linkNote": "Works with Spotify, Apple Music and YouTube. It plays in their own player, so it can't blend with our songs or move the picture.",
+    "linkName": "{by} link {n}",
+    "files": "Songs from this device",
+    "badLink": "This link does not work here. Copy the link of a public playlist, album or song from Spotify, Apple Music or YouTube."
   },
   "home": {
     "space": "Space",
@@ -1183,7 +1215,8 @@
             "Vercel runs the website. Like every web host, it sees your IP address and which pages were opened.",
             "Vercel also counts visits for us: the page, the website you came from, your country, region and city, and the kind of device and browser. We see only totals. It uses no cookies, and the code that tells visitors apart is thrown away after 24 hours.",
             "Google handles the login.",
-            "YouTube plays the videos on Map Feed. When you open one, YouTube gets your IP address and may store its own data in your browser.",
+            "YouTube plays the videos on Map Feed, and on Motivation when you press \"Hear it\" or add a YouTube playlist. Then YouTube gets your IP address and may store its own data in your browser.",
+            "Spotify and Apple Music play your own playlists on Motivation. Only when you add one, Spotify or Apple gets your IP address and may use cookies and its own data in your browser. OverZone gets nothing from them.",
             "These companies can keep the data in other countries than yours."
           ]
         ],
