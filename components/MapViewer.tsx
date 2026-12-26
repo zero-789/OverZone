@@ -299,7 +299,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const { player, tl, replaying, mode } = b;
   const playing = useSyncExternalStore(player.subscribe, () => player.get().playing);
   const phone = size.width < 640; // room for one window at a time
-  const aside = useAside(panelOpen, setPanelOpen, replaying || (phone && b.busy)), panelShown = aside.shown;
+  const aside = useAside(panelOpen, setPanelOpen, replaying || (phone && b.using)), panelShown = aside.shown;
   useToolPage(stageRef, () => {
     b.wake();
     cancelAnimationFrame(viewRaf.current);
@@ -383,6 +383,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     setWanted(undefined);
     const change = () => {
       b.dropAll();
+      b.rest();
       setMapId(id);
       setZone(undefined);
       setView(centredView(sizeRef.current));

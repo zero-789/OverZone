@@ -88,11 +88,11 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
   const b = useBoard({
     page: "feed", board, mapId: board, space, metres: perKm ? (space.w * 1000) / perKm : 8000,
     view: viewRef, boxRef, actions, onMove: moveView,
-    onTap: () => { if (!b.busy && !b.hasSel) video.current?.toggle(); },
+    onTap: () => { if ((!b.busy || b.draw.tool === "select") && !b.hasSel) video.current?.toggle(); },
   });
 
   useToolPage(stageRef, b.wake);
-  const covered = b.busy && size.width < 640;
+  const covered = b.using && size.width < 640;
   useEffect(() => { onBusy(covered); }, [covered]); // eslint-disable-line react-hooks/exhaustive-deps -- only when it changes
 
   useEffect(() => {

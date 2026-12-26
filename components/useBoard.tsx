@@ -192,7 +192,10 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   };
   const anchor = (id: string) => spotOf(units.units.find((x) => x.id === id));
   const anchorKey = useMemo(() => ({}), [units.units, head]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Select is on when a page opens. For a finger that is no tool at all, so it can still move the map (ToolDock)
+  const [restTool] = useState<Tool>(() => (matchMedia("(pointer: coarse)").matches ? "move" : "select"));
   const draw = useDrawing({
+    startTool: restTool,
     map: mapId, area: H === W ? undefined : [W, H], anchor, anchorKey, items: hist.now.items, apply: applyItems, remember: true,
     undo: () => timeTravel(true), redo: () => timeTravel(false), canUndo: hist.past.length > 0, canRedo: hist.next.length > 0,
   });
@@ -532,6 +535,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     draw.setTool(draw.tool === id ? "move" : (id as Tool));
   };
   const busy = draw.tool !== "move" || mode !== "move"; // some tool is in hand
+  const using = busy && draw.tool !== restTool; // one that you took yourself
+  const rest = () => { resetModes(); draw.setTool(restTool); };
   const finishRoute = () => {
     setRouting(null);
     setMode((m) => (m === "route" ? "move" : m));
@@ -933,7 +938,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     cancelTx();
     onPointerCancel();
     resetModes();
-    setMode(mode === "pin" || mode === "ruler" ? mode : "move"); // the tool in your hand stays there on the next map
+    setMode(mode === "pin" || mode === "ruler" ? mode : "move");
     clearSel();
   };
   const padProps = {
@@ -1014,7 +1019,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   const name = adding ? adding.preset?.name ?? units.nextName(adding.kind) : units.units.find((u) => u.id === placing)?.name ?? "";
   const hint = carrying ? t.map.carryHint
     : draw.armed ? (linkable(draw.tool) && !oneUse ? t.map.chainHint : t.map.armedHint)
-      : draw.tool !== "move" ? (t.draw.hints as Record<string, string>)[draw.tool]
+      : draw.tool !== "move" && draw.tool !== restTool ? (t.draw.hints as Record<string, string>)[draw.tool]
         : mode === "place" ? (adding ? t.squad.addHint : t.squad.placeHint).replace("{name}", name)
           : mode === "route" ? t.crew.routeHint
             : mode === "pin" ? t.map.pinHint
@@ -1033,7 +1038,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     sel, setSel, clearSel, selCount, hasSel, grouped, selItem, selUnit, selBox, deleteSel, duplicateSel, stackSel, groupSel, ungroupSel,
     toolUse, selectable: objs.length > 0,
     show, setShow, reveal, numbers, setNumbers, oneUse, setOneUse, newType, setNewType, carryOn, setCarryOn, carrying,
-    mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, pickTool, toolOn, run,
+    mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, using, rest, pickTool, toolOn, run,
     routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, dropAll,
     applyCircles, zoneStep, zSteps, cursor, eraseHot, marquee, editor, openEditor, commitEditor, linkAt,
     padProps, wake, cursorClass, hint, fxRef, kickFx, laser, born, keysOpen,
