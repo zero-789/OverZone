@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
-import Link from "@/components/Link";
 import AccountMenu from "@/components/AccountMenu";
 import CloudGate from "@/components/CloudGate";
 import HandKeys from "@/components/HandKeys";
@@ -51,11 +50,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className={`${barlow.variable} ${condensed.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: motionScript }} /></head>
       <body className="flex h-dvh flex-col">
-        <header className="z-40 flex h-12 shrink-0 items-center border-b border-line bg-panel px-3 sm:h-16 sm:px-4 sm:short:h-12 md:px-10">
-          <Link href="/" aria-label={t.nav.homeLink}
-            className="display flex min-h-11 items-center text-xl leading-none text-accent hover:text-text max-[339px]:hidden min-[400px]:text-2xl sm:mr-8 sm:text-3xl">
-            {t.site.name}
-          </Link>
+        <header className="relative z-40 flex h-12 shrink-0 items-center border-b border-line bg-panel px-3 sm:h-16 sm:px-4 sm:short:h-12 md:px-10">
           <NavBar />
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4"><Online /><AccountMenu /></div>
         </header>

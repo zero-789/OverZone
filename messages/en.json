@@ -11,7 +11,19 @@
     "homeLink": "OverZone home",
     "saved": "Saved",
     "stats": "Stats",
-    "start": "Your start page"
+    "start": "Your start page",
+    "menu": "Menu",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu",
+    "about": {
+      "maps": "Draw plans on Erangel, Miramar and Rondo",
+      "feed": "Draw on top of tournament videos",
+      "stats": "Read your results from a screenshot",
+      "saved": "Your strategies and your own maps"
+    },
+    "startAbout": "Everything of yours on one page",
+    "keys": "Keys 1 to 4 open a page",
+    "open": "Open {name}"
   },
   "home": {
     "space": "Space",

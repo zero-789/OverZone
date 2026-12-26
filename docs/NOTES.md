@@ -117,6 +117,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - "zxfps.library.v1" (crew) and "zxfps.overrides.v1" (own video links) also follow the account. Window positions do not.
 - hasWork reads the { items, pins } shape and drives LeaveGuard's tab-close warning. CloudGate loads the account before the tools open. SaveNotice shows when a save fails.
 - Folder on the computer (lib/folder.ts, FolderBox.tsx, "Backup" on Saved and nowhere else): Chrome and Edge only. OverZone/Maps/<map> holds drawings, strategies and pictures; OverZone/Stats/<Scrims or Tournaments>/<name> holds "All games.csv" and one CSV for each map. It only writes, never deletes. A website can not start Explorer: "Open file" shows the file window of the computer, starting in that folder. "Open file" on Saved opens a strategy file on its own map.
+- Site menu (NavBar.tsx, `.site-menu` in globals.css): under the site name, on every page and size. The arrow opens it, a mouse by pointing, keys 1 to 4 pick a page while it is open. Below 1024 px wide it is a drawer from the left, also by a swipe to the right; a map, slider or scrolled row under the finger keeps its own swipe, and the first 20 px of the screen belong to the phone's "back". A new page goes in `links`, with a picture in public/menu.
 - Account menu: AccountMenu.tsx opens AccountPanel.tsx (your profile name, first steps, start page, log out). Pages that are in the header are not repeated there.
 
 ## Data
