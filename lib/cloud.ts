@@ -158,6 +158,7 @@ export async function cloudRemove(key: string) {
 
 // Save anything still waiting now. False = something could not be saved.
 export async function cloudFlush() {
+  if (fresh.size) tell(); // once saved it no longer waits, and the other tabs would never hear of it
   await Promise.all([...waiting.keys()].map(push));
   return !cloudPending();
 }

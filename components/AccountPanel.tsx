@@ -1,10 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "@/components/Link";
 import { usePathname, useRouter } from "next/navigation";
 import { cloudFlush, cloudGet } from "@/lib/cloud";
 import { profilesOf } from "@/lib/faces";
 import { t } from "@/lib/i18n";
+import type { Me } from "@/lib/me";
 import { usePref } from "@/lib/prefs";
 import { listPlans } from "@/lib/plans";
 import { listMeets, listPlayers } from "@/lib/stats";
@@ -16,10 +18,10 @@ const row = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left f
 const reopen = (url: string) => location.assign(url);
 
 // What opens under your picture in the header. Only what is not in the header itself
-export default function AccountPanel({ email, onClose, onLogOut, onDelete }: { email: string; onClose: () => void; onLogOut: () => void; onDelete: () => void }) {
+export default function AccountPanel({ email, user, onClose, onEdit, onLogOut, onDelete }: { email: string; user: Me; onClose: () => void; onEdit: (name: string) => void; onLogOut: () => void; onDelete: () => void }) {
   const [mine] = usePref("stats.me", ""), [, setAs] = usePref("stats.as", "team");
   const router = useRouter(), path = usePathname();
-  const players = listPlayers(), me = profilesOf(players, mine).me, name = players.find((p) => p.id === me)?.name ?? "";
+  const players = listPlayers(), me = profilesOf(players, mine).me, name = user.name ?? players.find((p) => p.id === me)?.name ?? "";
   const drawn = (cloudGet("maps:history") as { h?: object } | undefined)?.h;
   const steps = [
     { done: listPlans().length > 0 || Object.values(drawn ?? {}).some((v) => Array.isArray(v) && v.length > 0), text: t.account.firstPlan, go: () => { router.push("/maps"); onClose(); } },
@@ -29,13 +31,14 @@ export default function AccountPanel({ email, onClose, onLogOut, onDelete }: { e
   const done = steps.filter((s) => s.done).length, next = steps.find((s) => !s.done);
   return (
     <>
-      <div className="flex items-center gap-3 px-3 pb-3 pt-2">
-        <Face name={name || email} className="size-11 text-2xl" />
-        <div className="min-w-0 flex-1">
-          <p className="display truncate text-2xl leading-tight">{name || t.account.player}</p>
-          <p className="truncate text-sm text-muted" title={email}>{email}</p>
-        </div>
-      </div>
+      <button onClick={() => onEdit(name)} className="group mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-line">
+        <Face name={name || email} img={user.img} className="size-14 text-3xl" />
+        <span className="min-w-0 flex-1">
+          <span className="display block truncate text-2xl leading-tight">{name || t.account.player}</span>
+          <span className="block truncate text-sm text-muted" title={email}>{email}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-sm font-bold text-link group-hover:text-accent"><Icon name="edit" className="size-4" />{t.account.edit}</span>
+        </span>
+      </button>
       {next && (
         <button onClick={next.go} className="mb-2 w-full rounded-lg bg-line px-3 py-2.5 text-left transition-colors hover:text-accent">
           <span className="flex justify-between gap-3 font-bold"><span>{next.text}</span><span className="text-accent">{done}/{steps.length}</span></span>
@@ -53,6 +56,9 @@ export default function AccountPanel({ email, onClose, onLogOut, onDelete }: { e
   );
 }
 
-export const Face = ({ name, className }: { name: string; className: string }) => (
+// your picture, or the first letter of your name when there is none
+export const Face = ({ name, img, className }: { name: string; img?: string; className: string }) => img ? (
+  <span aria-hidden className={`relative block shrink-0 overflow-hidden rounded-full ${className}`}><Image src={img} alt="" fill unoptimized draggable={false} className="object-cover" /></span>
+) : (
   <span aria-hidden className={`display grid shrink-0 place-items-center rounded-full bg-accent leading-none text-bg ${className}`}>{([...name.trim()][0] ?? "?").toUpperCase()}</span>
 );
