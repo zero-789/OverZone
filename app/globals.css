@@ -310,41 +310,28 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-big .hype-words > *, .hype-big blockquote > span { margin-inline: auto; }
 .hype-big .hype-foot { justify-content: center; }
 /* the photo melts into the scene. On a phone it is above the words */
-.hype-shot { position: absolute; top: 0; left: 0; right: 0; height: 50%; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); transition: opacity 0.5s ease-out; }
-.hype-shot[data-gone] { opacity: 0; }
+.hype-shot { position: absolute; top: 0; left: 0; right: 0; height: 50%; overflow: hidden; -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
 .hype-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; transform-origin: 50% 40%; }
 .hype-in[data-on] .hype-shot img { animation: say-near 14s linear both; }
 @keyframes say-near { to { transform: scale(1.045); } }
 /* a real moment on YouTube takes the place of the photo: nothing over it, and never smaller than YouTube allows */
-.hype-clip { --vid: max(200px, min(56.25cqw, 46cqh)); position: absolute; z-index: 1; top: 0; left: 50%; transform: translateX(-50%); width: calc(var(--vid) * 16 / 9); max-width: calc(100% - 4px); /* as wide as the stage, Chrome leaves the canvas black below it */ height: var(--vid); background: #000; opacity: 0; visibility: hidden; transition: opacity 0.4s ease-out, visibility 0s 0.4s; }
-.hype-clip[data-on] { opacity: 1; visibility: visible; transition: opacity 0.4s ease-out; }
-.hype-clip[data-load] { visibility: visible; }
-.hype-in:not([data-on]) .hype-clip { visibility: hidden; }
-.hype-clip iframe { display: block; width: 100%; height: 100%; }
 .hype-pic { justify-content: flex-end; --room: min(40cqh, 48cqh - var(--foot) + 3rem); }
-.hype-in[data-voice] { --room: calc(97cqh - max(200px, min(56.25cqw, 46cqh)) - var(--foot) - var(--gap) * 2); }
 @container (max-aspect-ratio: 1/1) {
   .hype-pic .hype-words { text-align: center; }
   .hype-pic .hype-words > *, .hype-pic blockquote > span { margin-inline: auto; }
   .hype-pic .hype-foot { justify-content: center; }
 }
 @container (min-aspect-ratio: 1/1) {
-  .hype-pic, .hype-in[data-voice] { --room: min(72cqh, 95cqh - var(--foot) - var(--gap)); justify-content: center; align-items: flex-start; }
+  .hype-pic { --room: min(72cqh, 95cqh - var(--foot) - var(--gap)); justify-content: center; align-items: flex-start; }
   .hype-big:has(.hype-hear) { --foot: 7rem; }
   .hype-pic .hype-words { width: 46cqw; }
   .hype-pic[data-flip] { align-items: flex-end; }
   .hype-shot { --wide: min(46cqw, calc(118cqh * var(--r))); left: auto; right: 2cqw; bottom: calc(var(--ctl) * -1); width: var(--wide); height: auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
   .hype-pic[data-flip] .hype-shot { right: auto; left: 2cqw; }
-  .hype-clip { --vid: max(200px, min(23.6cqw, 88cqh)); top: 50%; left: auto; right: 4cqw; transform: translateY(-50%); border-radius: 0; }
-  .hype-pic[data-flip] .hype-clip { right: auto; left: 4cqw; }
 }
 /* a small phone: the video keeps its 200 px, so the name plate gets smaller for the words */
 @container (max-height: 480px) and (max-aspect-ratio: 1/1) {
   .hype-in { --foot: 8.25rem; }
-  .hype-in[data-voice] { --foot: 4rem; --gap: 0.75rem; padding-bottom: 0; }
-  .hype-in[data-voice] .hype-info { padding: 0.35rem 0.75rem; gap: 0; }
-  .hype-in[data-voice] .hype-info p + p:not(:last-child) { display: none; }
-  .hype-in[data-voice] .hype-tag { font-size: 1.4rem; }
 }
 /* a phone on its side */
 @container (max-height: 300px) and (min-aspect-ratio: 1/1) {
@@ -367,7 +354,7 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-player { flex: none; width: 25rem; display: flex; flex-direction: column; border-left: 1px solid var(--color-line); background: var(--color-panel); }
 .hype-frame { color-scheme: light; width: 100%; flex: 1; min-height: 0; border: 0; }
 .hype-player[data-by="youtube"] .hype-frame { flex: none; aspect-ratio: 16 / 9; }
-@media (max-aspect-ratio: 1/1) { .hype-mid:has(.hype-clip[data-on]) .hype-player { display: none; } .hype-mid { flex-direction: column; } .hype-player { width: 100%; border-left: 0; border-top: 1px solid var(--color-line); } .hype-frame { flex: none; height: 152px; } .hype-player[data-by="apple"] .hype-frame { height: 175px; } .hype-player[data-by="youtube"] .hype-frame { height: auto; width: min(100%, 60vh); margin-inline: auto; } }
+@media (max-aspect-ratio: 1/1) { .hype-mid { flex-direction: column; } .hype-player { width: 100%; border-left: 0; border-top: 1px solid var(--color-line); } .hype-frame { flex: none; height: 152px; } .hype-player[data-by="apple"] .hype-frame { height: 175px; } .hype-player[data-by="youtube"] .hype-frame { height: auto; width: min(100%, 60vh); margin-inline: auto; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .hype-player { width: 22.5rem; } .hype-player p { display: none; } }
 
 /* the sections: Auto stands still, the others drift past */
@@ -389,11 +376,6 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-topic i { position: absolute; inset: auto 0 0; height: 4px; background: #080a10; transform-origin: 0 50%; animation: dock-run linear both; }
 @keyframes dock-run { from { transform: scaleX(0); } }
 .hype-bar { flex: none; display: flex; align-items: center; gap: 0.25rem; padding: 0.4rem 1.25rem calc(0.4rem + env(safe-area-inset-bottom)); background: var(--color-bg); }
-.hype-switch { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; font-weight: 700; flex-shrink: 0; }
-.hype-switch i { position: relative; width: 2.5rem; height: 1.4rem; border-radius: 99px; background: var(--color-edge); transition: background-color 0.15s; }
-.hype-switch i::after { content: ""; position: absolute; top: 0.2rem; left: 0.2rem; width: 1rem; height: 1rem; border-radius: 99px; background: #fff; transition: transform 0.15s; }
-.hype-switch[aria-checked="true"] i { background: var(--c); }
-.hype-switch[aria-checked="true"] i::after { transform: translateX(1.1rem); background: #080a10; }
 @media (max-width: 24rem) { .hype .hype-choose { padding-inline: 0.45rem; } .hype-choose b { font-size: 0.95rem; } }
 @media (max-width: 40rem) {
   .hype-bar { padding-inline: 0.75rem; }
@@ -401,7 +383,6 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
   .hype-topic { height: 3rem; align-items: center; padding-block: 0; }
   .hype-topic span { font-size: 1.15rem; }
   .hype-dock > .hype-topic { width: 4.25rem; justify-content: center; } .hype-dock > .hype-topic img { display: none; }
-  .hype-switch { gap: 0.35rem; padding: 0 0.35rem; }
   .hype-choose { flex: 1; }
 }
 @media (max-height: 560px) { .hype-bar { padding-block: 0.15rem; } .hype-dock { padding-block: 0.35rem 0.1rem; } .hype-topic { height: 2.5rem; align-items: center; padding-block: 0; } .hype-topic span { font-size: 1.05rem; } }

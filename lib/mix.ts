@@ -23,7 +23,7 @@ function set(p: Partial<State>) {
 
 let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush: BiquadFilterNode, up: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
-let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1, under = 1;
+let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
 let opened = 0, rising = false, riseAt = 0; // the music comes in slowly: when the page opened, still to do, and when it began (time of the mixer)
 const WAIT = 2, RISE = 15; // s after opening the page, and s until the music is whole
 
@@ -213,7 +213,7 @@ export function play(slowly = false) { // slowly = the page was just opened
   arm();
   const go = () => {
     GESTURE.forEach((e) => window.removeEventListener(e, wake, true));
-    vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume * under, c.currentTime, 0.3);
+    vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume, c.currentTime, 0.3);
     clearInterval(timer); timer = window.setInterval(tick, 200);
     set({ on: true, blocked: false });
     lift();
@@ -223,8 +223,6 @@ export function play(slowly = false) { // slowly = the page was just opened
   setTimeout(() => { if (c.state === "running") go(); else set({ blocked: true }); }, 250);
   c.resume().then(() => { if (!state.on) go(); }, () => {});
 }
-// 0 = silent while a player speaks in a YouTube clip (YouTube allows no other sound with it), and back: the song runs on, so nothing stops
-export function duck(to: number) { if (under === to) return; under = to; if (ctx && state.on) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume * to, ctx.currentTime, to < 1 ? 0.12 : 0.6); } }
 let sleep = 0;
 export function pause(away = false) { // away = you leave the page: a short fade, not a cut
   if (!ctx) return;
@@ -276,7 +274,7 @@ export function setNet(l: Track[], start = false) {
   if (start && l.length && state.mood !== "net") { at = l.length - 1; set({ mood: "net" }); if (cur) { ready = null; void prepare(); } }
 }
 export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
-export function setVolume(v: number) { volume = v; if (ctx && state.on && under) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button
+export function setVolume(v: number) { volume = v; if (ctx && state.on) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button
 // 0 = far away behind a wall, 1 = full sound. The journey opens it from the loss to the win
 export function setOpen(x: number) { open = x; if (ctx) tone.frequency.setTargetAtTime(hz(x), ctx.currentTime, 0.7); }
 

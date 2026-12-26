@@ -2,18 +2,19 @@
 
 import { useEffect, useRef } from "react";
 import { hear } from "@/lib/mix";
-import { BARS, flight, type Light } from "@/lib/flight";
+import { BARS, EFFECTS, flight, type Light } from "@/lib/flight";
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-type Props = { color: string; deep: string; day: number; still: boolean }; // day: 0 = deep night, 1 = the sun is up
+type Props = { color: string; deep: string; day: number; still: boolean; topic: keyof typeof EFFECTS; turn: number }; // day: 0 = deep night, 1 = the sun is up. A new topic or turn plays the moment of that section
 // Listens to the music: the picture itself is drawn in lib/flight.ts
-export default function Arena({ color, deep, day, still }: Props) {
-  const ref = useRef<HTMLCanvasElement>(null), now = useRef({ color, deep, day }), view = useRef<ReturnType<typeof flight>>(null), tap = useRef<{ x: number; y: number } | null>(null);
+export default function Arena({ color, deep, day, still, topic, turn }: Props) {
+  const ref = useRef<HTMLCanvasElement>(null), now = useRef({ color, deep, day }), view = useRef<ReturnType<typeof flight>>(null), tap = useRef<{ x: number; y: number } | null>(null), moment = useRef({ fx: 0, at: 0 });
   useEffect(() => { now.current = { color, deep, day }; }, [color, deep, day]);
+  useEffect(() => { moment.current = { fx: EFFECTS[topic], at: performance.now() }; }, [topic, turn]);
   useEffect(() => {
     const cv = ref.current!, V = view.current = flight(cv), bin = new Uint8Array(256);
     if (!V) return;
-    const l: Light = { c: rgb(now.current.color), b: rgb(now.current.deep), day: now.current.day, bars: new Float32Array(BARS), kick: 0, ring: 1, all: 0, time: 20, tap: [0, 2], tapAge: 9 };
+    const l: Light = { c: rgb(now.current.color), b: rgb(now.current.deep), day: now.current.day, bars: new Float32Array(BARS), kick: 0, ring: 1, all: 0, time: 20, tap: [0, 2], tapAge: 9, fx: 1, age: 9 };
     let raf = 0, last = 0, floor = 0.4, slow = 0, since = 9, wake = 0;
     const watch = new ResizeObserver(() => V.size()); watch.observe(cv); V.size();
     const draw = (ts: number) => {
@@ -23,7 +24,7 @@ export default function Arena({ color, deep, day, still }: Props) {
       const dt = Math.min(0.05, (ts - last) / 1000), on = !still && hear(bin), e = still ? 1 : 1 - Math.exp(-dt * 2.2), c = rgb(now.current.color), d = rgb(now.current.deep); last = ts;
       l.c = l.c.map((v, i) => v + (c[i] - v) * e); l.b = l.b.map((v, i) => v + (d[i] - v) * e); l.day += (now.current.day - l.day) * e * 0.6;
       if (still) { l.bars.fill(0.35); return V.draw(l); }
-      l.time += dt; l.tapAge += dt; since += dt;
+      l.time += dt; l.tapAge += dt; l.fx = moment.current.fx; l.age = (ts - moment.current.at) / 1000; since += dt;
       if (tap.current) { const r = cv.getBoundingClientRect(); l.tap = V.ground(((tap.current.x - r.left) / r.width) * 2 - 1, 1 - ((tap.current.y - r.top) / r.height) * 2); l.tapAge = 0; tap.current = null; }
       // the bass drum: the lowest tones, measured against how loud they have been lately, so a quiet song hits too
       const low = on ? (bin[1] + bin[2] + bin[3]) / 765 : 0, hit = Math.min(1, Math.max(0, low - floor) * 4.5);
