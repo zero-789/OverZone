@@ -12,15 +12,15 @@ const SKY_V = "attribute vec2 a; varying vec2 u; void main() { u = a; gl_Positio
 const SKY = `precision highp float; ${UNI} varying vec2 u; uniform float bar[${BARS}]; ${NOISE}
 void main() {
   float asp = res.x / res.y, y = (u.y - line) / (1. - line), x = u.x * asp;
-  vec3 low = mix(b, c, .3 + .45 * day), o = mix(low * (.5 + .5 * day), b * .16, smoothstep(-.05, .75, y));
+  vec3 low = mix(b, c, .3 + .3 * day), o = mix(low * (.5 + .5 * day), b * .16, smoothstep(-.05, .75, y));
   // the sun waits under the horizon after a loss and stands above it after a win
-  float sun = length(vec2(x + .35 * asp, (y - (day - .75) * .5) * 1.6)); o += mix(c, vec3(1., .93, .8), .4) * (exp(-sun * sun * 2.2) * .55 * day + smoothstep(.13, .12, sun) * smoothstep(.55, .8, day) * .8);
+  float sun = length(vec2(x + .35 * asp, (y - (day - .75) * .5) * 1.6)); o += mix(c, vec3(1., .93, .8), .4) * (exp(-sun * sun * 2.2) * .4 * day + smoothstep(.13, .12, sun) * smoothstep(.55, .8, day) * .6);
   // stars
   vec2 g = u * res / 7., gi = floor(g); float s = hash(gi); o += step(.9925, s) * smoothstep(.5, .1, length(fract(g) - .5)) * (.4 + .6 * sin(t * (1. + s * 3.) + s * 90.)) * (1. - day) * smoothstep(.1, .5, y);
   // the zone: a wall of light behind the hills. Each tone of the song lifts its own piece of it
   float at = abs(u.x) * ${BARS - 1}., k = floor(at), h0 = 0., h1 = 0.; for (int i = 0; i < ${BARS}; i++) { if (float(i) == k) h0 = bar[i]; if (float(i) == k + 1.) h1 = bar[i]; }
   float high = .1 + .62 * mix(h0, h1, smoothstep(0., 1., at - k)), folds = smoke(vec2(x * 9. + sin(y * 3. + t * .6), y * .8 - t * .25)) * .65 + smoke(vec2(x * 34., y * 2. - t * .9)) * .35;
-  float veil = smoothstep(high, high * .15, y) * smoothstep(-.12, .02, y); o += mix(c, vec3(1.), .12) * veil * folds * folds * (1.1 + kick * .5) * (1. - day * .45);
+  float veil = smoothstep(high, high * .15, y) * smoothstep(-.12, .02, y); o += mix(c, vec3(1.), .12) * veil * folds * folds * (1.1 + kick * .5) * (1. - day * .55);
   // clouds drift over it, the bass lights them from inside
   float cl = smoke(vec2(x * 1.1 + t * .03, y * 3.4)) * .6 + smoke(vec2(x * 2.7 + t * .05, y * 7. + 3.)) * .4; cl = smoothstep(.45, .95, cl) * smoothstep(1.2, .3, y);
   o = mix(o, low * (.35 + .5 * day) + c * kick * .22, cl * .65);
@@ -31,7 +31,7 @@ void main() {
   float z = .45 + pow(a.y, 1.7) * ${FAR}., x = a.x * z * res.x / res.y * 1.05; vec2 w = vec2(x, z) * .05; v = pos + vec2(w.x * turn.y + w.y * turn.x, -(w.y * turn.y - w.x * turn.x));
   vec3 e = texture2DLod(pic, v, 3.6).rgb; float wet = smoothstep(.0, .1, e.b - e.r), lum = dot(e, vec3(.4, .45, .15));
   float at = min(abs(x) / 5.5, .999) * ${BARS - 1}., k = floor(at), m = 0.; for (int i = 0; i < ${BARS}; i++) { if (float(i) == k) m += bar[i] * (1. - at + k); if (float(i) == k + 1.) m += bar[i] * (at - k); }
-  float side = smoothstep(.15, 2.2, abs(x)), h = lum * (.35 + side * (.8 + 2.1 * m)) * (1. - wet);
+  float side = smoothstep(.15, 2.2, abs(x)), h = lum * (.35 + side * (.8 + 1.5 * m)) * (1. - wet) * smoothstep(.5, 2., z);
   float d = length(vec2(x, z)), wave = exp(-pow((d - ring * 8.) * 1.6, 2.)) * (1. - ring), tw = exp(-pow((length(vec2(x, z) - tap) - tapAge * 3.) * 2.4, 2.)) * max(0., 1. - tapAge * .6);
   h = (h + (wave * .22 + tw * .3) * (.35 + .65 * (1. - wet))) * rise; q = vec4(h, wet, z, wave + tw * 1.6); gl_Position = cam(vec3(x, h, z));
 }`;
@@ -45,7 +45,7 @@ void main() {
   #ifdef GL_OES_standard_derivatives
   float l = q.x * 13., f = abs(fract(l - .5) - .5) / max(fwidth(l), .001); o += c * (1. - min(f / 1.3, 1.)) * (.16 + .5 * all) * (1. - q.y) * step(.04, q.x) * (1. - far * .5); // height lines
   #endif
-  o += mix(c, vec3(1.), .25) * min(1., q.w) * .5; vec3 low = mix(b, c, .3 + .45 * day) * (.5 + .5 * day);
+  o += mix(c, vec3(1.), .25) * min(1., q.w) * .5; vec3 low = mix(b, c, .3 + .3 * day) * (.5 + .5 * day);
   gl_FragColor = vec4(mix(o, low, far * far * .92), 1.);
 }`;
 // p = place, n = size, number, kind (0 parachute, 1 spark, 2 flare)

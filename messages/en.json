@@ -130,7 +130,7 @@
     "none": "Nothing for \"{q}\" yet. Try a feeling, a player or a game.",
     "ideas": "Or start here",
     "source": "Said to {s}",
-    "fan": "From fans, not confirmed",
+    "fan": "From the community, not confirmed",
     "photo": "Photo: {by}",
     "add": "Add songs from this device",
     "addNote": "They stay on this device and are never sent to OverZone. They blend in too.",
@@ -140,7 +140,7 @@
     "credits": "Sources and credits",
     "creditMusic": "Music by free-stock-music.com. Every song may be used under Creative Commons Attribution. We cut them to their best part and blend them.",
     "creditPhotos": "Photos from Wikimedia Commons, cropped. The players and photographers have nothing to do with OverZone and don't support it.",
-    "creditQuotes": "Every quote links to where it was said. Quotes marked as from fans come from community pages and nobody confirmed them. Long quotes are shortened, never changed.",
+    "creditQuotes": "Every quote links to where it was said. Quotes marked as from the community come from community pages and nobody confirmed them. Long quotes are shortened, never changed.",
     "lic": "CC BY {v}",
     "topics": {
       "auto": {
@@ -199,12 +199,15 @@
     },
     "topicsLabel": "Pick what you need today",
     "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim.",
+    "mute": "Mute",
+    "unmute": "Sound on",
     "choose": "Choose music",
     "musicOff": "Music is off",
-    "yours": "Your {name}",
+    "musicWaits": "Waits for the video",
+    "yours": "Your {name} music",
     "players": {
       "spotify": "Spotify",
-      "apple": "Apple Music",
+      "apple": "Apple",
       "youtube": "YouTube"
     },
     "backToOurs": "Back to OverZone music",

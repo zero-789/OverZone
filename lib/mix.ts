@@ -230,7 +230,7 @@ export function playTrack(tr: Track) { // one song the visitor picked
   set({ mood: tr.set }); build(); void prepare(); play();
 }
 export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
-export function setVolume(v: number) { volume = v; if (ctx && state.on) vol.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+export function setVolume(v: number) { volume = v; if (ctx && state.on) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button
 // 0 = far away behind a wall, 1 = full sound. The journey opens it from the loss to the win
 export function setOpen(x: number) { open = x; if (ctx) tone.frequency.setTargetAtTime(hz(x), ctx.currentTime, 0.7); }
 

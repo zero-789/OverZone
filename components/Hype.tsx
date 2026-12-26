@@ -40,6 +40,7 @@ export default function Hype() {
   const [i, setI] = useState(0), [shown, setShown] = useState(0);
   const [panel, setPanel] = useState<"" | "music" | "search">("");
   const [clip, setClip] = useState(false), [player, setPlayer] = useState<Embed | null>(null); // clip = the player says this quote on YouTube. player = a playlist of the visitor plays in its own player
+  const [muted, setMuted] = useState(false), sound = muted ? 0 : pref.volume; // not remembered: a page that opens silent looks broken
   const ours = pref.music && !clip && !player; // Spotify and YouTube don't allow another sound with theirs, so our music waits
   const box = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null);
   const live = useRef({ i: 0, beats: 0, last: 0, own: 0, hold: 0, busy: 0, quotes: true, open: false });
@@ -48,7 +49,7 @@ export default function Hype() {
   // the music starts with the page; what was switched off last time stays off
   useEffect(() => {
     void loadOwn();
-    setMood((pref.mood in h.moods && pref.mood !== "mine" ? pref.mood : "game") as Mood); setVolume(pref.volume);
+    setMood((pref.mood in h.moods && pref.mood !== "mine" ? pref.mood : "game") as Mood);
     if (pref.music) play(true);
     return () => pause(true); // music belongs to this page only
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what was saved
@@ -119,7 +120,8 @@ export default function Hype() {
   const next = () => { setMusic(true); skip(); };
   const toTrack = (tr: Track) => { setPlayer(null); setClip(false); setPref({ ...pref, music: true, mood: tr.set }); playTrack(tr); };
   const toLink = (url: string, add = false) => { const e = embed(url); if (e) { setPlayer(e); setClip(false); setPanel(""); } if (e && add) setPref({ ...pref, links: [e.key, ...pref.links.filter((x) => x !== e.key)].slice(0, 20) }); return !!e; };
-  const loud = (v: number) => { setVolume(v); setPref({ ...pref, volume: v }); };
+  useEffect(() => { setVolume(sound); }, [sound]);
+  const loud = (v: number) => { setMuted(false); setPref({ ...pref, volume: v }); };
   const pickMood = (m: Mood) => { setPlayer(null); setClip(false); setPref({ ...pref, mood: m, music: true }); setMood(m); play(); };
 
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -127,7 +129,7 @@ export default function Hype() {
     keys.current = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e)) return;
       const k = e.key.toLowerCase(), press = (e.target as Element).closest?.("button, a") && (k === " " || k === "enter");
-      const act = press ? null : k === " " ? () => setQuotes(!pref.quotes) : k === "m" ? () => setMusic(!mix.on) : k === "n" ? next : k === "h" && scene.q?.v ? () => setClip(!clip) : k === "p" ? () => setPanel("music") : k === "/" ? () => setPanel("search")
+      const act = press ? null : k === " " ? () => setQuotes(!pref.quotes) : k === "m" ? () => setMuted(!muted) : k === "k" ? () => setMusic(!mix.on) : k === "n" ? next : k === "h" && scene.q?.v ? () => setClip(!clip) : k === "p" ? () => setPanel("music") : k === "/" ? () => setPanel("search")
         : k === "arrowdown" || k === "pagedown" ? () => walk(1) : k === "arrowup" || k === "pageup" ? () => walk(-1) : k === "a" ? () => toTopic("auto") : KEYS.includes(k) && k.length === 1 ? () => toTopic(topics[KEYS.indexOf(k)][0]) : null;
       if (act) { e.preventDefault(); act(); }
     };
@@ -142,7 +144,7 @@ export default function Hype() {
   }, [topic, moving]);
   const stay = timing(scene, mix.on ? speedNow() : 120).bars * 240 / (mix.on ? speedNow() : 120); // s this scene stays
 
-  const title = player ? h.yours.replace("{name}", h.players[player.by]) : !ours && !mix.on ? h.musicOff : mix.mixing && mix.next ? h.mixing.replace("{name}", mix.next.t) : mix.now?.t ?? h.getting;
+  const title = player ? h.yours.replace("{name}", h.players[player.by]) : clip ? h.musicWaits : !ours && !mix.on ? h.musicOff : mix.mixing && mix.next ? h.mixing.replace("{name}", mix.next.t) : mix.now?.t ?? h.getting;
   return (
     <div className="hype" style={{ "--c": tint[0], "--b": tint[1] } as React.CSSProperties}>
       <div className="hype-mid">
@@ -151,7 +153,7 @@ export default function Hype() {
         <div ref={track} className="hype-track">
           {scenes.map((s, n) => n >= i - 1 && n <= i + 1 && (
             <section key={n} inert={n !== i} className="hype-scene">
-              <SceneView s={s} n={n} on={n === i} shown={n === i ? shown : 99} clip={clip && n === i} volume={pref.volume} onClip={setClip} onEnd={() => { live.current.hold = 0; if (pref.quotes) go(i + 1); else setClip(false); }} />
+              <SceneView s={s} n={n} on={n === i} shown={n === i ? shown : 99} clip={clip && n === i} volume={sound} onClip={setClip} onEnd={() => { live.current.hold = 0; if (pref.quotes) go(i + 1); else setClip(false); }} />
             </section>
           ))}
         </div>
@@ -160,7 +162,7 @@ export default function Hype() {
       {player && (
         <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", h.players[player.by])}>
           <div className="flex items-center gap-2 pl-3"><b className="flex-1 truncate">{h.yours.replace("{name}", h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
-          {player.by === "youtube" ? <YouTube key={player.key} id={player.id} list={player.list} play={!clip} volume={pref.volume} title={h.players.youtube} className="hype-frame" />
+          {player.by === "youtube" ? <YouTube key={player.key} id={player.id} list={player.list} play={!clip} volume={sound} title={h.players.youtube} className="hype-frame" />
             : clip ? <p className="hype-frame grid place-items-center p-6 text-center text-muted">{h.playerWaits}</p>
             : <iframe key={player.key} src={player.src} title={h.players[player.by]} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="hype-frame" />}
           <p className="px-3 py-2 text-sm text-muted max-sm:hidden">{player.by === "youtube" ? h.listNote : h.playNote}</p>
@@ -185,18 +187,19 @@ export default function Hype() {
 
       <div className="hype-bar">
         <section aria-label={h.music} className="flex min-w-0 items-center gap-1">
-          <Round icon={mix.on ? "pause" : "play"} label={mix.on ? h.pauseMusic : h.playMusic} run={() => setMusic(!mix.on)} k="M" main />
-          <Round icon="next" label={h.skip} run={next} k="N" />
-          <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose">
+          <Round icon={mix.on ? "pause" : "play"} label={mix.on ? h.pauseMusic : h.playMusic} run={() => setMusic(!mix.on)} k="K" main />
+          <Round icon={muted ? "mute" : "volume"} label={muted ? h.unmute : h.mute} run={() => setMuted(!muted)} k="M" on={muted} />
+          <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={next} k="N" /></span>
+          <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose relative">
             <Icon name="music" className="size-5 shrink-0 text-[var(--c)]" />
             <span className="min-w-0"><b className="block truncate leading-tight">{h.choose}</b><span className="block truncate text-sm leading-tight text-muted sm:max-w-56">{title}</span></span>
-            <Icon name="up" className="size-4 shrink-0 max-sm:hidden" />
+            <Icon name="up" className="size-4 shrink-0 max-sm:hidden" /><kbd aria-hidden>P</kbd>
           </button>
           <div className="ml-2 hidden items-center gap-1 lg:flex">
             {(Object.keys(h.moods) as Mood[]).filter((m) => m !== "mine" || own.length).map((m) => (
               <button key={m} aria-pressed={!player && mix.mood === m} title={h.moodAbout[m]} onClick={() => pickMood(m)} className="hype-chip">{h.moods[m]}</button>
             ))}
-            <input type="range" min={0} max={1} step={0.02} value={pref.volume} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="ml-3 w-24 accent-[var(--c)] max-xl:hidden" />
+            <input type="range" min={0} max={1} step={0.02} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="ml-3 w-24 accent-[var(--c)] max-xl:hidden" />
           </div>
         </section>
         <section aria-label={h.quotes} className="flex shrink-0 items-center gap-1">
@@ -206,14 +209,14 @@ export default function Hype() {
           <Round icon="search" label={h.search} run={() => setPanel("search")} k="/" />
         </section>
       </div>
-      {panel === "music" && <HypeMusic mood={player ? "mine" : mix.mood} onMood={pickMood} onMusic={setMusic} onSkip={next} onTrack={toTrack} links={pref.links} onLink={toLink} onUnlink={(k) => { setPref({ ...pref, links: pref.links.filter((x) => x !== k) }); if (player?.key === k) setMusic(true); }} active={player?.key} volume={pref.volume} onVolume={loud} color={tint[0]} onClose={() => setPanel("")} />}
+      {panel === "music" && <HypeMusic mood={player ? "mine" : mix.mood} onMood={pickMood} onMusic={setMusic} onSkip={next} onTrack={toTrack} links={pref.links} onLink={toLink} onUnlink={(k) => { setPref({ ...pref, links: pref.links.filter((x) => x !== k) }); if (player?.key === k) setMusic(true); }} active={player?.key} volume={sound} onVolume={loud} color={tint[0]} onClose={() => setPanel("")} />}
       {panel === "search" && <HypeSearch onPick={toQuote} onTopic={toTopic} onClose={() => setPanel("")} />}
     </div>
   );
 }
 
-function Round({ icon, label, run, k, main }: { icon: IconName; label: string; run: () => void; k: string; main?: boolean }) {
-  return <button onClick={run} aria-label={label} title={`${label} (${k})`} className={`glow grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : "text-text"}`}><Icon name={icon} className="size-5" /></button>;
+function Round({ icon, label, run, k, main, on }: { icon: IconName; label: string; run: () => void; k: string; main?: boolean; on?: boolean }) {
+  return <button onClick={run} aria-label={label} title={`${label} (${k})`} className={`glow relative grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : on ? "bg-red-600 text-white" : "text-text"}`}><Icon name={icon} className="size-5" /><kbd aria-hidden>{k}</kbd></button>;
 }
 
 type View = { s: Scene; n: number; on: boolean; shown: number; clip: boolean; volume: number; onClip: (on: boolean) => void; onEnd: () => void };
@@ -224,17 +227,18 @@ function SceneView({ s, n, on, shown, clip, volume, onClip, onEnd }: View) {
     return (
       <div className="hype-in hype-card" data-on={on || undefined}>
         <h2 className="display hype-name" style={{ "--w": Math.max(7, c.name.length) } as React.CSSProperties}>{c.name}</h2>
-        <p className="say-line mt-2 max-w-[30ch] text-balance text-2xl font-semibold md:text-4xl short:mt-1 short:text-xl" data-wait={shown < 1 || undefined}>{c.line}</p>
+        <p className="say-line mt-2 max-w-[40ch] text-balance text-2xl font-semibold md:text-4xl short:mt-1 short:text-xl" data-wait={shown < 1 || undefined}>{c.line}</p>
       </div>
     );
   }
   const p = PHOTOS && q.pic ? photo[q.pic] : null, tallScreen = innerHeight > innerWidth;
   return (
     <figure data-flip={n % 2 === 0 || undefined} className={`hype-in ${p || clip ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
-      {clip && q.v ? <div className="hype-clip"><YouTube id={q.v[0]} from={q.v[1]} to={q.v[2]} volume={volume} title={`${q.who}, YouTube`} onEnd={onEnd} onError={onEnd} /></div>
+      {clip && q.v ? <div className="hype-clip"><YouTube id={q.v[0]} from={q.v[1]} to={q.v[2]} volume={volume} title={`${q.who}, YouTube`} onEnd={onEnd} onError={() => onClip(false)} /></div>
         : p && <div className="hype-shot" style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
       <div className="hype-words">
         <blockquote><FitText parts={q.l} tall={tallScreen ? (p || clip ? 0.5 : 0.8) : p || clip ? 0.42 : 0.3} room="var(--room)" at={shown - 1} hot="hype-hot" /></blockquote>
+        <div className="hype-foot">
         <figcaption className="say-line hype-who" data-wait={shown < 1 || undefined}>
           <p className="display hype-tag">{q.who}</p>
           <div className="hype-info">
@@ -246,6 +250,7 @@ function SceneView({ s, n, on, shown, clip, volume, onClip, onEnd }: View) {
           </div>
         </figcaption>
         {q.v && <button onClick={() => onClip(!clip)} data-wait={shown < 1 || undefined} title={`${clip ? h.stopClip : h.hearNote} (H)`} className="say-line hype-hear"><Icon name={clip ? "close" : "volume"} className="size-5" />{clip ? h.stopClip : h.hear.replace("{name}", q.who)}</button>}
+        </div>
       </div>
     </figure>
   );
