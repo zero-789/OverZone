@@ -4,7 +4,7 @@ import { maps } from "@/lib/maps";
 import Icon from "./Icons";
 
 const groups = [
-  { title: t.footer.tools, links: [["/maps", t.nav.maps], ["/feed", t.nav.feed], ["/stats", t.nav.stats], ["/saved", t.nav.saved]] },
+  { title: t.footer.tools, links: [["/maps", t.nav.maps], ["/feed", t.nav.feed], ["/stats", t.nav.stats], ["/saved", t.nav.saved], ["/motivation", t.nav.hype]] },
   { title: t.footer.maps, links: maps.map((m) => [`/maps?map=${m.id}`, m.name]) },
 ];
 

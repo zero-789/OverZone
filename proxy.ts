@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safeNext";
 
-// Pages that need an account. Everything else (home, login, signup) is public.
+// Pages that need an account. Everything else (home, login, signup, motivation) is public.
 const PROTECTED = ["/maps", "/feed", "/saved", "/start", "/stats"];
 // The admin page's real folder. It is never reachable by this name, only through ADMIN_PATH.
 const ADMIN_ROUTE = "/sys-panel";
@@ -55,5 +55,5 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   // skip static files and images so the session check only runs for pages
-  matcher: ["/((?!_next/static|_next/image|tiles/|ocr/|cutout/|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|tiles/|music/|ocr/|cutout/|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
 };

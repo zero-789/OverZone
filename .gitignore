@@ -43,6 +43,9 @@ next-env.d.ts
 # another app (Magpie) keeps its files in data/; only these belong to the site
 /data/*
 !/data/feed.json
+!/data/quotes.json
+!/data/faces.json
+!/data/music.json
 !/data/digits.json
 !/data/spawns.json
 !/data/land.json

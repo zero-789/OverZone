@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "@/components/Link";
 import { client, cloudDrop } from "@/lib/cloud";
 import { clearMaps } from "@/lib/customMaps";
+import { clearSongs } from "@/lib/songs";
 import { folderStop } from "@/lib/folder";
 import { t } from "@/lib/i18n";
 import Dialog from "./Dialog";
@@ -29,7 +30,7 @@ export default function DeleteAccount({ onClose }: { onClose: () => void }) {
     // the account is gone: nothing below may stop the good news
     cloudDrop();
     try { Object.keys(localStorage).filter((k) => k.startsWith("zxfps.")).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked: nothing was kept */ }
-    await Promise.allSettled([clearMaps(), folderStop(), client().then((sb) => sb.auth.signOut({ scope: "local" }))]);
+    await Promise.allSettled([clearMaps(), clearSongs(), folderStop(), client().then((sb) => sb.auth.signOut({ scope: "local" }))]);
     setDone(true);
   };
   if (done) return (

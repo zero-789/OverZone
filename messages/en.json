@@ -12,6 +12,7 @@
     "saved": "Saved",
     "stats": "Stats",
     "start": "Your start page",
+    "hype": "Motivation",
     "menu": "Menu",
     "openMenu": "Open the menu",
     "closeMenu": "Close the menu",
@@ -19,11 +20,175 @@
       "maps": "Draw plans on Erangel, Miramar and Rondo",
       "feed": "Draw on top of tournament videos",
       "stats": "Read your results from a screenshot",
-      "saved": "Your strategies and your own maps"
+      "saved": "Your strategies and your own maps",
+      "hype": "Champions on losing, working and winning, with music"
     },
     "startAbout": "Everything of yours on one page",
-    "keys": "Keys 1 to 4 open a page",
+    "keys": "Keys 1 to 5 open a page",
     "open": "Open {name}"
+  },
+  "hype": {
+    "loading": "Opening Motivation",
+    "description": "What champions say about losing, owning it, training and winning, with music that never stops.",
+    "games": {
+      "lol": "League of Legends",
+      "cs": "Counter-Strike",
+      "mlbb": "Mobile Legends",
+      "pubgm": "PUBG Mobile",
+      "pubg": "PUBG",
+      "val": "Valorant",
+      "dota": "Dota 2",
+      "fgc": "Street Fighter"
+    },
+    "gamesAlso": {
+      "lol": "lol leagueoflegends",
+      "cs": "cs csgo cs2 counterstrike",
+      "mlbb": "mlbb ml",
+      "pubgm": "pubgm bgmi pubgmobile",
+      "pubg": "pc",
+      "val": "vct",
+      "dota": "dota2 ti",
+      "fgc": "sf fgc fighting"
+    },
+    "chapters": {
+      "loss": {
+        "name": "The loss",
+        "line": "Everyone on this page has lost a match that hurt.",
+        "also": "lose losing lost sad tilt tilted defeat beaten cry accept hurt"
+      },
+      "own": {
+        "name": "Own it",
+        "line": "First you say it out loud: that one was on me.",
+        "also": "responsibility accountability accountable responsible blame mistake mistakes excuse excuses sorry honest"
+      },
+      "humble": {
+        "name": "Stay humble",
+        "line": "Then you leave the ego outside and listen.",
+        "also": "humbleness humility ego respect attitude complacent learn listen toxic"
+      },
+      "work": {
+        "name": "The work",
+        "line": "Nobody claps for this part.",
+        "also": "discipline hard work grind practice train training scrim routine consistent focus patience"
+      },
+      "pressure": {
+        "name": "Match day",
+        "line": "Your hands are cold. So are theirs.",
+        "also": "pressure nervous nerves scared afraid fear calm final stage tournament big match focus"
+      },
+      "team": {
+        "name": "Your team",
+        "line": "You were never playing this alone.",
+        "also": "teamwork trust friends together teammates squad brothers communication leader"
+      },
+      "back": {
+        "name": "The comeback",
+        "line": "You are behind. Good, now they relax.",
+        "also": "come back give up giving never stop believe confidence doubt haters prove resilience"
+      },
+      "win": {
+        "name": "The win",
+        "line": "This is what all those nights were for.",
+        "also": "winner victory champion champions happy celebrate trophy proud dream family parents"
+      },
+      "hungry": {
+        "name": "Again",
+        "line": "The trophy is on the shelf. Practice is tomorrow.",
+        "also": "hungry stay hungry more better improve goal motivation satisfied next"
+      }
+    },
+    "moods": {
+      "game": "Game on",
+      "road": "On the road",
+      "rest": "Rest",
+      "mine": "Your songs"
+    },
+    "moodAbout": {
+      "game": "Phonk, trap and hard beats, for before and during a match",
+      "road": "House and synthwave, for the bus and the plane",
+      "rest": "Lo-fi and slow beats, for after practice",
+      "mine": "Songs from this device"
+    },
+    "music": "Music",
+    "quotes": "Quotes",
+    "songs": "Songs",
+    "playMusic": "Play the music",
+    "pauseMusic": "Pause the music",
+    "skip": "Next song",
+    "mixing": "Mixing into {name}",
+    "getting": "Getting the music",
+    "volume": "Volume",
+    "playQuotes": "Let the quotes run",
+    "pauseQuotes": "Stop on this quote",
+    "up": "Quote before",
+    "down": "Next quote",
+    "tap": "Tap anywhere for sound",
+    "search": "Search",
+    "searchHint": "Try nervous, sleep or ZywOo",
+    "found": "{n} quotes",
+    "none": "Nothing for \"{q}\" yet. Try a feeling, a player or a game.",
+    "ideas": "Or start here",
+    "source": "Said to {s}",
+    "fan": "From fans, not confirmed",
+    "photo": "Photo: {by}",
+    "add": "Add songs from this device",
+    "addNote": "They stay on this device and are never sent to OverZone. They blend in too.",
+    "notAudio": "These files are not music. Try MP3 or M4A.",
+    "unsaved": "Playing now, but this browser has no room to keep it for next time.",
+    "remove": "Remove {name}",
+    "mineEmpty": "No songs of yours yet.",
+    "credits": "Sources and credits",
+    "creditMusic": "Music by free-stock-music.com. Every song may be used under Creative Commons Attribution. We cut them to their best part and blend them.",
+    "creditPhotos": "Photos from Wikimedia Commons, cropped. Some are shown in one colour behind the words. The players and photographers have nothing to do with OverZone and don't support it.",
+    "creditQuotes": "Every quote links to where it was said. Quotes marked as from fans come from community pages and nobody confirmed them. Long quotes are shortened, never changed.",
+    "lic": "CC BY {v}",
+    "topics": {
+      "story": {
+        "name": "The whole story",
+        "line": ""
+      },
+      "discipline": {
+        "name": "Discipline",
+        "line": "What you do on the days you don't feel like it.",
+        "also": "discipline disciplined routine habit practice sleep focus consistent"
+      },
+      "dedication": {
+        "name": "Dedication",
+        "line": "The years before anyone knows your name.",
+        "also": "dedication dedicated hard work grind sacrifice effort passion dream"
+      },
+      "confidence": {
+        "name": "Confidence",
+        "line": "Know what you can do. Then go and do it.",
+        "also": "confidence confident believe doubt sure ego best trust yourself"
+      },
+      "own": {
+        "name": "Responsibility",
+        "line": "First you say it out loud: that one was on me."
+      },
+      "loss": {
+        "name": "After a loss",
+        "line": "Everyone on this page has lost a match that hurt."
+      },
+      "humble": {
+        "name": "Stay humble",
+        "line": "Then you leave the ego outside and listen."
+      },
+      "pressure": {
+        "name": "Pressure",
+        "line": "Your hands are cold. So are theirs."
+      },
+      "team": {
+        "name": "Teamwork",
+        "line": "You were never playing this alone."
+      },
+      "back": {
+        "name": "Never give up",
+        "line": "You are behind. Good, now they relax."
+      }
+    },
+    "topicsLabel": "Pick what you need today",
+    "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim."
   },
   "home": {
     "space": "Space",
@@ -1018,8 +1183,8 @@
             "Vercel runs the website. Like every web host, it sees your IP address and which pages were opened.",
             "Vercel also counts visits for us: the page, the website you came from, your country, region and city, and the kind of device and browser. We see only totals. It uses no cookies, and the code that tells visitors apart is thrown away after 24 hours.",
             "Google handles the login.",
-            "YouTube plays the videos on Map Feed. When you open a video, YouTube gets your IP address and may store its own data in your browser.",
-          "These companies can keep the data in other countries than yours."
+            "YouTube plays the videos on Map Feed. When you open one, YouTube gets your IP address and may store its own data in your browser.",
+            "These companies can keep the data in other countries than yours."
           ]
         ],
         [
@@ -1033,7 +1198,7 @@
           "On your device",
           [
             "A cookie that keeps you logged in, and two short ones that remember which page to open after login and that the login has its own window.",
-            "Your settings and window positions, and any map picture you add yourself.",
+            "Your settings and window positions, and any map picture or song you add yourself.",
             "None of these follow you around other websites."
           ]
         ],
@@ -1041,7 +1206,7 @@
           "How long",
           [
             "Until you delete it or ask us to. You can delete saved work on the Saved page, and download a copy there first with Backup.",
-          "Delete my account, in the menu under your picture, removes the account, everything saved in it and your shared links at once. The companies above may keep technical records a little longer."
+            "Delete my account, in the menu under your picture, removes the account, everything saved in it and your shared links at once. The companies above may keep technical records a little longer."
           ]
         ],
         [

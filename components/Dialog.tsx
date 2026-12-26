@@ -5,7 +5,8 @@ import { t } from "@/lib/i18n";
 import Icon from "./Icons";
 
 // A window in front of everything. The browser keeps the focus inside, closes it with Esc and gives the focus back.
-export default function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+// sheet: on a phone it comes up from the bottom edge, near the thumb
+export default function Dialog({ title, onClose, children, sheet }: { title: string; onClose: () => void; children: React.ReactNode; sheet?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!ref.current!.open) ref.current!.showModal();
@@ -15,7 +16,7 @@ export default function Dialog({ title, onClose, children }: { title: string; on
     <dialog ref={ref} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }}
       onKeyDown={(e) => e.stopPropagation()} // the board's keys stay quiet
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="float m-auto max-h-[calc(100dvh-1.5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl text-text backdrop:bg-black/60">
+      className={`float m-auto max-h-[calc(100dvh-1.5rem)] w-[min(34rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl text-text backdrop:bg-black/60 ${sheet ? "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none" : ""}`}>
       <div className="flex max-h-[calc(100dvh-1.75rem)] flex-col">
         <div className="float-head flex shrink-0 items-center gap-2 py-1 pl-4 pr-1">
           <h2 className="display flex-1 text-2xl leading-none">{title}</h2>

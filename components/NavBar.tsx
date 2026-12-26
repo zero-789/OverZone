@@ -15,16 +15,17 @@ const links = [
   { href: "/feed", label: t.nav.feed, icon: "video", about: t.nav.about.feed, pic: "feed" },
   { href: "/stats", label: t.nav.stats, icon: "chart", about: t.nav.about.stats, pic: "stats" },
   { href: "/saved", label: t.nav.saved, icon: "bookmark", about: t.nav.about.saved, pic: "saved" },
+  { href: "/motivation", label: t.nav.hype, icon: "trophy", about: t.nav.about.hype, pic: "hype" },
 ] satisfies { href: string; label: string; icon: IconName; about: string; pic: string }[];
 
 // The menu lives under the site's name: the arrow opens it, a mouse by pointing. On a phone and a standing tablet it slides in from the left,
-// also with a swipe to the right (not where that finger moves a map, a slider or a row). The keys 1 to 4 pick a page while it is open.
+// also with a swipe to the right (not where that finger moves a map, a slider or a row). The keys 1 to 5 pick a page while it is open.
 // A new page goes in `links`, with its picture in public/menu (520 x 320)
 export default function NavBar() {
   const pathname = usePathname(), router = useRouter();
   // Somebody with an account is on one of these pages: fetch the others and their tools while nothing else happens,
   // so the next click opens at once. Not for visitors: they would only get the login, and Home stays light
-  const inside = links.some((l) => pathname.startsWith(l.href)) || pathname === "/start";
+  const inside = links.some((l) => pathname.startsWith(l.href) && l.href !== "/motivation") || pathname === "/start";
   useEffect(() => {
     if (!inside || slowNet()) return;
     const id = setTimeout(() => {

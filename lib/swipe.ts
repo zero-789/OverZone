@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 // Does something under this finger use a sideways swipe itself? dir 1 = to the right, -1 = to the left
 function taken(el: Element | null, dir: 1 | -1) {
+  if (el?.closest("[data-swipe]")) return false; // Motivation: it uses only up and down
   for (; el && el !== document.body; el = el.parentElement) {
     if (el.matches("input, select, textarea, dialog, canvas")) return true;
     const css = getComputedStyle(el), more = dir > 0 ? el.scrollLeft : el.scrollWidth - el.clientWidth - el.scrollLeft;

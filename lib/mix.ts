@@ -1,0 +1,231 @@
+import { useSyncExternalStore } from "react";
+import data from "@/data/music.json";
+import { matchRate, posAt, rateAt, timeAt, type Run } from "./mixPlan";
+import { arm } from "./sound";
+
+// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it, and stops it when you leave (pause(true)).
+// Songs of nearly the same tempo are blended over 8 bars with both on the same beat, and the basses swap in the middle.
+// Songs that don't fit (another style or tempo) get a break: the old one thins out into an echo, the new one lands on the beat.
+export type Mood = "game" | "road" | "rest" | "mine";
+export type Track = { id: string; set: Mood; t: string; a?: string; bpm?: number; bars?: number; by?: string; p?: string; file?: Blob };
+type Deck = Run & { tr: Track; len: number; due: number; src: AudioBufferSourceNode; low: BiquadFilterNode; high: BiquadFilterNode; send: GainNode; gain: GainNode };
+type State = { on: boolean; blocked: boolean; mood: Mood; now: Track | null; next: Track | null; mixing: boolean };
+
+export const tracks = data as Track[];
+let state: State = { on: false, blocked: false, mood: "game", now: null, next: null, mixing: false };
+const first = state, subs = new Set<() => void>();
+const watch = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const useMix = () => useSyncExternalStore(watch, () => state, () => first);
+function set(p: Partial<State>) {
+  state = { ...state, ...p };
+  subs.forEach((f) => f());
+}
+
+let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, dip: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
+let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
+let own: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
+
+const list = (m: Mood) => (m === "mine" ? own : tracks.filter((x) => x.set === m));
+const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song
+const hz = (x: number) => 300 * (20000 / 300) ** x;
+
+function build() {
+  if (ctx) return ctx;
+  const c = ctx = arm(), g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
+  bus = g(); dip = g(); vol = g(0);
+  tone = c.createBiquadFilter(); tone.type = "lowpass"; tone.Q.value = 0.4; tone.frequency.value = hz(open);
+  ear = c.createAnalyser(); ear.fftSize = 512; ear.smoothingTimeConstant = 0.72;
+  echo = c.createDelay(1.5); const back = g(0.5);
+  echo.connect(back).connect(echo); echo.connect(bus);
+  const limit = c.createDynamicsCompressor(); limit.threshold.value = -4; limit.ratio.value = 12; limit.attack.value = 0.003; limit.release.value = 0.15;
+  bus.connect(tone).connect(dip).connect(vol).connect(limit).connect(c.destination);
+  bus.connect(ear);
+  return c;
+}
+async function sound(tr: Track) {
+  const bytes = tr.file ? await tr.file.arrayBuffer() : await fetch(`/music/v1/${tr.id}.mp3`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); });
+  return build().decodeAudioData(bytes);
+}
+function deck(tr: Track, buf: AudioBuffer, t0: number, r0 = 1, a = t0, b = t0): Deck {
+  const c = ctx!, src = c.createBufferSource(), low = c.createBiquadFilter(), high = c.createBiquadFilter(), gain = c.createGain(), send = c.createGain();
+  low.type = "lowshelf"; low.frequency.value = 180; high.type = "highpass"; high.frequency.value = 10; high.Q.value = 0.6; send.gain.value = 0;
+  // whole bars, so it can go round without a bump when the next song is late
+  const len = tr.bpm ? tr.bars! * (240 / tr.bpm) : buf.duration;
+  src.buffer = buf; src.loop = true; src.loopEnd = Math.min(len, buf.duration);
+  src.playbackRate.setValueAtTime(r0, t0);
+  if (b > a) { src.playbackRate.setValueAtTime(r0, a); src.playbackRate.linearRampToValueAtTime(1, b); }
+  src.connect(low).connect(high).connect(gain).connect(bus); high.connect(send).connect(echo);
+  src.start(t0);
+  src.onended = () => { gain.disconnect(); send.disconnect(); };
+  return { tr, len, due: len, src, low, high, gain, send, t0, off: 0, r0, r1: 1, a, b };
+}
+
+// the next song: the one after this in the list. A new mood starts with a song whose tempo fits what is playing
+function choose() {
+  const l = list(state.mood), playing = cur?.tr;
+  if (!l.length) return null;
+  if (at < 0) {
+    const fits = playing?.bpm ? l.map((x, i) => ({ i, fit: x.bpm ? matchRate(playing.bpm!, x.bpm) : null })).filter((x) => x.fit) : [];
+    at = fits.length ? fits[Math.floor(Math.random() * fits.length)].i : Math.floor(Math.random() * l.length);
+  } else at = (at + 1) % l.length;
+  return l[at];
+}
+async function prepare(tries = 0) {
+  const mine = ++asked, tr = choose();
+  ready = null; loading = !!tr;
+  set({ next: tr });
+  if (!tr) return;
+  const buf = await sound(tr).catch(() => null);
+  if (mine !== asked) return;
+  if (!buf) { loading = tries < 6; if (loading) setTimeout(() => { if (mine === asked) void prepare(tries + 1); }, 1500 * (tries + 1)); return; } // no line: this song goes round until the next one is there
+  ready = { tr, buf }; loading = false;
+  if (!cur) begin(); else tick();
+}
+function begin() {
+  const c = ctx!;
+  cur = deck(ready!.tr, ready!.buf, c.currentTime + 0.05);
+  set({ now: cur.tr });
+  void prepare();
+}
+
+const quiet = (d: Deck) => d.tr.set === "rest" || !d.tr.bpm;
+function tick() {
+  if (!ctx || !cur || !state.on) return;
+  const t = ctx.currentTime;
+  if (coming) {
+    if (t < swapAt) return;
+    cur = coming; coming = null;
+    set({ now: cur.tr, mixing: false });
+    if (!ready && !loading) void prepare(); // else the visitor picked a song during the blend: that one is next
+    return;
+  }
+  if (!ready) return;
+  const a = cur, b = ready.tr, whole = a.due, speed = a.tr.bpm ? a.tr.bpm * a.r1 : 0;
+  const rate = speed && b.bpm ? matchRate(speed, b.bpm) : null;
+  if (a.tr.bpm && b.bpm) {
+    const L = bar(a), soft = quiet(a) || b.set === "rest";
+    // next beat line where it can start: right now when somebody asked for it, else at the end of the song
+    const lead = rate ? 0.1 : (hurry ? 1 : 2) * L + 0.1, bars = hurry ? 4 : 8;
+    const from = hurry ? Math.ceil(posAt(a, t + lead) / L) * L : whole - (rate ? bars * L : 0);
+    const T = timeAt(a, from);
+    if (T < t + 0.05) { a.due += 8 * L; return; } // the next one came too late: go round for 8 more bars
+    if (!hurry && T > t + 9) return;
+    if (rate) blend(a, T, bars); else if (soft) fade(a, T, 2 * L); else cut(a, T, (hurry ? 1 : 2) * L);
+  } else {
+    const T = hurry ? t + 0.1 : timeAt(a, Math.max(0, whole - 6));
+    if (T < t + 0.05) { a.due += a.len; return; }
+    if (T > t + 9) return;
+    fade(a, T, 5);
+  }
+  hurry = false; ready = null;
+  set({ mixing: true });
+}
+const curve = (up: boolean) => Float32Array.from({ length: 32 }, (_, i) => (up ? Math.sin : Math.cos)((i / 31) * (Math.PI / 2)));
+function steady(d: Deck, T: number) { // no more tempo changes from T on
+  if (d.b <= T) return;
+  const r = rateAt(d, T), p = d.src.playbackRate, from = Math.max(ctx!.currentTime, d.a);
+  const speed = rateAt(d, from);
+  p.cancelScheduledValues(ctx!.currentTime);
+  p.setValueAtTime(speed, from);
+  if (T > from) p.linearRampToValueAtTime(r, T);
+  if (T <= d.a) d.a = T;
+  d.b = T;
+  d.r1 = r;
+}
+function blend(a: Deck, T: number, bars: number) {
+  steady(a, T);
+  const bpm = a.tr.bpm! * a.r1, beat = 60 / bpm, D = bars * 4 * beat, mid = T + D / 2, r = matchRate(bpm, ready!.tr.bpm!) ?? 1;
+  const b = coming = deck(ready!.tr, ready!.buf, T, r, T + D, T + D + 32 * beat);
+  b.gain.gain.setValueCurveAtTime(curve(true), T, D / 2);
+  b.low.gain.setValueAtTime(-28, T); b.low.gain.setValueAtTime(-28, mid - beat); b.low.gain.linearRampToValueAtTime(0, mid);
+  a.low.gain.setValueAtTime(0, mid - beat); a.low.gain.linearRampToValueAtTime(-28, mid);
+  a.high.frequency.setValueAtTime(10, mid); a.high.frequency.exponentialRampToValueAtTime(500, T + D);
+  a.gain.gain.setValueCurveAtTime(curve(false), mid, D / 2);
+  a.src.stop(T + D + 0.1);
+  swapAt = mid;
+}
+function fade(a: Deck, T: number, D: number) {
+  steady(a, T);
+  const b = coming = deck(ready!.tr, ready!.buf, T);
+  b.gain.gain.setValueCurveAtTime(curve(true), T, D);
+  a.gain.gain.setValueCurveAtTime(curve(false), T, D);
+  a.src.stop(T + D + 0.1);
+  swapAt = T + D;
+}
+function cut(a: Deck, T: number, D: number) {
+  const c = ctx!, from = Math.max(c.currentTime, T - D), beat = 60 / (a.tr.bpm! * rateAt(a, from));
+  steady(a, from);
+  echo.delayTime.setValueAtTime(Math.min(1.4, beat * 0.75), from);
+  a.high.frequency.setValueAtTime(10, from); a.high.frequency.exponentialRampToValueAtTime(1800, T);
+  a.send.gain.setValueAtTime(0, from); a.send.gain.linearRampToValueAtTime(0.75, T);
+  a.gain.gain.setValueAtTime(1, T - 0.02); a.gain.gain.linearRampToValueAtTime(0, T);
+  a.src.stop(T + 0.02);
+  // wind that rises into the new song, and a soft hit where it lands
+  const n = c.createBufferSource(), nb = c.createBuffer(1, Math.ceil((T - from) * c.sampleRate), c.sampleRate), ch = nb.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  const f = c.createBiquadFilter(), ng = c.createGain(); f.type = "bandpass"; f.Q.value = 1.2;
+  f.frequency.setValueAtTime(400, from); f.frequency.exponentialRampToValueAtTime(7000, T);
+  ng.gain.setValueAtTime(0.0001, from); ng.gain.exponentialRampToValueAtTime(0.16, T);
+  n.buffer = nb; n.connect(f).connect(ng).connect(bus); n.start(from);
+  const o = c.createOscillator(), og = c.createGain();
+  o.frequency.setValueAtTime(75, T); o.frequency.exponentialRampToValueAtTime(34, T + 0.5);
+  og.gain.setValueAtTime(0.5, T); og.gain.exponentialRampToValueAtTime(0.001, T + 0.8);
+  o.connect(og).connect(bus); o.start(T); o.stop(T + 0.85);
+  coming = deck(ready!.tr, ready!.buf, T);
+  swapAt = T;
+}
+
+const GESTURE = ["pointerup", "keydown", "touchend"] as const;
+function wake() { if (state.blocked) play(); }
+export function play() {
+  const c = build();
+  if (state.mood === "mine" && !own.length) return;
+  if (!cur && !ready && !state.next) void prepare(); // gets the first song ready even while the browser still wants a tap
+  arm();
+  const go = () => {
+    GESTURE.forEach((e) => window.removeEventListener(e, wake, true));
+    vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume, c.currentTime, 0.18);
+    clearInterval(timer); timer = window.setInterval(tick, 200);
+    set({ on: true, blocked: false });
+  };
+  if (c.state === "running") return go();
+  GESTURE.forEach((e) => window.addEventListener(e, wake, true));
+  setTimeout(() => { if (c.state === "running") go(); else set({ blocked: true }); }, 250);
+  c.resume().then(() => { if (!state.on) go(); }, () => {});
+}
+let sleep = 0;
+export function pause(away = false) { // away = you leave the page: a short fade, not a cut
+  if (!ctx) return;
+  clearInterval(timer); clearTimeout(sleep);
+  GESTURE.forEach((e) => window.removeEventListener(e, wake, true));
+  vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(0, ctx.currentTime, away ? 0.18 : 0.05);
+  set({ on: false, blocked: false });
+  sleep = window.setTimeout(() => { if (!state.on) void ctx!.suspend(); }, away ? 900 : 250); // everything stands still and goes on from the same beat
+}
+export function skip() { hurry = true; if (!state.on) play(); tick(); }
+export function setMood(m: Mood) {
+  if (m === state.mood && cur) return;
+  at = -1; ready = null;
+  set({ mood: m });
+  if (ctx && (cur || state.next)) { hurry = !!cur; void prepare(); }
+}
+export function playTrack(tr: Track) { // one song the visitor picked
+  at = list(tr.set).findIndex((x) => x.id === tr.id) - 1;
+  if (at < 0) at = list(tr.set).length - 1;
+  ready = null; hurry = !!cur;
+  set({ mood: tr.set }); build(); void prepare(); play();
+}
+export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
+export function setVolume(v: number) { volume = v; if (ctx && state.on) vol.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+// 0 = far away behind a wall, 1 = full sound. The journey opens it from the loss to the win
+export function setOpen(x: number) { open = x; if (ctx) tone.frequency.setTargetAtTime(hz(x), ctx.currentTime, 0.7); }
+
+// for the picture: which beat it is (counts up, whole number = on the beat, every 4th starts a bar), and how loud each tone is
+export function beatNow() {
+  if (!ctx || !cur?.tr.bpm || !state.on || ctx.state !== "running") return null;
+  return (posAt(cur, ctx.currentTime - (ctx.outputLatency || 0)) * cur.tr.bpm) / 60;
+}
+export const speedNow = () => (cur?.tr.bpm ? cur.tr.bpm : 120);
+export function hear(into: Uint8Array<ArrayBuffer>) { if (!ctx || !state.on) return false; ear.getByteFrequencyData(into); return true; }
+
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!document.hidden && state.on && ctx && ctx.state !== "running") arm(); }); // after a phone call

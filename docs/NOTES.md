@@ -125,7 +125,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - "zxfps.library.v1" (crew) and "zxfps.overrides.v1" (own video links) also follow the account. Window positions do not.
 - hasWork reads the { items, pins } shape and drives LeaveGuard's tab-close warning. CloudGate loads the account before the tools open. SaveNotice shows when a save fails.
 - Folder on the computer (lib/folder.ts, FolderBox.tsx, "Backup" on Saved and nowhere else): Chrome and Edge only. OverZone/Maps/<map> holds drawings, strategies and pictures; OverZone/Stats/<Scrims or Tournaments>/<name> holds "All games.csv" and one CSV for each map. It only writes, never deletes. A website can not start Explorer: "Open file" shows the file window of the computer, starting in that folder. "Open file" on Saved opens a strategy file on its own map.
-- Site menu (NavBar.tsx, `.site-menu` in globals.css): under the site name, on every page and size. The arrow opens it, a mouse by pointing, keys 1 to 4 pick a page while it is open. Below 1024 px wide it is a drawer from the left, also by a swipe to the right (lib/swipe.ts); a map, slider or scrolled row under the finger keeps its own swipe, and the first 20 px of the screen belong to the phone's "back". A new page goes in `links`, with a picture in public/menu.
+- Site menu (NavBar.tsx, `.site-menu` in globals.css): under the site name, on every page and size. The arrow opens it, a mouse by pointing, keys 1 to 5 pick a page while it is open. Below 1024 px wide it is a drawer from the left, also by a swipe to the right (lib/swipe.ts); a map, slider or scrolled row under the finger keeps its own swipe, and the first 20 px of the screen belong to the phone's "back". A new page goes in `links`, with a picture in public/menu.
 - Account menu: opens by pointing, a tap, or a swipe to the left. AccountMenu.tsx opens AccountPanel.tsx (your profile name, first steps, start page, log out). Pages that are in the header are not repeated there.
 
 ## Data
@@ -136,7 +136,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - next.config.ts holds the CSP: frame-src youtube-nocookie, img-src blob:.
 
 ## Checks
-- `npx tsc --noEmit`, `npm run lint`, `node scripts/check-board.mjs`, `node scripts/check-stats.mjs`, `npm run build`.
+- `npx tsc --noEmit`, `npm run lint`, `node scripts/check-board.mjs`, `node scripts/check-stats.mjs`, `node scripts/check-moments.mjs`, `npm run build`.
 - To see Maps and Feed without an account, use a scratch copy without proxy.ts and with dummy Supabase env values.
 
 ## Speed and screens
@@ -153,3 +153,14 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Phones: the three maps on Home are one row to swipe, Saved shows maps as small rows and strategies two in a row. Check 430 x 932, 360 x 740, 932 x 430, 820 x 1180, 1180 x 820, 1500 x 596 and 1920 x 1080.
 - After changing a picture in public/live, make its -small version again; browsers keep the old one for a day.
 - Gliders: data/spawns.json holds community glider spots only. mohammed had the Motorglider (20%) and Esports Motorglider (100%) spots removed; don't add them back.
+
+## Motivation (/motivation)
+- Public, no account. HypeLoader -> Hype.tsx (the page, its one clock, topics and keys: Space, M, N, /, arrows, 1 to 9 a topic, 0 the whole story), Arena.tsx (listens to the music: kick, crowd, words that push), lib/wall.ts (one small WebGL wall behind it: picture made of lamps, sound bars, beams; without WebGL the page shows no wall), HypeMusic.tsx (songs window, own songs, credits), HypeSearch.tsx, FitText.tsx. No YouTube on this page, on purpose: its player must stay visible, loads slowly and stops the music. Keep it to one small canvas behind and one for the crowd: a full-screen canvas made version 3 choppy.
+- The story (lib/journey.ts): 9 chapters in a fixed order, from the loss to staying hungry, then round again with other quotes. data/quotes.json is ordered inside each chapter from heavy to hopeful; keep that. 3 quotes per chapter and round, no name twice. Every visit starts with another round.
+- Topics (`topics` in lib/journey.ts, field `k` in data/quotes.json): the row at the bottom. A topic plays only its quotes and goes round until another is picked.
+- Quotes: only real ones, word for word from the source (u). Many come from the title of the article. `fan: true` = from a community page, nobody confirmed it. Check with `node scripts/check-motivation.mjs`.
+- It starts by itself: the click on a link to /motivation starts the sound (arm() in lib/sound.ts, called by components/Link.tsx). Opened directly, browsers want one tap first; the page moves anyway and asks for it.
+- Music (lib/mix.ts, arithmetic in lib/mixPlan.ts): two decks in WebAudio, outside React. It fades out when somebody leaves the page and goes on when they come back. Songs within 7% tempo are blended over 8 bars on the beat with a bass swap; others get an echo break (or a soft fade for Rest). A late download makes the playing song go round, never a gap. New songs: cut to whole bars, start exactly on a first beat, same loudness, CC BY only (blending is a change, so no ND), credit in data/music.json. A changed file needs a new folder name (public/music/v2), v1 is cached for a year.
+- Own songs stay in IndexedDB "zxfps.music" (lib/songs.ts, lib/ownSongs.ts) and are never uploaded.
+- Photos (data/faces.json, public/faces): Wikimedia Commons, CC BY, shown whole on a "screen", never cut out into another scene. The licence does not cover the players' own rights: set `PHOTOS = false` in Hype.tsx before ads or a subscription. The songs may be used on a paid site, with the credits; most can get an automatic claim in a video or stream.
+- shortcut: a phone that is locked may stop the music (WebAudio); an <audio> element would be needed for that.
