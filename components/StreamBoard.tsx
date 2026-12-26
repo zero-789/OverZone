@@ -12,9 +12,9 @@ import { BoardOverlay, BoardShapes, FxLayer, LayersWindow } from "./BoardParts";
 import ClipPlayer, { PlayerControls } from "./ClipPlayer";
 import Icon from "./Icons";
 import { KeysWindow, useTip } from "./Keymap";
-import { IconBtn, SwitchRow, TipBox, UiTip, canFull, chip } from "./MapUi";
+import { IconBtn, SwitchRow, TipBox, canFull, chip, useTips } from "./MapUi";
 import { RosterPanel } from "./Squad";
-import { StylePanel, ToolDock } from "./ToolDock";
+import { HandHint, StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
 import { useLightMove } from "./useLightMove";
 import { useToolPage } from "./useToolPage";
@@ -36,14 +36,16 @@ function viewOf(size: { width: number; height: number }, v: Zoom): View {
 // The tournament video fills the screen (cropped, never letterboxed) with the Maps tools on top (useBoard).
 // Watch = no tool: wheel zooms, drag pans when zoomed, a click on nothing plays / pauses.
 // No distances or angles here: the broadcast map changes size, so they would not be true.
-export default function StreamBoard({ src, frameKey, title, board, videoOn, onVideo, empty, onPanel, overlay, clip, onPrev, onNext }: {
+export default function StreamBoard({ src, frameKey, title, board, videoOn, onVideo, empty, onPanel, onBusy, onPlay, overlay, clip, onPrev, onNext }: {
   src: string | null; frameKey: string; title: string; board: string;
   videoOn: boolean; onVideo: () => void; onPanel: () => void;
+  onBusy: (busy: boolean) => void; onPlay: () => void; // a tool is in hand on a phone; the video was started
   empty: React.ReactNode; // shown in the middle while the game has no video
   overlay?: (roster: (kind: UnitKind) => React.ReactNode) => React.ReactNode;
   clip: { start: number; end: number }; onPrev?: () => void; onNext?: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const { ui, tips } = useTips(rootRef);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -55,7 +57,6 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
   const [zoom, setZoomState] = useState<Zoom>(zoomRef.current); // eslint-disable-line react-hooks/refs -- only its first value
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [full, setFull] = useState(false);
-  const [ui, setUi] = useState<UiTip | null>(null);
   const [pinned, setPinned] = usePref("feedDockPinned", true);
   const [layersOpen, setLayersOpen] = useState(false);
   const [perKm] = useKept(`${board}:scale`, 0); // from the old "Set scale" button: keeps rings drawn with it the same size
@@ -91,6 +92,8 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
   });
 
   useToolPage(stageRef, b.wake);
+  const covered = b.busy && size.width < 640;
+  useEffect(() => { onBusy(covered); }, [covered]); // eslint-disable-line react-hooks/exhaustive-deps -- only when it changes
 
   useEffect(() => {
     const box = boxRef.current!;
@@ -139,14 +142,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
   return (
     <div ref={rootRef} tabIndex={-1} className="relative h-full min-h-0 select-none overflow-hidden bg-black outline-none"
       onContextMenu={(e) => e.preventDefault()}
-      onMouseOver={(e) => {
-        const el = window.matchMedia("(hover: hover)").matches && (e.target as HTMLElement).closest<HTMLElement>("[data-tip]"); // no tips stuck after a tap
-        if (!el) return setUi(null);
-        const r = el.getBoundingClientRect();
-        const root = rootRef.current!.getBoundingClientRect();
-        setUi({ text: el.dataset.tip!, x: r.left - root.left, y: r.top - root.top, w: r.width, h: r.height, rw: root.width, rh: root.height });
-      }}
-      onMouseLeave={() => setUi(null)}>
+      {...tips}>
       <div className="absolute inset-0 overflow-hidden">
         {loaded && size.width > 0 && (
           <iframe ref={frameRef} key={frameKey} title={title} src={src!}
@@ -173,23 +169,23 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
       {overlay?.((kind) => <RosterPanel kind={kind} b={b} />)}
 
       {loaded && (
-        <ClipPlayer key={frameKey} frameRef={frameRef} controlsRef={video} hidden={!videoOn} start={clip.start} end={clip.end} onPrev={onPrev} onNext={onNext}
+        <ClipPlayer key={frameKey} frameRef={frameRef} controlsRef={video} hidden={!videoOn} start={clip.start} end={clip.end} onPrev={onPrev} onNext={onNext} onPlay={onPlay}
           zoom={zoom.z} onZoom={zoomBy} onZoomReset={resetZoom} />
       )}
 
       {/* Bottom dock, same as Maps: hint, style panel, tools. Above the game player. */}
       <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-sm:bottom-[6.75rem] thumb:bottom-[7.5rem]" : "bottom-3"} z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
         <div data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
-        {b.hint && <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-text">{b.hint}</p>}
+        <HandHint b={b} />
         <StylePanel b={b} />
         </div>
         <ToolDock b={b} pinned={pinned} setPinned={setPinned}
           lead={
             <>
-              <button onClick={() => b.run("last")} aria-pressed={!b.busy} data-tip={t.feed.watchTip} className={`${chip(!b.busy)} flex h-9 shrink-0 items-center gap-1.5`}>
+              <button onClick={() => b.run("last")} aria-pressed={!b.busy} data-tip={t.feed.watchTip} className={`${chip(!b.busy)} flex h-9 shrink-0 pointer-coarse:hidden items-center gap-1.5`}>
                 <Icon name="scout" className="size-4" /> {t.feed.watch}
               </button>
-              <span className="mx-1 h-6 w-px shrink-0 bg-line" />
+              <span className="mx-1 h-6 w-px shrink-0 bg-line pointer-coarse:hidden" />
             </>
           }
           tail={

@@ -23,7 +23,7 @@ export default function EventBlock({ event: e, as: H = "h2" }: { event: FeedEven
                 <li key={s.team} className="mb-2.5 max-sm:mb-1.5 short:mb-1.5">
                   <span className="grow-bar flex h-14 max-sm:h-11 short:h-10! items-center justify-between gap-3 bg-bg px-4 text-text lg:h-16"
                     style={{ width: `${(s.pts / best) * 100}%`, animationDelay: `${i * 0.12}s` }}>
-                    <span className="display truncate text-2xl lg:text-3xl">{i + 1}. {s.team}</span>
+                    <span className="display truncate text-2xl max-lg:text-xl lg:text-3xl">{i + 1}. {s.team}</span>
                     <span className="shrink-0 tabular-nums text-accent"><b className="display text-2xl lg:text-3xl">{s.pts}</b> {t.feed.pts}</span>
                   </span>
                 </li>

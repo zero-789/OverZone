@@ -150,8 +150,21 @@ export function StylePanel({ b }: { b: Board }) {
   );
 }
 
-// The tools that stay in the bar of a phone. All of them, with their names, are one tap away
-const quick = ["pen", "line", "arrow", "circle", "erase"];
+// What the tool in hand does. With fingers there is no Esc: Select, first in the bar, puts it down
+export function HandHint({ b }: { b: Board }) {
+  if (!b.hint) return null;
+  return (
+    <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-text pointer-coarse:max-w-md pointer-coarse:whitespace-normal pointer-coarse:text-center pointer-coarse:text-sm pointer-coarse:leading-snug">
+      {b.hint} <span className="hidden text-accent pointer-coarse:inline">{t.map.touchHint}</span>
+    </p>
+  );
+}
+
+// Touch: the tools you use most stay in the bar of a phone and come first on an iPad (these four until you used some).
+// All of them, with their names, are one tap away
+const start = ["pen", "line", "arrow", "erase"];
+const favourites = (used: Record<string, number>, ids: string[]) =>
+  ids.filter((id) => id !== "select").sort((a, b) => (used[b] ?? 0) - (used[a] ?? 0) || +start.includes(b) - +start.includes(a)).slice(0, start.length);
 
 // The tool bar: pin it open, or fold it and hover the pill to bring it out.
 // lead / tail = page-specific buttons before the tools and after undo / redo.
@@ -163,9 +176,16 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
   const tip = useTip();
   const { draw } = b;
   const tools = toolList.filter((x) => b.metric || x.id !== "ruler");
+  const [touch] = useState(() => matchMedia("(pointer: coarse)").matches);
+  const [quick] = useState(() => favourites(b.toolUse, tools.map((x) => x.id))); // picked once: no button changes place while you work
+  const rank = (id: string) => (quick.includes(id) ? 0 : 1);
   const inHand = tools.find((x) => b.toolOn(x.id) && !quick.includes(x.id));
+  const clear = <IconBtn icon="trash" label={tip(t.keys.names.clear, "clear")} disabled={touch && !b.selectable} onClick={b.clearBoard} />;
   const undo = <IconBtn icon="undo" label={tip(t.draw.undo, "undo")} disabled={!draw.canUndo} onClick={draw.undo} />;
   const redo = <IconBtn icon="redo" label={tip(t.draw.redo, "redo")} disabled={!draw.canRedo} onClick={draw.redo} />;
+  // Fingers: Select is what you start with and go back to. One finger moves the map, a tap picks, a drag moves what is picked.
+  // Select box (the mouse's Select tool) is a tool of its own there
+  const select = <IconBtn icon="select" active={!b.busy} onClick={b.putAway} label={toolLabel("select")} />;
   const fold = () => { setPinned(!pinned); setPeek(false); setSheet(false); };
   const big = (icon: IconName, name: string, on: boolean, act: () => void) => (
     <button key={name} aria-pressed={on} onClick={() => { act(); setSheet(false); }}
@@ -179,29 +199,33 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
         <>
         {sheet && (
           <div className="hidden thumb:block">
-            <div className="fixed inset-0" onPointerDown={() => setSheet(false)} aria-hidden="true" />
+            <div className="fixed inset-0" onClick={() => setSheet(false)} aria-hidden="true" />
             <div role="dialog" aria-label={t.map.allTools} className="float drop-in absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-30 grid max-h-[60dvh] grid-cols-4 gap-1 overflow-y-auto rounded-2xl p-2">
-              {tools.map(({ id, icon }) => big(icon, toolLabel(id), b.toolOn(id), () => b.run(id)))}
-              {big("trash", t.keys.names.clear, false, b.clearBoard)}
+              {tools.map(({ id, icon }) => id === "select" ? big("box", t.map.boxSelect, b.toolOn(id), () => b.run(id)) : big(icon, toolLabel(id), b.toolOn(id), () => b.run(id)))}
               {big("chevron", t.map.hideTools, false, fold)}
-              <div onClick={() => setSheet(false)} className={`col-span-full flex justify-center gap-2 border-t border-line pt-1 ${tail ? "" : "min-[400px]:hidden"}`}>{tail}<span className="min-[400px]:hidden">{redo}</span></div>
+              <div onClick={() => setSheet(false)} className={`col-span-full flex justify-center gap-2 border-t border-line pt-1 ${tail ? "" : "min-[430px]:hidden"}`}>{tail}<span className="min-[430px]:hidden">{redo}</span></div>
             </div>
           </div>
         )}
         <div className="hidden items-center justify-between rounded-2xl float p-1.5 thumb:flex">
-          {tools.filter((x) => quick.includes(x.id)).map(({ id, icon }) => <IconBtn key={id} icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={toolLabel(id)} />)}
+          <span className="mr-0.5 border-r border-line pr-0.5">{clear}</span>
+          {select}
+          {tools.filter((x) => quick.includes(x.id)).map(({ id, icon }) => (
+            <span key={id} className={id === quick.at(-1) ? "max-[389px]:hidden" : ""}><IconBtn icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={toolLabel(id)} /></span>
+          ))}
           <IconBtn icon={inHand?.icon ?? "more"} active={!!inHand || sheet} label={t.map.allTools} onClick={() => setSheet(!sheet)} />
-          <span className="flex border-l border-line pl-0.5">{undo}<span className="max-[399px]:hidden">{redo}</span></span>
+          <span className="flex border-l border-line pl-0.5">{undo}<span className="max-[429px]:hidden">{redo}</span></span>
         </div>
         <div className="flex max-w-full items-center gap-0.5 rounded-2xl float p-1.5 thumb:hidden">
           <Scroller>
           {lead}
-          {tools.map(({ id, icon }) => (
+          {touch && <>{clear}<span className="mx-1 h-6 w-px shrink-0 bg-line" />{select}<IconBtn icon="box" active={b.toolOn("select")} onClick={() => b.run("select")} label={t.map.boxSelect} /></>}
+          {(touch ? tools.filter((x) => x.id !== "select").sort((x, y) => rank(x.id) - rank(y.id)) : tools).map(({ id, icon }) => (
             <IconBtn key={id} icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={tip(toolLabel(id), id)} />
           ))}
           <span className="mx-1 h-6 w-px shrink-0 bg-line" />
           <span className="flex gap-0.5 pointer-coarse:hidden">{undo}{redo}</span>
-          <IconBtn icon="trash" label={tip(t.keys.names.clear, "clear")} onClick={b.clearBoard} />
+          {!touch && clear}
           <span className="mx-1 h-6 w-px shrink-0 bg-line" />
           {tail}
           <span className="max-sm:hidden"><IconBtn icon="keyboard" label={tip(t.keys.title, "keys")} onClick={() => b.run("keys")} /></span>

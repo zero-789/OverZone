@@ -73,6 +73,8 @@ export default function Stats({ kind }: { kind: Kind }) {
     if (s.game) to.set("game", s.game);
     if (`?${to}` !== location.search) history.pushState(null, "", `?${to}`);
   };
+  // from a dot to its game: the scrim or tournament it was in, with that game open
+  const openGame = (p: Played) => { go({ month: p.game.date.slice(0, 7), meet: p.meet.id, game: p.game.id }); setView("games"); };
   const add = (a: Adding) => { setErr(""); setAdding(a); };
   const close = () => setAdding(null);
 
@@ -235,8 +237,8 @@ export default function Stats({ kind }: { kind: Kind }) {
         {noMap.length > 0 && view !== "compare" && <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted">{noMap.length === 1 ? t.stats.noMapGame : fill(t.stats.noMapGames, { n: noMap.length })}<Link href={`/stats/edit?meet=${encodeURIComponent(noMap[0].meet.id)}&game=${encodeURIComponent(noMap[0].game.id)}`} className="inline-flex min-h-11 items-center font-bold text-link hover:text-accent">{t.stats.setMap}</Link></p>}
         {view === "compare" && anyOwn.length ? <div key="compare" className="view-in"><StatsCompare {...compare} /></div> : !list.length ? <p className="mt-10 text-lg text-muted">{own.length ? t.stats.none : t.stats.emptyKind[kind]}</p> : view === "games" ? (
           <div key="games" className="view-in pt-1">
-            <GameCards list={[...near].reverse().slice(0, all ? undefined : 20)} pool={base} players={players} who={me} solo={!!me} picked={picked} />
-            {!all && near.length > 20 && <button className={`${seg(false)} mt-4`} onClick={() => setAll(true)}>{fill(t.stats.more, { n: near.length })}</button>}
+            <GameCards list={[...near].reverse().slice(0, all || near.length - at > 20 && at >= 0 ? undefined : 20)} pool={base} players={players} who={me} solo={!!me} picked={picked} />
+            {!all && near.length > 20 && !(at >= 0 && near.length - at > 20) && <button className={`${seg(false)} mt-4`} onClick={() => setAll(true)}>{fill(t.stats.more, { n: near.length })}</button>}
           </div>
         ) : view === "players" ? <div key="players" className="view-in pt-5"><WhoGotWhat cols={cols} players={players} on={picked} onPick={(c, id, f) => { setWho(id); setField(f); setView("overview"); go(byMeet ? { ...scope, meet: c.id, game: undefined } : { ...scope, game: c.id }); }} /><StatsPlayers sides={ranked} onPick={(id) => { setCompare("players"); setLeft(id); setView("compare"); }} /></div> : (
           <div key="overview" className="view-in">
@@ -263,9 +265,9 @@ export default function Stats({ kind }: { kind: Kind }) {
             {charts && <div className="view-in mt-4">
               <Fields field={field} onPick={setField} />
               <div className="mt-6 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-                <Form list={near} field={field} who={one} onGame={(p) => go({ ...scope, game: p.game.id })} />
+                <Form list={near} field={field} who={one} on={picked} onOpen={openGame} />
                 <OnMaps list={near} field={field} who={one} onMap={(id) => pickMap(map === id ? "" : id)} />
-                <EveryGame list={near} field={field} who={one} on={picked} onGame={(p) => go({ ...scope, game: p === game ? undefined : p.game.id })} />
+                <EveryGame list={near} field={field} who={one} on={picked} onOpen={openGame} />
                 <Places list={near} />
               </div>
             </div>}

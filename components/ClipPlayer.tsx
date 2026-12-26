@@ -20,12 +20,12 @@ const fmt = (sec: number) => {
 // Talks to YouTube through its embed messages (enablejsapi=1), so no YouTube script is loaded.
 // Remount it (key) whenever the video restarts. controlsRef: what the board can ask it to do.
 export type PlayerControls = Record<"toggle" | "mute" | "back10" | "fwd10" | "louder" | "quieter", () => void>;
-export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, onPrev, onNext, zoom, onZoom, onZoomReset }: {
+export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, onPrev, onNext, onPlay, zoom, onZoom, onZoomReset }: {
   frameRef: React.RefObject<HTMLIFrameElement | null>;
   controlsRef: React.RefObject<PlayerControls | null>;
   hidden: boolean; // the video is out of sight: it waits, and goes on from there when it is back
   start: number; end: number; // end 0 = until the video ends
-  onPrev?: () => void; onNext?: () => void;
+  onPrev?: () => void; onNext?: () => void; onPlay: () => void;
   zoom: number; onZoom: (factor: number) => void; onZoomReset: () => void;
 }) {
   const [time, setTime] = useState(start);
@@ -98,6 +98,7 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
     if (jump.current) jump.current.play = !playing;
     setPlaying(!playing); // at once, not when YouTube answers
     if (playing) return send("pauseVideo");
+    onPlay();
     if (time >= hi - 0.5) return seek(start, true);
     send("playVideo");
   };

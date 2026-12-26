@@ -7,38 +7,52 @@ import { maps, statMaps } from "@/lib/maps";
 import { type Field } from "@/lib/readCard";
 import { type Played, dayName, fill, mapName, numberOf, overall, show } from "@/lib/stats";
 import { LAST, PLACES, averages } from "@/lib/statsSheets";
+import Icon from "./Icons";
 import Info from "./Info";
 import { mapArt } from "./MapPanels";
 import { tint } from "./StatsGames";
 
 type Dot = { p: Played; v: number };
 const dotsOf = (list: Played[], field: Field, who: string): Dot[] => list.flatMap((p) => { const v = numberOf(p.game, field, who); return v === null ? [] : [{ p, v }]; });
-const say = ({ p, v }: Dot, field: Field) => `${p.meet.name}, ${fill(t.stats.gameN, { n: p.n })}, ${[dayName(p.game.date, { day: "numeric", month: "short" }), mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}: ${show(v, field)} ${t.stats.fields[field]}`;
+const say = ({ p, v }: Dot, field: Field) => `${[dayName(p.game.date, { day: "numeric", month: "short" }), mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}: ${show(v, field)} ${t.stats.fields[field]}`;
 const Head = ({ id, name, info }: { id: string; name: string; info: string }) => <div className="relative flex items-center gap-2"><h3 id={id} className="display text-2xl leading-none">{name}</h3><Info about={name} text={info} /></div>;
 const ENOUGH = 10; // games before "a usual game" means something
 
-// What the pointer is on, in a line that is always there, so nothing moves and it works with a finger too
-const Readout = ({ children }: { children: React.ReactNode }) => <p className="min-h-6 truncate text-sm text-muted">{children}</p>;
+const Readout = ({ children }: { children: React.ReactNode }) => <p className="min-h-6 text-sm text-muted">{children}</p>;
+
+// The game you are on or have tapped, and the way to it. As high as the note it replaces, so nothing moves
+const GameLine = ({ dot, text, note, onOpen }: { dot?: Dot; text: string; note: string; onOpen: (p: Played) => void }) => (
+  <div className="mt-1 flex min-h-12 items-center">
+    {dot ? (
+      <button onClick={() => onOpen(dot.p)} className="group flex min-h-12 max-w-full items-center gap-2 text-left leading-tight">
+        <span aria-hidden className={`w-1 self-stretch rounded-full ${tint[dot.p.meet.kind]}`} />
+        <span className="min-w-0"><b className="block text-link [overflow-wrap:anywhere] group-hover:text-accent">{dot.p.meet.name}, {fill(t.stats.gameN, { n: dot.p.n })}</b><span className="text-sm text-muted">{text}</span></span>
+        <Icon name="chevron" className="size-5 shrink-0 -rotate-90 text-link group-hover:text-accent" />
+      </button>
+    ) : <p className="text-sm text-muted">{note}</p>}
+  </div>
+);
 
 // The average of the last games, after every game: are they getting better?
-// on = the game that is picked now (Form), or the map (OnMaps)
-export function Form({ list, field, who, on: open, onGame }: { list: Played[]; field: Field; who: string; on?: string; onGame: (p: Played) => void }) {
-  const [on, setOn] = useState<number | null>(null);
+// on = the game that is picked now, or the map (OnMaps). A click or a finger keeps a game, its name above the chart opens it
+export function Form({ list, field, who, on: open, onOpen }: { list: Played[]; field: Field; who: string; on?: string; onOpen: (p: Played) => void }) {
+  const [over, setOver] = useState<number | null>(null), [kept, setKept] = useState(open);
   const dots = dotsOf(list, field, who), line = averages(dots.map((d) => d.v));
   const lo = Math.min(...line), hi = Math.max(...line), gap = (hi - lo || hi || 1) * 0.12, min = Math.max(0, lo - gap), max = hi + gap;
   const x = (i: number) => (i / Math.max(1, dots.length - 1)) * 100, y = (v: number) => 100 - ((v - min) / (max - min)) * 100;
-  const d = on === null ? undefined : dots[on], last = line.length - 1, kept = dots.findIndex((o) => o.p.game.id === open), at = on ?? (kept < 0 ? last : kept);
+  const last = line.length - 1, found = dots.findIndex((o) => o.p.game.id === (kept ?? open)), on = over ?? (found < 0 ? null : found), d = on === null ? undefined : dots[on], at = on ?? last;
+  const under = (e: React.PointerEvent | React.MouseEvent) => { const b = e.currentTarget.getBoundingClientRect(); return Math.max(0, Math.min(last, Math.round(((e.clientX - b.left) / b.width) * last))); };
   return (
     <section aria-labelledby="form" className="min-w-0">
       <Head id="form" name={t.stats.form} info={fill(t.stats.formInfo, { n: LAST - 1 })} />
       {dots.length < 3 ? <p className="mt-3 text-muted">{t.stats.needMore}</p> : (
         <>
-          <Readout>{d ? `${say(d, field)}. ${fill(t.stats.formAt, { n: show(line[on!], field, false, true) })}` : fill(t.stats.formNote, { n: LAST })}</Readout>
+          <GameLine dot={d} text={d ? `${say(d, field)}. ${fill(t.stats.formAt, { n: show(line[on!], field, false, true) })}` : ""} note={fill(t.stats.formNote, { n: LAST })} onOpen={onOpen} />
           <div className="mt-3 flex h-52 gap-3">
             <div aria-hidden className="flex w-10 flex-col justify-between text-right text-sm text-muted tabular-nums">{[max, (max + min) / 2, min].map((v, i) => <span key={i} className="leading-none">{show(v, field)}</span>)}</div>
-            <div className="relative min-w-0 flex-1 touch-pan-y cursor-pointer" onPointerLeave={() => setOn(null)}
-              onPointerMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); setOn(Math.max(0, Math.min(last, Math.round(((e.clientX - b.left) / b.width) * last)))); }}
-              onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); onGame(dots[Math.max(0, Math.min(last, Math.round(((e.clientX - b.left) / b.width) * last)))].p); }}>
+            <div className="relative min-w-0 flex-1 touch-pan-y cursor-pointer" onPointerLeave={() => setOver(null)}
+              onPointerMove={(e) => { if (e.pointerType === "mouse") setOver(under(e)); else setKept(dots[under(e)].p.game.id); }}
+              onClick={(e) => setKept(dots[under(e)].p.game.id)}>
               {[0, 50, 100].map((v) => <span key={v} aria-hidden className="absolute inset-x-0 border-t border-line" style={{ top: `${v}%` }} />)}
               <svg role="img" aria-label={`${t.stats.form}, ${t.stats.fields[field]}: ${show(line[0], field, false, true)} – ${show(line[last], field, false, true)}`} viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
                 <polygon points={`0,100 ${line.map((v, i) => `${x(i)},${y(v)}`).join(" ")} 100,100`} className="fill-accent/10" />
@@ -56,8 +70,8 @@ export function Form({ list, field, who, on: open, onGame }: { list: Played[]; f
 }
 
 // Every game is one dot, piled up where the numbers are the same. The band is the middle half of the games
-export function EveryGame({ list, field, who, on, onGame }: { list: Played[]; field: Field; who: string; on?: string; onGame: (p: Played) => void }) {
-  const [wide, setWide] = useState(0), [over, setOver] = useState<Dot | null>(null);
+export function EveryGame({ list, field, who, on, onOpen }: { list: Played[]; field: Field; who: string; on?: string; onOpen: (p: Played) => void }) {
+  const [wide, setWide] = useState(0), [over, setOver] = useState<string>(), [kept, setKept] = useState(on);
   // on the box itself: it comes and goes with the number that is picked
   const box = useCallback((el: HTMLDivElement) => {
     const ro = new ResizeObserver(([e]) => setWide(e.contentRect.width));
@@ -75,6 +89,14 @@ export function EveryGame({ list, field, who, on, onGame }: { list: Played[]; fi
     if (Math.ceil(Math.max(...[...bins.values()].map((b) => b.length)) / row) * size <= high) break;
   }
   const x = (v: number) => (steps ? slot / 2 + (v - min) * slot : size / 2 + ((v - min) / span) * (wide - size)), avg = overall(list.map((p) => p.game), field, who) ?? 0, usual = dots.length >= ENOUGH, last = all.length - 1, a = all[Math.round(last * 0.25)], b = all[Math.round(last * 0.75)], edge = steps ? slot / 2 : size / 2;
+  const spots = wide ? [...bins].flatMap(([i, of]) => of.map((d, k) => { const up = Math.floor(k / row), here = Math.min(row, of.length - up * row); return { d, x: x(min + (i / n) * span) + ((k % row) - (here - 1) / 2) * size, y: 28 + 6 + high / 2 + (up % 2 ? 1 : -1) * Math.ceil(up / 2) * size }; })) : [];
+  const now = over ?? kept ?? on, dot = dots.find((d) => d.p.game.id === now);
+  // the closest dot: small ones are hard to hit with a finger
+  const near = (e: React.PointerEvent | React.MouseEvent, reach: number) => {
+    const b = e.currentTarget.getBoundingClientRect(), far = (s: { x: number; y: number }) => Math.hypot(s.x - e.clientX + b.left, s.y - e.clientY + b.top);
+    const best = spots.length ? spots.reduce((p, s) => (far(s) < far(p) ? s : p)) : undefined;
+    return best && far(best) <= reach ? best.d.p.game.id : undefined;
+  };
   return (
     <section aria-labelledby="every" className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-x-6">
@@ -86,19 +108,18 @@ export function EveryGame({ list, field, who, on, onGame }: { list: Played[]; fi
       </div>
       {dots.length < 3 ? <p className="mt-3 text-muted">{t.stats.needMore}</p> : (
         <>
-          <Readout>{over ? say(over, field) : t.stats.everyNote}</Readout>
-          <div ref={box} className="relative mt-3 h-[13.5rem]" onPointerLeave={() => setOver(null)}>
+          <GameLine dot={dot} text={dot ? say(dot, field) : ""} note={t.stats.everyNote} onOpen={onOpen} />
+          <div ref={box} className={`relative mt-3 h-[13.5rem] ${over ? "cursor-pointer" : ""}`} onPointerLeave={() => setOver(undefined)}
+            onPointerMove={(e) => { if (e.pointerType === "mouse") setOver(near(e, size * 0.7)); }} onClick={(e) => setKept(near(e, 28) ?? kept)}>
             {wide > 0 && (
               <>
                 {usual && <span aria-hidden className="absolute top-7 bg-panel" style={{ left: x(a) - edge, width: x(b) - x(a) + edge * 2, height: high + 12 }} />}
                 <span aria-hidden className="absolute top-7 border-l border-dashed border-text/60" style={{ left: x(avg), height: high + 12 }} />
                 <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-sm" style={{ left: Math.min(wide - 50, Math.max(50, x(avg))) }}>{fill(t.stats.avg, { n: show(avg, field, false, true) })}</span>
-                {[...bins].flatMap(([i, of]) => of.map((d, k) => { const up = Math.floor(k / row), here = Math.min(row, of.length - up * row); return (
-                  <button key={d.p.game.id} tabIndex={-1} aria-hidden onPointerEnter={() => setOver(d)} onClick={() => onGame(d.p)}
-                    className="group absolute grid place-items-center" style={{ width: size, height: size, left: x(min + (i / n) * span) - size / 2 + ((k % row) - (here - 1) / 2) * size, top: 28 + 6 + high / 2 - size / 2 + (up % 2 ? 1 : -1) * Math.ceil(up / 2) * size }}>
-                    <span className={`size-[calc(100%-2px)] rounded-full transition-transform group-hover:scale-125 ${tint[d.p.meet.kind]} ${d.p.game.place === 1 ? "ring-2 ring-text ring-inset" : ""} ${d.p.game.id === on ? "scale-125 outline-2 outline-text" : ""}`} />
-                  </button>
-                ); }))}
+                {spots.map(({ d, x, y }) => (
+                  <span key={d.p.game.id} aria-hidden style={{ width: size - 2, height: size - 2, left: x, top: y }}
+                    className={`absolute -translate-1/2 rounded-full transition-transform ${tint[d.p.meet.kind]} ${d.p.game.place === 1 ? "ring-2 ring-text ring-inset" : ""} ${d.p.game.id === now ? "z-10 scale-125 outline-2 outline-text" : ""}`} />
+                ))}
               </>
             )}
           </div>

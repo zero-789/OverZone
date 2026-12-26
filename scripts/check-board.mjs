@@ -161,3 +161,15 @@ for (const map of ["erangel", "miramar", "rondo"]) {
     assert.equal(sim.landShare(map, c[7].x, c[7].y, c[7].d / 16000), 1, `${map} ends on land`);
   }
 }
+
+// line ends join each other and markers
+{
+  const [p, q] = [line("aaaaaaaa1", 100), line("aaaaaaab1", 150)]; // 100-150 and 150-200: one shared end
+  assert.deepEqual(b.nearest(b.tipsOf(p), { x: 144, y: 104 }, 14), { x: 150, y: 100 });
+  assert.equal(b.nearest(b.tipsOf(p), { x: 125, y: 100 }, 14), null, "the middle of a line does not stick");
+  assert.deepEqual(b.endsAt([p, q], { x: 150, y: 100 }), [{ id: "aaaaaaaa1", n: 1 }, { id: "aaaaaaab1", n: 0 }]);
+  assert.equal(b.endsAt([{ ...p, ends: [null, "u1"] }], { x: 150, y: 100 }).length, 0, "an end that holds a player stays with the player");
+  const on = { ...s, items: [p, q], pins: [{ id: "aaaaaaac1", map: M, type: "enemy", x: 0.15, y: 0.1 }] };
+  const moved = b.moveSel(on, M, 8000, { ...b.noSel, pins: ["aaaaaaac1"] }, 10, 20).items;
+  assert.deepEqual([moved[0].points, moved[1].points], [[100, 100, 160, 120], [160, 120, 200, 100]], "lines follow their marker");
+}

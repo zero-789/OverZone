@@ -54,7 +54,7 @@ export default function StatsExpect() {
         <section aria-labelledby="h2h" className={`${box} md:max-[85rem]:col-span-2`}>
           <div className="-mt-2 flex min-h-11 items-center justify-between gap-3">
             <h3 id="h2h" className="display shrink-0 text-2xl leading-none">{t.stats.h2h}</h3>
-            <p aria-live="polite" className="min-w-0 flex-1 truncate text-right text-sm text-muted">{picked?.name ?? fill(t.stats.wholeSet, { n: all.length })}</p>
+            <p aria-live="polite" className="min-w-0 flex-1 text-right leading-tight text-sm text-muted">{picked?.name ?? fill(t.stats.wholeSet, { n: all.length })}</p>
             {picked && <button onClick={() => setPicked(null)} className="min-h-11 shrink-0 text-sm font-bold text-link hover:text-accent">{t.stats.allGames}</button>}
           </div>
           <div className="mt-1 grid grid-cols-2 items-center gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_9rem]">
@@ -75,7 +75,7 @@ export default function StatsExpect() {
             })}
           </div>
         </section>
-        <div className={box}>{owner}<Form list={all} field={field} who={who} on={picked?.id} onGame={(p) => open(p.game.id, `${dayName(p.game.date, { day: "numeric", month: "short" })}, ${fill(t.stats.gameN, { n: p.n })}, ${mapName(p.game.map)}`, [p])} /></div>
+        <div className={box}>{owner}<Form list={all} field={field} who={who} on={picked?.id} onOpen={(p) => open(p.game.id, `${dayName(p.game.date, { day: "numeric", month: "short" })}, ${fill(t.stats.gameN, { n: p.n })}, ${mapName(p.game.map)}`, [p])} /></div>
         <div className={`${box} flex flex-col`}>{owner}<OnMaps list={all} field={field} who={who} on={picked?.id ?? ""} onMap={(id) => open(id, mapName(id), all.filter((p) => p.game.map === id))} /><p className="mt-auto pt-4 text-sm text-muted">{t.stats.expectMore}</p></div>
       </div>
     </section>

@@ -136,7 +136,7 @@ export default function Start() {
           <Image src={mapArt.miramar} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover transition-transform duration-300 group-hover:scale-105" />
           <div className={shade} />
           <ul className="mb-auto grid grid-cols-1 justify-items-start gap-1 pb-3 md:pr-10 max-md:[&>:nth-child(3)]:hidden short:[&>:nth-child(3)]:hidden">
-            {mine.plans.map((p) => <li key={p.id} className="max-w-full"><Link href={`/maps?plan=${encodeURIComponent(p.id)}`} className="relative z-10 block truncate rounded-lg border border-edge bg-bg/85 px-3 py-1 font-bold transition-colors hover:border-accent hover:text-accent">{p.name}</Link></li>)}
+            {mine.plans.map((p) => <li key={p.id} className="max-w-full"><Link href={`/maps?plan=${encodeURIComponent(p.id)}`} className="relative z-10 block rounded-lg leading-snug [overflow-wrap:anywhere] border border-edge bg-bg/85 px-3 py-1 font-bold transition-colors hover:border-accent hover:text-accent">{p.name}</Link></li>)}
           </ul>
           <Name n={3}>{t.nav.saved}</Name>
           <p className="mt-2">{last === undefined || mine.any || mine.plans.length ? t.start.saved : t.start.none}</p>

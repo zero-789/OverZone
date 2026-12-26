@@ -33,7 +33,7 @@ export function BoardShapes({ b, view, routes = true }: {
   const labels = b.metric && b.numbers;
   const hot = (kind: string) => (draw.tool === "erase" && b.eraseHot?.kind === kind ? b.eraseHot.id : null);
   const frame = b.selCount > 1 ? b.selBox(s) : null;
-  const link = b.linkAt ? b.shownUnits.find((u) => u.id === b.linkAt) : undefined;
+  const link = b.linkAt?.id ? b.shownUnits.find((u) => u.id === b.linkAt!.id) : undefined;
   const spot = link && b.units.at(link);
   return (
     <>
@@ -50,6 +50,10 @@ export function BoardShapes({ b, view, routes = true }: {
       {b.replaying && b.tl && <ReplayNow units={b.units} tl={b.tl} items={draw.items} circles={b.zonesAll} metres={b.metres} scale={s} />}
       {spot && link && (
         <Circle x={spot.x * b.space.w} y={spot.y * b.space.w} radius={25 / s} stroke="#ffb020" strokeWidth={3} strokeScaleEnabled={false}
+          shadowColor="#ffb020" shadowBlur={14} />
+      )}
+      {b.linkAt && !b.linkAt.id && (
+        <Circle x={b.linkAt.x} y={b.linkAt.y} radius={13 / s} stroke="#ffb020" strokeWidth={3} strokeScaleEnabled={false}
           shadowColor="#ffb020" shadowBlur={14} />
       )}
       {b.mode === "ruler" && b.points.length > 0 && (
@@ -231,7 +235,7 @@ export function LayersWindow({ b, onClose, circles = true, className }: { b: Boa
   const row = (id: keyof typeof show, label: string) => <SwitchRow label={label} on={show[id]} toggle={() => setShow({ ...show, [id]: !show[id] })} />;
   return (
     <>
-      <div className="absolute inset-0 z-20" onPointerDown={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 z-20" onClick={onClose} aria-hidden="true" />
       <div role="dialog" aria-label={t.map.layers} className={`float absolute z-30 w-64 overflow-y-auto rounded-xl p-3 ${className}`}>
         <div className="mb-1 flex items-center justify-between">
           <p className="text-xs font-bold text-muted">{t.map.layers}</p>

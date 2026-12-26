@@ -1,11 +1,57 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { readLocal, writeLocal } from "@/lib/store";
 import Icon, { IconName } from "./Icons";
 
 type Pos = { x: number; y: number };
 const clampN = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+// The window steps aside while `now` is true (a replay runs, or a tool is in hand on a phone) and comes back after it.
+// Its button still opens it meanwhile, without changing what is remembered. again() = step aside once more
+export function useAside(open: boolean, setOpen: (b: boolean) => void, now: boolean) {
+  const [peek, setPeek] = useState(false);
+  if (!now && peek) setPeek(false);
+  const flip = () => {
+    if (now && open) return setPeek(!peek);
+    setOpen(!open);
+    setPeek(now);
+  };
+  return { shown: open && (!now || peek), flip, again: () => setPeek(false) };
+}
+
+// A bar on the map that can be dragged out of the way, by its grip or any empty part. It never leaves the map
+export function FloatBar({ saveKey, className, children }: { saveKey: string; className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), pos = useRef<Pos>({ x: 0, y: 0 }), from = useRef<{ px: number; py: number } & Pos | null>(null);
+  const place = (x: number, y: number) => {
+    const el = ref.current, box = el?.parentElement;
+    if (!el || !box) return;
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), left = r.left - pos.current.x, top = r.top - pos.current.y; // where it stands by itself
+    pos.current = { x: Math.round(clampN(x, b.left + 8 - left, b.right - 8 - r.width - left)), y: Math.round(clampN(y, b.top + 8 - top, b.bottom - 8 - r.height - top)) };
+    el.style.transform = `translate3d(${pos.current.x}px,${pos.current.y}px,0)`;
+  };
+  useLayoutEffect(() => {
+    const want = readLocal<Pos>(saveKey, { x: 0, y: 0 });
+    place(want.x, want.y);
+    const ro = new ResizeObserver(() => { if (!from.current) place(pos.current.x, pos.current.y); });
+    ro.observe(ref.current!.parentElement!);
+    return () => ro.disconnect();
+  }, [saveKey]);
+  const drop = () => { if (from.current) writeLocal(saveKey, pos.current); from.current = null; };
+  return (
+    <div ref={ref} data-replay className={`cursor-grab touch-none active:cursor-grabbing ${className}`}
+      onPointerDown={(e) => {
+        if (e.button || (e.target as HTMLElement).closest("button, input")) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        from.current = { px: e.clientX, py: e.clientY, ...pos.current };
+      }}
+      onPointerMove={(e) => { const d = from.current; if (d) place(d.x + e.clientX - d.px, d.y + e.clientY - d.py); }}
+      onPointerUp={drop} onPointerCancel={drop}>
+      <span data-grip aria-hidden className="grid h-11 w-6 shrink-0 place-items-center"><span className="h-6 w-1.5 rounded-full bg-edge" /></span>
+      {children}
+    </div>
+  );
+}
 
 // One floating window for Maps and Map Feed: drag the header, foldKey folds it, position saved on this device.
 // The transform is written to the DOM directly, so dragging never re-renders and a remount restores the saved spot.
@@ -89,7 +135,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
   const grip = { onPointerDown: grab, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop };
 
   return (
-    <div ref={ref}
+    <div ref={ref} data-win
       className={`group absolute top-0 z-20 flex max-w-[calc(100%-1.5rem)] flex-col will-change-transform ${side === "right" ? "right-0" : "left-0"} ${open ? "w-[18.5rem]" : "w-max"} ${className}`}>
       {/* picked up: the border lights up while you drag */}
       <aside className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl float transition-[border-color] duration-150 group-data-drag:border-accent">
@@ -131,7 +177,27 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
   );
 }
 
-// Hover tip for [data-tip] elements. Wraps instead of running off the edge.
+// The names of the buttons, for the root of a page: a mouse shows them by pointing, a finger for a moment after the tap
+// (there without the key, and only on buttons that are a picture)
+export function useTips(root: React.RefObject<HTMLElement | null>) {
+  const [ui, setUi] = useState<UiTip | null>(null), timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const at = (e: React.MouseEvent, touch: boolean) => {
+    clearTimeout(timer.current);
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+    if (!el || (touch && el.innerText.trim())) return setUi(null);
+    const r = el.getBoundingClientRect(), box = root.current!.getBoundingClientRect();
+    setUi({ text: touch ? el.dataset.tip!.replace(/ \([^()]*\)$/, "") : el.dataset.tip!, x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, rw: box.width, rh: box.height });
+    if (touch) timer.current = window.setTimeout(() => setUi(null), 1400);
+  };
+  return { ui, tips: {
+    onMouseOver: (e: React.MouseEvent) => { if (matchMedia("(hover: hover)").matches) at(e, false); },
+    onClickCapture: (e: React.MouseEvent) => { if ((e.nativeEvent as PointerEvent).pointerType === "touch") at(e, true); },
+    onMouseLeave: () => { if (matchMedia("(hover: hover)").matches) setUi(null); },
+  } };
+}
+
+// The tip itself. Wraps instead of running off the edge.
 export type UiTip = { text: string; x: number; y: number; w: number; h: number; rw: number; rh: number };
 export function TipBox({ ui }: { ui: UiTip }) {
   const toRight = ui.x < 200;

@@ -18,11 +18,13 @@ const words = t.replay as unknown as Record<string, string>;
 const icons: Record<Group, IconName> = { flight: "flight", drawings: "pen", markers: "pin", circles: "circle", crew: "user", teams: "users" };
 
 // Play, back to start and the seek bar. In the panel, and on the map while a replay runs.
-export function Transport({ player, tl, onPlay }: { player: Player; tl: Timeline; onPlay: () => void }) {
+// slim = one line on a phone, where the map needs the room
+export function Transport({ player, tl, onPlay, slim = false }: { player: Player; tl: Timeline; onPlay: () => void; slim?: boolean }) {
   const s = usePlayhead(player);
   const tip = useTip();
   const now = s.t ?? 0;
   const at = s.t === null ? undefined : tl.parts.find((x) => now < x.to) ?? tl.parts[tl.parts.length - 1];
+  const time = <>{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</>, low = slim ? "max-sm:hidden short:hidden" : "";
   return (
     <div className="flex items-center gap-2">
       <button onClick={s.playing ? player.pause : onPlay} disabled={tl.end <= 0} aria-label={s.playing ? t.replay.pause : t.replay.play}
@@ -34,14 +36,15 @@ export function Transport({ player, tl, onPlay }: { player: Player; tl: Timeline
         <input type="range" min={0} max={Math.max(1, tl.end)} step={0.05} value={now} disabled={tl.end <= 0} aria-label={t.replay.title}
           onChange={(e) => player.seek(Number(e.target.value))} className="block h-5 w-full cursor-pointer accent-[#ffb020]" />
         {/* the parts of the replay under the bar, and the name of the one that is playing */}
-        <div aria-hidden className="flex gap-0.5">
+        <div aria-hidden className={`flex gap-0.5 ${low}`}>
           {tl.parts.map((x) => <span key={x.from} style={{ width: `${((x.to - x.from) / tl.end) * 100}%` }} className={`h-0.5 ${x === at ? "bg-accent" : "bg-line"}`} />)}
         </div>
-        <p className="mt-1.5 flex justify-between text-xs leading-none text-muted">
+        <p className={`mt-1.5 flex justify-between text-xs leading-none text-muted ${low}`}>
           <span>{at && words[at.id]}</span>
-          <span className="tabular-nums">{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</span>
+          <span className="tabular-nums">{time}</span>
         </p>
       </div>
+      {slim && <span className="hidden shrink-0 text-xs tabular-nums text-muted max-sm:block short:block">{time}</span>}
     </div>
   );
 }

@@ -318,6 +318,7 @@ export function useDrawing({ map, area, anchor, anchorKey, items: stored, apply,
       if (!dragged.includes(tool)) return;
       const item = base(tool as Kind, [p.x, p.y]);
       setDraft(twoPoint.includes(item.type) && item.type !== "flight" ? { ...item, ends: [link ?? null, null] } : item);
+      setArmed(false);
     },
     move(p: Point, link?: string) {
       setDraft((d) => {
@@ -340,14 +341,16 @@ export function useDrawing({ map, area, anchor, anchorKey, items: stored, apply,
       } else if (twoTap.includes(tool)) setArmed(true);
       else setDraft(null);
     },
-    // A line or arrow that ends on a player or team goes on from there to the next one: true = still drawing.
-    // A tap on the same one, on empty ground, or Esc ends it.
-    commitArmed(p: Point, link?: string) {
+    // back to the first tap only: the fingers are moving the map
+    rest: () => setDraft((d) => d && { ...d, points: d.points.slice(0, 2) }),
+    // A line or arrow goes on from its end to the next tap: true = still drawing. go = also when it ends on no player.
+    // A tap on the same player ends it.
+    commitArmed(p: Point, link?: string, go = false) {
       if (!draft) { setArmed(false); return false; }
       if (link && link === draft.ends?.[0]) { setDraft(null); setArmed(false); return false; }
       apply((list) => [...list, { ...draft, points: [draft.points[0], draft.points[1], p.x, p.y], ends: draft.ends ? [draft.ends[0], link ?? null] : undefined }]);
-      const more = !!link && !!draft.ends;
-      setDraft(more ? { ...base(draft.type, [p.x, p.y]), ends: [link, null] } : null);
+      const more = (go || !!link) && !!draft.ends;
+      setDraft(more ? { ...base(draft.type, [p.x, p.y]), ends: [link ?? null, null] } : null);
       setArmed(more);
       return more;
     },
@@ -422,7 +425,7 @@ export function useDrawing({ map, area, anchor, anchorKey, items: stored, apply,
       }));
     },
     clear: () => apply((list) => list.filter((i) => i.map !== map)),
-    undo,
+    undo: () => { setDraft(null); setArmed(false); undo(); }, // the next line must not start where the undone one ended
     redo,
   };
 }
@@ -547,7 +550,7 @@ export const DrawingShapes = memo(function DrawingShapes({ items, unit, scale, s
         return [
           <Line key={item.id} points={item.points} lineCap="round" {...style} />,
           dot(x0, y0, 0, !!item.ends?.[0]), dot(x1, y1, 1, !!item.ends?.[1]),
-          ...pill((x0 + x1) / 2, (y0 + y1) / 2 - 16 * k, `${len} m`),
+          ...(len ? pill((x0 + x1) / 2, (y0 + y1) / 2 - 16 * k, `${len} m`) : []),
         ];
       }
       case "arrow":

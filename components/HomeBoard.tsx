@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Layer, Stage } from "react-konva";
+import { nearest, sameSpot, tipsOf } from "@/lib/board";
 import { t } from "@/lib/i18n";
 import { actions, findKey, keyText } from "@/lib/keymap";
 import { useMoving } from "@/lib/motion";
@@ -128,18 +129,25 @@ export default function HomeBoard({ side }: { side: HTMLElement | null }) {
     return { x: (e.clientX - b.left - x) / scale, y: (e.clientY - b.top - y) / scale };
   };
   const reach = 10 / scale;
+  // line ends stick to each other, as on Maps
+  const join = (p: { x: number; y: number }, pointer: string) => {
+    if (draw.tool !== "line" && draw.tool !== "arrow") return p;
+    const from = draw.draft && { x: draw.draft.points[0], y: draw.draft.points[1] };
+    const spots = hist.now.flatMap(tipsOf).filter((q) => !from || !sameSpot(q, from));
+    return nearest(spots, p, (pointer === "mouse" ? 14 : 26) / scale) ?? p;
+  };
   const down = (e: React.PointerEvent<HTMLElement>) => {
     if (e.button) return;
     begin();
     const p = point(e);
     if (draw.tool === "erase") return draw.erase(p, reach, 1);
     if (draw.tool === "rings") return draw.addRings(p);
-    if (draw.armed) return void draw.commitArmed(p);
+    if (draw.armed) return void draw.commitArmed(join(p, e.pointerType));
     e.currentTarget.setPointerCapture(e.pointerId);
-    draw.start(p);
+    draw.start(join(p, e.pointerType));
   };
   const move = (e: React.PointerEvent) => {
-    if (draw.drawing) draw.move(point(e));
+    if (draw.drawing) draw.move(join(point(e), e.pointerType));
     else if (draw.tool === "erase" && e.pointerType === "mouse") draw.probe(point(e), reach, 1);
   };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { t } from "@/lib/i18n";
 import { usePref } from "@/lib/prefs";
 import { FIELDS, type Field } from "@/lib/readCard";
@@ -19,20 +19,23 @@ const unit = (f: Field) => t.stats.fields[f] + (f === "survived" ? ` (${t.stats.
 // Games as cards that open in place: the players, then the other teams of that game.
 // who = the player whose numbers are on the card ("" = the team). pool = the games of all teams. solo = "Just me": nobody else is shown
 export function GameCards({ list, pool, players, who, solo, picked }: { list: Played[]; pool: Played[]; players: Player[]; who: string; solo?: boolean; picked?: string }) {
-  const [open, setOpen] = useState("");
+  const [open, setOpen] = useState(picked ?? ""), [was, setWas] = useState(picked);
+  if (was !== picked) { setWas(picked); if (picked) setOpen(picked); } // the address follows a moment later
+  // the page above may have been scrolled down to the charts
+  const reveal = useCallback((el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" }), []);
   return (
     <ul className="mt-4 grid gap-2">
       {list.map((p) => {
         const g = p.game, on = open === g.id;
         return (
           <li key={g.id} className={`overflow-hidden rounded-xl border bg-panel transition-colors ${on || g.id === picked ? "border-accent/60" : "border-line hover:border-edge"}`}>
-            <div className="group relative flex items-center gap-x-4 pr-2 md:gap-x-6">
+            <div ref={g.id === picked ? reveal : undefined} className="group relative flex scroll-my-24 items-center gap-x-4 pr-2 md:gap-x-6">
               <span aria-hidden className={`w-1.5 self-stretch ${tint[p.meet.kind]}`} />
               <p className="w-20 shrink-0 whitespace-nowrap py-3"><b className={`display text-4xl leading-none ${g.place === 1 ? "text-accent" : ""}`}>{g.place ? `#${g.place}` : "–"}</b>{g.place && g.teams ? <span className="text-sm text-muted">/{g.teams}</span> : null}</p>
               <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-line max-sm:hidden">{mapArt[g.map] && <Image src={mapArt[g.map]} alt="" fill sizes="56px" className="object-cover" />}</span>
               <div className="min-w-0 flex-1 py-3">
-                <h3 className="truncate text-lg font-bold leading-snug group-hover:text-accent"><button aria-expanded={on} className="max-w-full truncate" onClick={() => setOpen(on ? "" : g.id)}>{p.meet.name}, {fill(t.stats.gameN, { n: p.n })}<span className="absolute inset-0" /></button></h3>
-                <p className="truncate text-sm text-muted">{[dayName(g.date), mapName(g.map)].filter(Boolean).join(", ")}</p>
+                <h3 className="text-lg font-bold leading-snug sm:truncate group-hover:text-accent"><button aria-expanded={on} className="max-w-full text-left sm:truncate" onClick={() => setOpen(on ? "" : g.id)}>{p.meet.name}, {fill(t.stats.gameN, { n: p.n })}<span className="absolute inset-0" /></button></h3>
+                <p className="text-sm text-muted sm:truncate">{[dayName(g.date), mapName(g.map)].filter(Boolean).join(", ")}</p>
                 <p className="text-sm sm:hidden">{BIG.slice(0, 2).map((f) => <span key={f} className="mr-4"><b className="tabular-nums">{show(numberOf(g, f, who), f, true)}</b> <span className="text-muted">{t.stats.fields[f]}</span></span>)}</p>
               </div>
               <dl className="flex shrink-0 max-sm:hidden">
@@ -153,7 +156,7 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
               {cols.map((c) => (
                 <th key={c.id} scope="col" className={`p-0 text-left font-normal ${c.id === on ? "bg-line" : ""}`}>
                   <button onClick={() => onPick(c, "", field)} title={c.name} className="group/col flex min-h-14 w-full items-center gap-2 px-2 text-left hover:text-accent">
-                    <span aria-hidden className={`h-8 w-1 shrink-0 ${tint[c.kind]}`} /><span className="min-w-0"><b className="block truncate">{c.name}</b><span className="block truncate text-sm text-muted">{c.sub}</span></span>
+                    <span aria-hidden className={`h-8 w-1 shrink-0 ${tint[c.kind]}`} /><span className="min-w-0"><b className="block leading-tight sm:truncate">{c.name}</b><span className="block text-sm leading-tight sm:truncate text-muted">{c.sub}</span></span>
                   </button>
                 </th>
               ))}

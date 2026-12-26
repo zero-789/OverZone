@@ -44,12 +44,11 @@ function namesOf(c: CanvasRenderingContext2D, places: Place[]) {
   return all;
 }
 
-export function spotShown(spawn: Spawn, spot: Spot, kinds: string[], hidden: string[], fixedOnly: boolean) {
+export function spotShown(spawn: Spawn, spot: Spot, kinds: string[], hidden: string[]) {
   const layer = spawn.layers[spot[2] as number];
   if (!kinds.includes(layer.id)) return false;
   if (!typed.includes(layer.id)) return true;
   const g = layer.groups[spot[4] ?? 0] ?? layer.groups[0];
-  if (fixedOnly && g.chance !== 100) return false;
   return (g.vehicles ?? []).some((v) => !hidden.includes(v));
 }
 
@@ -154,8 +153,8 @@ const stamp = (id: string, chance: number | null) => {
   return s;
 };
 
-export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden, fixedOnly }: {
-  spawn: Spawn; scale: number; kinds: string[]; hidden: string[]; fixedOnly: boolean;
+export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden }: {
+  spawn: Spawn; scale: number; kinds: string[]; hidden: string[];
 }) {
   return (
     <Shape sceneFunc={(ctx) => {
@@ -164,7 +163,7 @@ export const MapSpawns = memo(function MapSpawns({ spawn, scale, kinds, hidden, 
       const shown = onScreen(c, k, 12), print = c.getTransform().a * k > SHARP + 0.1; // a saved picture has more pixels: painted, not stamped
       for (const spot of spawn.spots) {
         const x = (spot[0] as number) * MAP, y = (spot[1] as number) * MAP;
-        if (!shown(x, y) || !spotShown(spawn, spot, kinds, hidden, fixedOnly)) continue;
+        if (!shown(x, y) || !spotShown(spawn, spot, kinds, hidden)) continue;
         const id = spawn.layers[spot[2] as number].id;
         if (!print) { c.drawImage(stamp(id, spot[3]), x - side / 2, y - side / 2, side, side); continue; }
         c.save();

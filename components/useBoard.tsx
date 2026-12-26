@@ -4,7 +4,7 @@
 import Konva from "konva";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BoardState, Obj, Sel, Space, Zone, addSel, copySel, countSel, dropSel, inSel, moveSel, noSel, objectsOf, removeSel, reorder, setGroup, setHidden, square, toSel, withGroups, zid,
+  BoardState, Obj, Sel, Space, Zone, addSel, copySel, countSel, dropSel, endsAt, inSel, moveSel, nearest, noSel, objectsOf, removeSel, reorder, setGroup, sameSpot, setHidden, square, tipsOf, toSel, withGroups, zid,
 } from "@/lib/board";
 import { t } from "@/lib/i18n";
 import { Page, comboOf, findKey, findMouse } from "@/lib/keymap";
@@ -28,7 +28,7 @@ type Drag =
   | { kind: "cp"; id: string; i: number; dx: number; dy: number }
   // the whole selection. loose = pressed on empty ground inside its frame, so a tap there still picks or clears
   | { kind: "group"; from: Point; moved: boolean; loose: boolean }
-  | { kind: "handle"; id: string; h: string }
+  | { kind: "handle"; id: string; h: string; with: { id: string; n: number }[] } // with = the line ends joined to this one
   | { kind: "marquee"; from: Point; how: "new" | "add" | "drop" }
   | { kind: "erase" };
 export type LaserDot = Point & { t: number; c: string };
@@ -38,6 +38,7 @@ type Box4 = { x0: number; y0: number; x1: number; y1: number };
 const emptyBoard: BoardState = { items: [], pins: [], circles: [], units: [] };
 const HANDLE = 18; // px: grab area of a circle centre or a unit
 const LINK = 30; // px: a line end this close to a player or team sticks to it
+const tipPx = (type: string) => (type === "mouse" ? 14 : 26); // px: ...and this close to another line's end or a marker
 export const LASER_MS = 1400;
 export const FRAME = 12; // px between the selection and its frame
 const nowMs = () => performance.now();
@@ -45,6 +46,7 @@ export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.mi
 const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const linkable = (type?: string) => type === "line" || type === "arrow";
+const centred = (type?: string) => type === "circle" || type === "cone" || type === "rings"; // their middle sticks too, but follows nobody
 
 // boards saved before circles or players existed miss those lists
 const whole = (h: History): History => (h.now.circles && h.now.units ? h : { ...h, now: { ...emptyBoard, ...h.now } });
@@ -201,6 +203,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   const [selCircles, setSelCircles] = useState<string[]>([]);
   const [show, setShow] = usePref("layers", { crew: true, teams: true, pins: true, drawings: true, circles: true });
   const [numbers, setNumbers] = usePref("numbers", true); // distances, angles and times on the board
+  const [toolUse, setToolUse] = usePref<Record<string, number>>("toolUse", {}); // how much each tool is used, lately counts more
   const [oneUse, setOneUse] = usePref("oneUse", false); // put the tool away after one use
   const [newType, setNewType] = usePref<MarkerType>("marker", "enemy");
   const [carryOn, setCarryOn] = usePref("carry", false);
@@ -214,7 +217,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   const [adding, setAdding] = useState<{ kind: UnitKind; preset?: Preset } | null>(null); // every tap adds one
   const [marquee, setMarquee] = useState<Box4 | null>(null);
   const [editor, setEditor] = useState<{ id?: string; cp?: { id: string; i: number }; p: Point; text: string } | null>(null);
-  const [linkAt, setLinkAt] = useState<string | null>(null); // the player a line end would stick to
+  const [linkAt, setLinkAtRaw] = useState<Point & { id?: string } | null>(null); // the player, marker or line end a new end would stick to
   const [holding, setHolding] = useState(false); // Space is down
 
   // Everything on this map in stack order, bottom first, without what is switched off.
@@ -365,11 +368,33 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     }
     return best;
   };
-  // the end of a line or arrow: on the player it touches (and then it follows that player), else where you point
-  const snap = (p: Point, type?: string): [Point, string | undefined] => {
-    const l = linkable(type) ? unitDot(p, LINK) : null;
-    setLinkAt(l?.id ?? null);
-    return l ? [{ x: l.x, y: l.y }, l.id] : [p, undefined];
+  const setLinkAt = (to: Point & { id?: string } | null) => setLinkAtRaw((o) => (o && to && o.id === to.id && sameSpot(o, to) ? o : to)); // the same spot: no new render
+  // Where the end of a line or arrow goes: on the player it touches (and then it follows that player), on the end of another
+  // line or a marker, else where you point. from = its own other end, not = drawings that don't count.
+  // first = where a drawing starts: a circle, cone or range rings can start there too
+  const snap = (p: Point, type: string | undefined, pointer: string, { from, not, first }: { from?: Point; not?: string[]; first?: boolean } = {}): [Point, string | undefined] => {
+    if (!linkable(type) && !(first && centred(type))) { setLinkAt(null); return [p, undefined]; }
+    const spots = [...pins.map(dot), ...items.filter((i) => i !== draw.draft && !not?.includes(i.id)).flatMap(tipsOf)].filter((q) => !from || !sameSpot(q, from));
+    const q = nearest(spots, p, reachPx(tipPx(pointer)));
+    const l = unitDot(p, LINK);
+    if (l && (!q || distance(l, p) <= distance(q, p))) { setLinkAt(l); return [{ x: l.x, y: l.y }, l.id]; }
+    setLinkAt(q);
+    return [q ?? p, undefined];
+  };
+  const draftFrom = () => (draw.draft ? { x: draw.draft.points[0], y: draw.draft.points[1] } : undefined);
+  const aim = useRef<Point | null>(null); // pressed while a two-tap drawing waits for its end
+  const chain = useRef(false); // that drawing goes on from the line before it
+  const pinched = useRef(false); // two fingers moved the map meanwhile
+  // the next tap of a two-tap drawing. A line goes on from there until its last point is tapped again
+  const nextPoint = (p: Point, pointer: string) => {
+    const from = draftFrom();
+    const stop = linkable(draw.tool) && near(from, p, tipPx(pointer));
+    if (stop) draw.cancel();
+    const more = !stop && draw.commitArmed(...snap(p, draw.tool, pointer, { from }), !oneUse);
+    if (!more) setLinkAt(null);
+    const made = !stop || chain.current;
+    chain.current = more;
+    if (!more && made) usedOnce();
   };
   const checkpointAt = (p: Point) => {
     for (const u of shownUnits) {
@@ -417,13 +442,15 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     const all = withGroups(objs, [o]);
     setSel(!toggle ? toSel(all) : inSel(sel, o) ? dropSel(objs, sel, all) : addSel(objs, sel, all));
   };
-  // a line that was dragged onto a player sticks to it with that end
-  const relink = (id: string) => {
+  // a line that was dragged onto a player, a marker or another line's end sticks to it with that end
+  const relink = (id: string, pointer: string) => {
     const i = histRef.current.now.items.find((x) => x.id === id);
     if (!i || !linkable(i.type)) return;
     for (const n of [0, 1] as const) {
-      const l = i.ends?.[n] ? null : unitDot({ x: i.points[2 * n], y: i.points[2 * n + 1] });
-      if (l) draw.resize(id, `p${n}`, { x: l.x, y: l.y }, unit, l.id);
+      if (i.ends?.[n]) continue;
+      const end = (k: number) => ({ x: i.points[2 * k], y: i.points[2 * k + 1] });
+      const [q, l] = snap(end(n), i.type, pointer, { from: end(1 - n), not: [id] });
+      if (!sameSpot(q, end(n))) draw.resize(id, `p${n}`, q, unit, l);
     }
   };
 
@@ -495,7 +522,10 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   };
   const toolOn = (id: string) => (id === "ruler" || id === "pin" ? mode === id : draw.tool === id);
   const pickTool = (id: string) => {
-    if (!toolOn(id)) lastTool.current = id;
+    if (!toolOn(id)) {
+      lastTool.current = id;
+      setToolUse((o) => ({ ...Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 97) / 100])), [id]: (o[id] ?? 0) + 1 }));
+    }
     if (id === "ruler" || id === "pin") return changeMode(id);
     resetModes();
     if (id !== "select" && id !== "erase" && id !== "laser") reveal("drawings");
@@ -574,7 +604,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     else { draw.addText(e.p, text); usedOnce(); }
   };
 
-  const tapAt = (screen: Point, sameCheckpoint = false) => {
+  const tapAt = (screen: Point, pointer: string, sameCheckpoint = false) => {
     const p = toMap(screen);
     if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) return;
     const now = nowMs();
@@ -608,7 +638,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       return units.addPoint(routing, at, sameCheckpoint);
     }
     if (draw.tool === "text") return openEditor(undefined, p, "");
-    if (draw.tool === "rings") { draw.addRings(p); return usedOnce(); }
+    if (draw.tool === "rings") { draw.addRings(snap(p, "rings", pointer, { first: true })[0]); setLinkAt(null); return usedOnce(); }
     if (draw.tool === "erase" || draw.tool === "laser") return;
     if (mode === "ruler") return setPoints((old) => [...old, p]);
     if (mode === "pin") {
@@ -642,13 +672,16 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     pointers.current.set(e.pointerId, screen);
     // A second finger cancels whatever the first one started, so you can pinch
     if (pointers.current.size !== 1) {
-      draw.cancel();
+      // a drawing that waits for its next tap keeps waiting while you move the map
+      if (draw.armed) { draw.rest(); pinched.current = true; } else draw.cancel();
+      aim.current = null;
       dragRef.current = null;
       if (!carry.current) cancelTx(); // pinching while you carry something keeps it in your hand
       laserPos.current = null;
       setMarquee(null);
       return;
     }
+    pinched.current = false;
     if (held.current.down) held.current.used = true;
     // middle / right button, or Space held: a drag always moves the picture, and a click is that button's own action
     if ((mouse && e.button !== 0) || held.current.down) {
@@ -663,16 +696,12 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       if (mouse) { dropCarry(p, true); tap.current = null; }
       return; // touch puts it down when the tap ends, so you can still pinch
     }
-    if (draw.armed) {
-      const more = draw.commitArmed(...snap(p, tool));
-      if (!more) setLinkAt(null);
-      tap.current = null;
-      return more ? undefined : usedOnce();
-    }
+    if (draw.armed) { aim.current = p; return; } // it counts when you let go, so two fingers can still move the map
     if (tool === "erase") {
-      tap.current = null;
       erasing.current = false;
       dragRef.current = { kind: "erase" };
+      if (!mouse) return; // a finger rubs out when it moves or lets go: it may be the first of two that zoom
+      tap.current = null;
       return eraseAt(p);
     }
     if ((tool === "move" || tool === "select") && (mode === "move" || mode === "circle") && !replaying) {
@@ -713,7 +742,9 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
         const h = handlesOf(selItem, unit).find((o) => near(o, p, HANDLE * 0.9));
         if (h) {
           beginTx();
-          dragRef.current = { kind: "handle", id: selItem.id, h: h.id };
+          const n = Number(h.id[1]);
+          const joined = linkable(selItem.type) && !selItem.ends?.[n] ? endsAt(items, h).filter((e) => e.id !== selItem.id) : [];
+          dragRef.current = { kind: "handle", id: selItem.id, h: h.id, with: joined };
           tap.current = null;
           return;
         }
@@ -750,7 +781,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       tap.current = null;
       return kickFx();
     }
-    draw.start(...snap(p, tool));
+    chain.current = false;
+    draw.start(...snap(p, tool, e.pointerType, { first: true }));
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -761,8 +793,8 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       if (e.pointerType !== "mouse") return;
       const p = toMap(screen);
       if (carry.current) return moveTo(p.x - carry.current.x, p.y - carry.current.y);
-      if (draw.armed) draw.move(...snap(p, draw.tool));
-      else if (linkable(draw.tool)) snap(p, draw.tool); // shows which player the line would start on
+      if (draw.armed) draw.move(...snap(p, draw.tool, "mouse", { from: draftFrom() }));
+      else if (linkable(draw.tool) || centred(draw.tool)) snap(p, draw.tool, "mouse", { first: true }); // shows what the line would start on
       onHover?.(screen);
       if (draw.tool === "erase") {
         setCursor(p);
@@ -788,18 +820,28 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     } else if (drag?.kind === "unit") units.setStart(drag.id, { x: (p.x + drag.dx) / W, y: (p.y + drag.dy) / W });
     else if (drag?.kind === "cp") units.movePoint(drag.id, drag.i, { x: (p.x + drag.dx) / W, y: (p.y + drag.dy) / W });
     else if (drag?.kind === "handle") {
-      const [q, id] = snap(p, selItem?.type);
-      draw.resize(drag.id, drag.h, q, unit, id);
+      const ends = [{ id: drag.id, h: drag.h }, ...drag.with.map((o) => ({ id: o.id, h: `p${o.n}` }))];
+      const k = drag.h === "p0" ? 2 : 0; // its other end
+      const [q, id] = snap(p, selItem?.type, e.pointerType, { from: selItem ? { x: selItem.points[k], y: selItem.points[k + 1] } : undefined, not: ends.map((o) => o.id) });
+      ends.forEach((o) => draw.resize(o.id, o.h, q, unit, id));
     } else if (drag?.kind === "group") {
       if (!drag.moved && distance(drag.from, p) * view.current.scale < 4) return;
       drag.moved = true;
       moveTo(p.x - drag.from.x, p.y - drag.from.y);
     } else if (drag?.kind === "marquee") setMarquee({ x0: drag.from.x, y0: drag.from.y, x1: screen.x, y1: screen.y });
     else if (drag?.kind === "erase") {
+      if (tap.current) return;
       setCursor(p);
       eraseAt(p);
     } else if (laserPos.current) laserPos.current = p;
-    else if (draw.drawing) draw.move(...snap(p, draw.tool));
+    else if (aim.current && tap.current) return; // still a tap
+    else if (aim.current && chain.current) { // a drag is a line of its own, not the next one of the route
+      const [q, id] = snap(aim.current, draw.tool, e.pointerType, { first: true });
+      aim.current = null;
+      chain.current = false;
+      draw.start(q, id);
+      draw.move(...snap(p, draw.tool, e.pointerType, { from: q }));
+    } else if (draw.drawing && !pinched.current) draw.move(...snap(p, draw.tool, e.pointerType, { from: draftFrom() }));
     else onMove(before[0], screen, 1);
   };
 
@@ -828,14 +870,20 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     const drag = dragRef.current;
     const wasTap = tap.current;
     tap.current = null;
+    if (aim.current) {
+      const p = wasTap ? aim.current : toMap(getPoint(e));
+      aim.current = null;
+      return nextPoint(p, e.pointerType);
+    }
     dragRef.current = null;
     laserPos.current = null;
+    if (drag?.kind === "erase" && wasTap) eraseAt(toMap(wasTap));
     erasing.current = false;
     if (drag?.kind === "marquee" && !wasTap && marquee) finishMarquee(marquee, drag.how);
     setMarquee(null);
     const made = !draw.armed && !(wasTap && draw.twoTap) && (draw.draft?.points.length ?? 0) >= 4;
     draw.finish(!!wasTap);
-    if (drag?.kind === "group" && drag.moved && selItem) relink(selItem.id);
+    if (drag?.kind === "group" && drag.moved && selItem) relink(selItem.id, e.pointerType);
     if (!carry.current) endTx();
     if (!draw.armed) setLinkAt(null);
     if (draw.tool === "erase") setCursor(null);
@@ -859,12 +907,13 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       }
       else {
         if (plain && !add) clearSel();
-        tapAt(wasTap, tapShift.current);
+        tapAt(wasTap, e.pointerType, tapShift.current);
       }
     }
   };
 
   const onPointerCancel = () => {
+    aim.current = null;
     dragRef.current = null;
     laserPos.current = null;
     panOnly.current = null;
@@ -926,6 +975,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       if (keysOpen && e.key === "Escape") { e.preventDefault(); return setKeysOpen(false); }
       if (keysOpen && findKey(changes, page, comboOf(e)) !== "keys") return; // the window is in front
       if (e.key === "Escape") { e.preventDefault(); return stepBack(); }
+      if (e.key === "Enter" && draw.armed && linkable(draw.tool)) { e.preventDefault(); return draw.cancel(); }
       if (e.key === "Enter" && (routing || mode === "place")) { e.preventDefault(); return routing ? finishRoute() : putAway(); }
       const combo = comboOf(e);
       if (combo === " ") {
@@ -963,7 +1013,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   // ---------- what the page shows
   const name = adding ? adding.preset?.name ?? units.nextName(adding.kind) : units.units.find((u) => u.id === placing)?.name ?? "";
   const hint = carrying ? t.map.carryHint
-    : draw.armed ? t.map.armedHint
+    : draw.armed ? (linkable(draw.tool) && !oneUse ? t.map.chainHint : t.map.armedHint)
       : draw.tool !== "move" ? (t.draw.hints as Record<string, string>)[draw.tool]
         : mode === "place" ? (adding ? t.squad.addHint : t.squad.placeHint).replace("{name}", name)
           : mode === "route" ? t.crew.routeHint
@@ -981,6 +1031,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     space, unit, metres, draw, units, player, tl, replaying, hist, runs, items, pins, zones, zonesAll, shownUnits,
     hideSel: (what: Sel, h: boolean) => apply((s) => setHidden(s, mapId, what, h)), // in the replay
     sel, setSel, clearSel, selCount, hasSel, grouped, selItem, selUnit, selBox, deleteSel, duplicateSel, stackSel, groupSel, ungroupSel,
+    toolUse, selectable: objs.length > 0,
     show, setShow, reveal, numbers, setNumbers, oneUse, setOneUse, newType, setNewType, carryOn, setCarryOn, carrying,
     mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, pickTool, toolOn, run,
     routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, dropAll,

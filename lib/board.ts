@@ -87,6 +87,25 @@ export function reorder(s: BoardState, map: string, sel: Sel, dir: "front" | "ba
   return patch(s, map, toSel(was), (v, k) => ({ ...v, o: place.get(`${k}:${idOf(k, v)}`) }));
 }
 
+type Spot = { x: number; y: number };
+export const sameSpot = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y) < 0.15; // a share link rounds to 0.1
+const isLine = (i: Item) => i.type === "line" || i.type === "arrow";
+const tip = (i: Item, at: number) => ({ x: i.points.at(at)!, y: i.points.at(at + 1)! });
+// Where another line can join a drawing: its ends, or the middle of range rings and the point of a cone
+export const tipsOf = (i: Item): Spot[] =>
+  isLine(i) || i.type === "pen" || i.type === "highlight" ? [tip(i, 0), tip(i, -2)] : i.type === "cone" || i.type === "rings" ? [tip(i, 0)] : [];
+export function nearest(spots: Spot[], p: Spot, reach: number): Spot | null {
+  let best: Spot | null = null, far = reach;
+  for (const q of spots) {
+    const d = Math.hypot(q.x - p.x, q.y - p.y);
+    if (d <= far) { far = d; best = { x: q.x, y: q.y }; }
+  }
+  return best;
+}
+// Line ends that lie on this spot and hold no player: they move together
+export const endsAt = (items: Item[], q: Spot) =>
+  items.filter(isLine).flatMap((i) => ([0, 1] as const).filter((n) => !i.ends?.[n] && sameSpot(tip(i, 2 * n), q)).map((n) => ({ id: i.id, n })));
+
 // Move the selection by dx, dy (map units) as one stiff block: when one object reaches the edge, all of them stop.
 // Always called with the board as it was when the drag began, so nothing drifts.
 export function moveSel(s: BoardState, map: string, metres: number, sel: Sel, dx: number, dy: number, { w, h }: Space = square): BoardState {
@@ -121,7 +140,7 @@ export function moveSel(s: BoardState, map: string, metres: number, sel: Sel, dx
   }
   if (!dx && !dy) return s;
   const at = <T extends { x: number; y: number }>(p: T, tall = h) => ({ ...p, x: p.x + dx / w, y: p.y + dy / tall });
-  return patch(s, map, { ...sel, circles }, (v, k) => {
+  const next = patch(s, map, { ...sel, circles }, (v, k) => {
     if (k === "units") return { ...v, path: (v as Unit).path.map((p) => at(p, w)) } as Unit;
     if (k !== "items") return at(v as Marker) as Thing;
     const i = v as Item;
@@ -129,6 +148,14 @@ export function moveSel(s: BoardState, map: string, metres: number, sel: Sel, dx
     const ends = i.ends?.map((id) => (id && sel.units.includes(id) ? id : null));
     return { ...i, ends: ends?.some(Boolean) ? ends : undefined, points: i.points.map((n, j) => n + (j % 2 ? dy : dx)) };
   });
+  // lines that end on a marker follow it
+  const still = s.items.filter((i) => i.map === map && !sel.items.includes(i.id));
+  const pulled = s.pins.filter((m) => m.map === map && sel.pins.includes(m.id)).flatMap((m) => endsAt(still, { x: m.x * w, y: m.y * h }));
+  if (!pulled.length) return next;
+  return { ...next, items: next.items.map((i) => {
+    const mine = pulled.filter((e) => e.id === i.id);
+    return mine.length ? { ...i, points: i.points.map((v, j) => (mine.some((e) => e.n === j >> 1) ? v + (j % 2 ? dy : dx) : v)) } : i;
+  }) };
 }
 
 // Copies next to the originals. Circles are left out: a map has each one once.

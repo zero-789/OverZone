@@ -3,7 +3,7 @@
 import Konva from "konva";
 import NextImage from "next/image";
 import { flushSync } from "react-dom";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Group, Image as KImage, Layer, Rect, Stage, Text } from "react-konva";
 import nameData from "@/data/names.json";
 import spawnData from "@/data/spawns.json";
@@ -26,12 +26,12 @@ import Icon, { IconName } from "./Icons";
 import { KeysWindow, useKeyText, useTip } from "./Keymap";
 import MapTiles, { warmTiles } from "./MapTiles";
 import { MapGrid, MapNames, MapSpawns, Place, Spawn, Spot, spotShown, typed } from "./MapLabels";
-import { FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, UiTip, canFull, chip } from "./MapUi";
+import { FloatBar, FloatWin, IconBtn, Kbd, Section, SwitchRow, TipBox, canFull, chip, useAside, useTips } from "./MapUi";
 import Scroller from "./Scroller";
 import ReplayPanel, { Transport } from "./Replay";
 import { RosterPanel } from "./Squad";
 import StrategyMenu, { PlanWindow } from "./StrategyMenu";
-import { StylePanel, ToolDock } from "./ToolDock";
+import { HandHint, StylePanel, ToolDock } from "./ToolDock";
 import { Point, View, clamp, useBoard } from "./useBoard";
 import { useLightMove } from "./useLightMove";
 import { useToolPage } from "./useToolPage";
@@ -88,6 +88,7 @@ function CustomMapImage({ url }: { url: string }) {
 // openMap: a link to one map (/maps?map=rondo)
 export default function MapViewer({ openMap, openPlan }: { openMap?: string; openPlan?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const { ui, tips } = useTips(rootRef);
   const boxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   const styleRef = useRef<HTMLDivElement>(null);
@@ -132,12 +133,10 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const [replay, setReplay] = usePref<ReplayShow>("replay", replayAll);
   const [spawnKinds, setSpawnKinds] = usePref("spawnKinds", ["vehicles", "boats", "gliders"]);
   const [hiddenVeh, setHiddenVeh] = usePref<string[]>("hiddenVeh", []);
-  const [fixedOnly, setFixedOnly] = usePref("fixedOnly", false);
   const [dockPinned, setDockPinned] = usePref("dockPinned", true);
   const [showGrid, setShowGrid] = usePref("grid", true);
   const [showNames, setShowNames] = usePref("names", true);
   const [spotTip, setSpotTip] = useState<Tip | null>(null);
-  const [ui, setUi] = useState<UiTip | null>(null);
   const [diameter, setDiameter] = useState(1000);
   const [zone, setZone] = useState<number | undefined>();
   const [spawnsOn, setSpawnsOn] = usePref("spawns", false);
@@ -180,7 +179,8 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const vehList = spawn
     ? [...new Set(spawn.layers.filter((l) => typed.includes(l.id) && spawnKinds.includes(l.id)).flatMap((l) => l.groups.flatMap((g) => g.vehicles ?? [])))]
     : [];
-  const spotOn = (spot: Spot) => !!spawn && spawnsOn && spotShown(spawn, spot, spawnKinds, hiddenVeh, fixedOnly);
+  const spotOn = (spot: Spot) => !!spawn && spawnsOn && spotShown(spawn, spot, spawnKinds, hiddenVeh);
+  const everything = !!spawn && !hiddenVeh.length && spawn.layers.every((l) => spawnKinds.includes(l.id));
   useLightMove(stageRef, view);
   // on a narrow screen the colours fill the row: the map buttons go above them (--lift)
   useEffect(() => {
@@ -297,6 +297,9 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     },
   });
   const { player, tl, replaying, mode } = b;
+  const playing = useSyncExternalStore(player.subscribe, () => player.get().playing);
+  const phone = size.width < 640; // room for one window at a time
+  const aside = useAside(panelOpen, setPanelOpen, replaying || (phone && b.busy)), panelShown = aside.shown;
   useToolPage(stageRef, () => {
     b.wake();
     cancelAnimationFrame(viewRaf.current);
@@ -369,6 +372,9 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const playReplay = () => {
     const at = player.get().t;
     if (at === null) { b.putAway(); b.clearSel(); }
+    aside.again(); // you want to see it: the windows go out of the way
+    setVehOpen(false);
+    setLayersOpen(false);
     player.play();
   };
 
@@ -440,7 +446,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       ...(undoMap ? { undo: undoMap } : {}),
       stopView: () => cancelAnimationFrame(anim.current),
       esc: () => (layersOpen ? (setLayersOpen(false), true) : false),
-      panel: () => setPanelOpen(!panelOpen), dock: () => setDockPinned(!dockPinned), layers: () => setLayersOpen(!layersOpen),
+      panel: aside.flip, dock: () => setDockPinned(!dockPinned), layers: () => setLayersOpen(!layersOpen),
       grid: () => setShowGrid(!showGrid), names: () => setShowNames(!showNames), spawns: () => setSpawnsOn(!spawnsOn), lock: () => setLocked(!locked),
       circles: () => { b.changeMode("circle"); setTab("circles"); }, save: () => void download(), savePlan: () => setPlans("save"), openPlan: () => setPlans("open"), sharePlan: () => setPlans("share"), full: toggleFull,
       zoomIn: () => zoom(1.5), zoomOut: () => zoom(1 / 1.5), fit: resetView, prevMap: () => nextMap(-1), nextMap: () => nextMap(1),
@@ -456,7 +462,6 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     { id: "rivals", label: t.rivals.tab },
     { id: "replay", label: t.map.tabReplay },
   ];
-  const phone = size.width < 640; // room for one window at a time
   const circleBtn = "size-9 sm:size-10";
   const zoomPair = (
     <>
@@ -469,17 +474,11 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
   const namesBtn = places && <IconBtn icon="tag" label={tip(t.map.names, "names")} active={showNames} onClick={() => setShowNames(!showNames)} />;
 
   return (
-    <div ref={rootRef} className="relative h-full min-h-0 select-none overflow-hidden bg-[#050d18]"
+    <div ref={rootRef} data-watch={(playing && !panelShown) || undefined} className="relative h-full min-h-0 select-none overflow-hidden bg-[#050d18]"
       onContextMenu={(e) => e.preventDefault()}
-      onMouseOver={(e) => {
-        const el = window.matchMedia("(hover: hover)").matches && (e.target as HTMLElement).closest<HTMLElement>("[data-tip]"); // no tips stuck after a tap
-        if (!el) return setUi(null);
-        const r = el.getBoundingClientRect();
-        const root = rootRef.current!.getBoundingClientRect();
-        setUi({ text: el.dataset.tip!, x: r.left - root.left, y: r.top - root.top, w: r.width, h: r.height, rw: root.width, rh: root.height });
-      }}
+      {...tips}
       onPointerMove={showCoords}
-      onMouseLeave={() => { setUi(null); if (coordsRef.current) coordsRef.current.hidden = true; }}>
+      onMouseLeave={() => { tips.onMouseLeave(); if (coordsRef.current) coordsRef.current.hidden = true; }}>
       <div
         ref={boxRef}
         {...b.padProps}
@@ -494,7 +493,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
             </Group>
             {showGrid && <MapGrid scale={view.scale} step={bigStep} />}
             {places && showNames && <MapNames places={places} scale={view.scale} />}
-            {spawn && spawnsOn && <MapSpawns spawn={spawn} scale={view.scale} kinds={spawnKinds} hidden={hiddenVeh} fixedOnly={fixedOnly} />}
+            {spawn && spawnsOn && <MapSpawns spawn={spawn} scale={view.scale} kinds={spawnKinds} hidden={hiddenVeh} />}
           </Layer>
 
           {/* 2: everything you add */}
@@ -529,11 +528,11 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       <StrategyMenu board={b.hist.now} map={map} allMaps={allMaps} win={plans} setWin={setPlans} named={named} setNamed={setNamed} said={said} setSaid={setSaid} planId={planId} onOpen={showPlan} onAddMap={custom.put} onDownload={() => void download()} busy={busy} />
 
       {/* one strip at the top: the replay while it runs, or why the map does not move */}
-      {replaying && tl && !(panelOpen && tab === "replay") && (
-        <div className="absolute left-1/2 top-3 z-20 max-lg:top-[4.75rem] float flex w-[min(30rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-2xl p-2">
-          <div className="min-w-0 flex-1"><Transport player={player} tl={tl} onPlay={playReplay} /></div>
+      {replaying && tl && !(panelShown && tab === "replay") && (
+        <FloatBar saveKey="zxfps.replayBar" className="absolute left-1/2 top-3 z-30 max-lg:top-[4.75rem] float flex w-[min(31rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-2xl p-2 pl-0.5 max-sm:py-0.5 max-sm:pr-0.5 short:py-0.5">
+          <div className="min-w-0 flex-1"><Transport slim player={player} tl={tl} onPlay={playReplay} /></div>
           <IconBtn icon="close" label={`${t.replay.close} (Esc)`} onClick={player.stop} />
-        </div>
+        </FloatBar>
       )}
       {locked && !replaying && !b.routing && mode !== "place" && (
         <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg float py-1 pl-3 pr-1 text-sm max-md:top-16">
@@ -545,11 +544,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       {/* Bottom dock: every tool. Pin it open, or leave it folded and hover to bring it out. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]">
         <div ref={styleRef} data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
-          {b.hint && (
-            <p className="max-w-full truncate rounded-lg border border-edge bg-black/85 px-3 py-1 text-xs text-muted">
-              {b.hint}
-            </p>
-          )}
+          <HandHint b={b} />
           <StylePanel b={b} />
         </div>
         <ToolDock b={dock} pinned={dockPinned} setPinned={setDockPinned} />
@@ -567,12 +562,12 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       {/* Map controls, outside the panel */}
       <div className={`absolute bottom-[calc(4.5rem+var(--lift,0px)+env(safe-area-inset-bottom))] pointer-coarse:bottom-[calc(5.125rem+var(--lift,0px)+env(safe-area-inset-bottom))] right-3 flex flex-col items-end gap-2 min-[1440px]:bottom-3 ${vehOpen ? "z-30" : "z-20"}`}>
         {/* on a wide screen or a phone on its side it moves to the left, so the side window never covers it */}
-        <div className="float flex flex-col overflow-hidden rounded-xl max-sm:hidden min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-[calc(0.75rem+env(safe-area-inset-left))] max-[1439px]:landscape:short:bottom-[4.75rem] max-[1439px]:landscape:pointer-coarse:bottom-[calc(5.125rem+var(--lift,0px)+env(safe-area-inset-bottom))]!">
+        <div data-map-tools className="float flex flex-col overflow-hidden rounded-xl max-sm:hidden min-[1440px]:fixed min-[1440px]:bottom-16 min-[1440px]:left-3 max-[1439px]:landscape:fixed max-[1439px]:landscape:bottom-[7.5rem] max-[1439px]:landscape:left-[calc(0.75rem+env(safe-area-inset-left))] max-[1439px]:landscape:short:bottom-[4.75rem] max-[1439px]:landscape:pointer-coarse:bottom-[calc(5.125rem+var(--lift,0px)+env(safe-area-inset-bottom))]!">
           <span className="contents short:pointer-coarse:hidden">{zoomPair}</span>{homeBtn}{fullBtn}{namesBtn}
         </div>
 
             {spawn && spawnsOn && vehOpen && (
-          <div className={`absolute bottom-[3.5rem] pointer-coarse:bottom-[4rem] right-0 max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl float p-3 ${panelOpen ? "sm:right-[19.25rem]" : "sm:portrait:right-12 min-[1440px]:right-0"}`}>
+          <div className={`absolute bottom-[3.5rem] pointer-coarse:bottom-[4rem] right-0 max-h-[min(26rem,calc(100dvh-16rem-var(--lift,0px)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-xl float p-3 ${panelShown ? "sm:right-[19.25rem]" : "sm:portrait:right-12 min-[1440px]:right-0"}`}>
             <div className="mb-1 flex items-center justify-between">
               <p className="text-xs font-bold text-muted">{t.map.spawns}</p>
               <button onClick={() => setVehOpen(false)} aria-label={t.map.close}
@@ -580,6 +575,10 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                 <Icon name="close" className="size-4" />
               </button>
             </div>
+            <button aria-pressed={everything} onClick={() => { setSpawnKinds(everything ? [] : Object.keys(t.map.layerNames)); setHiddenVeh([]); }}
+              className={`glow mb-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-3 text-sm font-bold ${everything ? "border-accent bg-accent text-bg" : "border-accent text-text"}`}>
+              <Icon name={everything ? "eyeOff" : "eye"} className="size-5" /> {everything ? t.map.hideAll : t.map.showAll}
+            </button>
             {spawn.layers.map((l, n) => {
               const on = spawnKinds.includes(l.id);
               return (
@@ -596,7 +595,6 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
             })}
             {vehList.length > 0 && <>
             <p className="mt-3 border-t border-line pt-3 text-xs font-bold text-muted">{t.map.types}</p>
-            <SwitchRow label={t.map.fixedOnly} on={fixedOnly} toggle={() => setFixedOnly(!fixedOnly)} />
             <div className="mt-2 flex flex-wrap gap-1">
               {vehList.map((v) => {
                 const on = !hiddenVeh.includes(v);
@@ -636,7 +634,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       </div>
 
       {/* Compact floating window: drag by the title, F folds it */}
-      <FloatWin saveKey="zxfps.mapWin" side="right" open={panelOpen} onToggle={() => { setPanelOpen(!panelOpen); if (phone) setVehOpen(false); }}
+      <FloatWin saveKey="zxfps.mapWin" side="right" open={panelShown} onToggle={() => { aside.flip(); if (phone) setVehOpen(false); }}
         foldKey={panelKey} foldLabel={t.map.fold} openLabel={t.map.panel} tabs={tabs} tab={tab} onTab={(id) => setTab(id as Tab)}
         title={<span className="display truncate pl-2 text-2xl leading-none max-sm:text-xl">{map.name}</span>}
         className={`transition-opacity duration-500 ${panelReady ? "opacity-100" : "pointer-events-none opacity-0"}`}>

@@ -10,7 +10,7 @@ import { FeedEvent, digitsToTime, toSeconds, tournaments, validTime, youtubeId }
 import type { UnitKind } from "@/lib/units";
 import Icon from "./Icons";
 import { useKeyText, useTip } from "./Keymap";
-import { FloatWin } from "./MapUi";
+import { FloatWin, useAside } from "./MapUi";
 import StreamBoard from "./StreamBoard";
 
 const field = "w-full rounded-md border border-line bg-bg px-2 py-1.5 text-sm text-text placeholder:text-muted";
@@ -32,6 +32,9 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
   const tip = useTip();
   const [videoOn, setVideoOn] = useState(true);
   const [open, setOpen] = useState(() => window.innerWidth >= 768 && window.innerHeight > 560); // folded on phones, so the video shows first
+  const [busy, setBusy] = useState(false);
+  const aside = useAside(open, setOpen, busy); // a tool is in hand on a phone
+  const watch = () => { if (window.innerWidth < 640) setOpen(false); }; // there the window lies on the video
   const [tab, setTab] = useState<Tab>("games");
   const ov = useOverrides();
   const [jump, setJump] = useState(0); // bumps on every game click, so the open game restarts
@@ -69,7 +72,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
   // previous / next game across days
   const order = event.days.flatMap((d) => d.matches.map((m) => ({ day: d.day, n: m.n })));
   const at = order.findIndex((g) => g.day === day.day && g.n === match.n);
-  const go = (g: { day: number; n: number }) => { setDayNo(g.day); setN(g.n); setJump((j) => j + 1); };
+  const go = (g: { day: number; n: number }) => { setDayNo(g.day); setN(g.n); setJump((j) => j + 1); watch(); };
   const goPrev = at > 0 ? () => go(order[at - 1]) : undefined;
   const goNext = at >= 0 && at < order.length - 1 ? () => go(order[at + 1]) : undefined;
 
@@ -92,7 +95,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
   // same window as Maps; it is remounted with the game, and reads its saved spot back, so it never jumps
   const overlay = (roster: (kind: UnitKind) => React.ReactNode) => (
     <FloatWin saveKey={winKey} side="left" start={{ x: 12, y: window.innerWidth < 640 ? 56 : 12 }}
-      open={open} onToggle={() => setOpen(!open)} foldKey={panelKey} foldLabel={t.feed.hideBar} openLabel={t.feed.showBar}
+      open={aside.shown} onToggle={aside.flip} foldKey={panelKey} foldLabel={t.feed.hideBar} openLabel={t.feed.showBar}
       tabs={tabs} tab={shownTab} onTab={(id) => setTab(id as Tab)} bottom={132}
       title={
         <>
@@ -201,7 +204,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
     <div className="h-full">
       <h1 className="sr-only">{event.name}</h1>
       <StreamBoard key={gameKey} src={src} frameKey={`${id}-${seek}-${stop}-${jump}`} board={`stream:${gameKey}`}
-        title={`${event.name} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} empty={<FirstLink onSave={(video) => save({ video, start: "0:00", end: "" })} />} onPanel={() => setOpen(!open)} overlay={overlay}
+        title={`${event.name} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} empty={<FirstLink onSave={(video) => save({ video, start: "0:00", end: "" })} />} onPanel={aside.flip} onBusy={setBusy} onPlay={watch} overlay={overlay}
         clip={{ start: seek, end: stop > seek ? stop : 0 }} onPrev={goPrev} onNext={goNext} />
     </div>
   );

@@ -96,7 +96,7 @@ export function KeysWindow({ page, children }: { page: Page; children?: React.Re
     );
   };
   return (
-    <div className="absolute inset-0 z-40 grid place-items-center bg-black/60 p-3" onPointerDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="absolute inset-0 z-40 grid place-items-center bg-black/60 p-3" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div role="dialog" aria-modal="true" aria-label={t.keys.title} className="float flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl">
         <div className="float-head flex shrink-0 items-center gap-2 py-1 pl-4 pr-1">
           <h2 className="display flex-1 text-2xl leading-none">{t.keys.title}</h2>
