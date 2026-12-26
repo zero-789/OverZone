@@ -39,7 +39,7 @@
       "val": "Valorant",
       "dota": "Dota 2",
       "fgc": "Street Fighter",
-      "ow": "Overwatch"
+      "ow": "Overwatch", "fn": "Fortnite", "apex": "Apex Legends", "rl": "Rocket League", "cod": "Call of Duty", "r6": "Rainbow Six Siege", "sc": "StarCraft II", "sm": "Super Smash Bros.", "tk": "Tekken", "mk": "Mortal Kombat"
     },
     "gamesAlso": {
       "lol": "lol leagueoflegends",
@@ -50,7 +50,7 @@
       "val": "vct",
       "dota": "dota2 ti",
       "fgc": "sf fgc fighting",
-      "ow": "ow"
+      "ow": "ow", "fn": "fn battle royale", "apex": "algs", "rl": "rlcs", "cod": "codm warzone", "r6": "rainbow r6s", "sc": "sc2", "sm": "ssbm ssbu melee ultimate", "tk": "fgc fighting", "mk": "mk fgc fighting"
     },
     "chapters": {
       "loss": {
