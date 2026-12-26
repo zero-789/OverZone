@@ -2,9 +2,9 @@ import type { Track } from "./mix";
 
 // The big catalogue: Audius (open licence, its own servers). Nothing is loaded from there before the visitor searches or picks a style.
 // Their terms: name the artist, link the song, keep nothing longer than the visit, show their privacy policy and terms (the songs window does).
-// shortcut: works without a key while it is a test. Put a free key from https://api.audius.co/plans in NEXT_PUBLIC_AUDIUS_KEY before the page goes live
-const API = "https://api.audius.co/v1/tracks/", APP = "OverZone", KEY = process.env.NEXT_PUBLIC_AUDIUS_KEY;
-const who = KEY ? `api_key=${KEY}` : `app_name=${APP}`;
+// The key is public by design (it only names the app, 500,000 calls a month), so it can stand in the code.
+// shortcut: one free key for all visitors, take a bigger plan at https://api.audius.co/plans when the calls run out
+const API = "https://api.audius.co/v1/tracks/", who = "api_key=0xfcb00547d3852cefe8e6851239a16dd75a29fbd8";
 
 // how Audius finds each style. sure = only artists Audius has verified: used where there are enough of them
 export const styles = {
