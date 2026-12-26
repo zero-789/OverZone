@@ -5,9 +5,9 @@ import { hear } from "@/lib/mix";
 import { BARS, flight, type Light } from "@/lib/flight";
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-type Props = { pic: string; color: string; deep: string; day: number; still: boolean }; // day: 0 = deep night, 1 = the sun is up
-// Listens to the music and flies: the picture itself is drawn in lib/flight.ts
-export default function Arena({ pic, color, deep, day, still }: Props) {
+type Props = { color: string; deep: string; day: number; still: boolean }; // day: 0 = deep night, 1 = the sun is up
+// Listens to the music: the picture itself is drawn in lib/flight.ts
+export default function Arena({ color, deep, day, still }: Props) {
   const ref = useRef<HTMLCanvasElement>(null), now = useRef({ color, deep, day }), view = useRef<ReturnType<typeof flight>>(null), tap = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { now.current = { color, deep, day }; }, [color, deep, day]);
   useEffect(() => {
@@ -22,7 +22,7 @@ export default function Arena({ pic, color, deep, day, still }: Props) {
       wake = ts;
       const dt = Math.min(0.05, (ts - last) / 1000), on = !still && hear(bin), e = still ? 1 : 1 - Math.exp(-dt * 2.2), c = rgb(now.current.color), d = rgb(now.current.deep); last = ts;
       l.c = l.c.map((v, i) => v + (c[i] - v) * e); l.b = l.b.map((v, i) => v + (d[i] - v) * e); l.day += (now.current.day - l.day) * e * 0.6;
-      if (still) { l.bars.fill(0.35); return V.draw(l, 1); }
+      if (still) { l.bars.fill(0.35); return V.draw(l); }
       l.time += dt; l.tapAge += dt; since += dt;
       if (tap.current) { const r = cv.getBoundingClientRect(); l.tap = V.ground(((tap.current.x - r.left) / r.width) * 2 - 1, 1 - ((tap.current.y - r.top) / r.height) * 2); l.tapAge = 0; tap.current = null; }
       // the bass drum: the lowest tones, measured against how loud they have been lately, so a quiet song hits too
@@ -36,7 +36,7 @@ export default function Arena({ pic, color, deep, day, still }: Props) {
         l.bars[i] += (to - l.bars[i]) * (1 - Math.exp(-dt * (to > l.bars[i] ? 22 : 4))); sum += l.bars[i];
       }
       l.all += (sum / BARS - l.all) * (1 - Math.exp(-dt * 5));
-      V.draw(l, dt);
+      V.draw(l);
       slow = Math.max(0, slow + (dt > 0.024 ? 2 : -1)); if (slow > 60) { slow = 0; V.softer(); } // a weak device gets a softer picture instead of a stutter
     };
     raf = requestAnimationFrame(draw);
@@ -44,10 +44,5 @@ export default function Arena({ pic, color, deep, day, still }: Props) {
     box.addEventListener("pointerup", touch);
     return () => { cancelAnimationFrame(raf); watch.disconnect(); box.removeEventListener("pointerup", touch); V.end(); view.current = null; };
   }, [still]);
-  useEffect(() => {
-    let gone = false;
-    void fetch(`/wall/${pic}-land.webp`).then((r) => r.blob()).then((b) => createImageBitmap(b)).then((img) => { if (gone || !view.current) img.close(); else view.current.show(img); }).catch(() => {}); // no picture: the sky alone
-    return () => { gone = true; };
-  }, [pic, still]);
   return <canvas ref={ref} aria-hidden className="arena" />;
 }

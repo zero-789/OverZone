@@ -47,9 +47,9 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, link
         <Live />
         <div className="relative min-w-0 flex-1">
           <p className="display truncate text-3xl leading-tight sm:text-4xl">{now?.t ?? h.getting}</p>
-          <p className="truncate font-semibold opacity-90">{mix.mixing && mix.next ? h.mixing.replace("{name}", mix.next.t) : now?.a ?? h.moods[mix.mood]}</p>
+          <p className="truncate font-semibold opacity-90">{mix.into ? h.mixing.replace("{name}", mix.into.t) : now?.a ?? h.moods[mix.mood]}</p>
         </div>
-        <button onClick={() => onMusic(!mix.on)} aria-label={mix.on ? h.pauseMusic : h.playMusic} title={mix.on ? h.pauseMusic : h.playMusic} className="glow relative grid size-14 shrink-0 place-items-center rounded-full bg-text text-bg"><Icon name={mix.on ? "pause" : "play"} className="size-6" /></button>
+        <button onClick={() => onMusic(!mix.on)} aria-label={mix.on ? h.pause : h.play} title={mix.on ? h.pause : h.play} className="glow relative grid size-14 shrink-0 place-items-center rounded-full bg-text text-bg"><Icon name={mix.on ? "pause" : "play"} className="size-6" /></button>
         <button onClick={onSkip} aria-label={h.skip} title={h.skip} className="glow relative grid size-11 shrink-0 place-items-center rounded-full"><Icon name="next" className="size-6" /></button>
       </div>
       <label className="mt-3 flex min-h-11 items-center gap-3"><Icon name="volume" className="size-5 shrink-0 text-muted" /><span className="sr-only">{h.volume}</span><input type="range" min={0} max={1} step={0.02} value={volume} onChange={(e) => onVolume(+e.target.value)} className="min-w-0 flex-1 accent-[var(--c)]" /></label>

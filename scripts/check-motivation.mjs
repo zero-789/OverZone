@@ -13,6 +13,7 @@ for (const q of quotes) {
   assert(q.who && q.l.length && q.s && q.u.startsWith("https://"), `${q.id}: no name, words or source`);
   assert(h.chapters[q.c] && (h.games[q.g] || q.g === ""), `${q.id}: unknown chapter or game`);
   assert(!q.v || (/^[\w-]{11}$/.test(q.v[0]) && q.u.includes(q.v[0]) && q.v[2] - q.v[1] > 3 && q.v[2] - q.v[1] < 40), `${q.id}: clip`);
+  assert(!q.r || q.r === "coach", `${q.id}: only players and coaches`);
   assert(!q.pic || faces[q.pic], `${q.id}: no picture ${q.pic}`);
 }
 for (const k of Object.keys(h.topics)) if (k !== "auto") assert(quotes.filter((q) => q.c === k || q.k?.includes(k)).length >= 15, `${k}: too few quotes`);
