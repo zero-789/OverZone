@@ -6,9 +6,9 @@ import { arm } from "./sound";
 // The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it (play(true): softly, 2 s after opening), and stops it when you leave (pause(true)).
 // Songs of nearly the same tempo are blended over 8 bars with both on the same beat, and the basses swap in the middle.
 // Songs that don't fit (another style or tempo) get a break: the old one thins out into an echo, the new one lands on the beat.
-export type Mood = "game" | "road" | "rest" | "mine";
-export type Track = { id: string; set: Mood; t: string; a?: string; bpm?: number; bars?: number; by?: string; p?: string; file?: Blob };
-type Deck = Run & { tr: Track; len: number; due: number; src: AudioBufferSourceNode; low: BiquadFilterNode; high: BiquadFilterNode; send: GainNode; gain: GainNode };
+export type Mood = "game" | "road" | "rest" | "mine" | "net"; // net = a list the visitor made with the search or a style; in music.json: a song that stands only in its styles
+export type Track = { id: string; set: Mood; t: string; a?: string; bpm?: number; bars?: number; by?: string; p?: string; st?: string[]; file?: Blob; url?: string; link?: string; bad?: boolean; sure?: boolean }; // url, link, bad, sure = a song of Audius: its sound, its page, rude words, an artist they verified
+type Deck = Run & { tr: Track; up: number; len: number; due: number; src: AudioBufferSourceNode; low: BiquadFilterNode; high: BiquadFilterNode; send: GainNode; gain: GainNode };
 type State = { on: boolean; blocked: boolean; mood: Mood; now: Track | null; next: Track | null; into: Track | null };
 
 export const tracks = data as Track[];
@@ -23,11 +23,11 @@ function set(p: Partial<State>) {
 
 let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush: BiquadFilterNode, up: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
-let own: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1, under = 1;
+let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1, under = 1;
 let opened = 0, rising = false, riseAt = 0; // the music comes in slowly: when the page opened, still to do, and when it began (time of the mixer)
 const WAIT = 2, RISE = 15; // s after opening the page, and s until the music is whole
 
-const list = (m: Mood) => (m === "mine" ? own : tracks.filter((x) => x.set === m));
+const list = (m: Mood) => (m === "mine" ? own : m === "net" ? net : tracks.filter((x) => x.set === m));
 const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song
 const hz = (x: number) => 300 * (20000 / 300) ** x;
 
@@ -45,8 +45,16 @@ function build() {
   bus.connect(ear);
   return c;
 }
+// Songs from elsewhere come in every loudness: bring them to the level of ours
+function level(buf: AudioBuffer) {
+  let sum = 0, n = 0;
+  for (let c = 0; c < Math.min(2, buf.numberOfChannels); c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i += 97) { sum += d[i] * d[i]; if (!c) n++; } }
+  return Math.min(1.8, 10 ** ((-11 - 10 * Math.log10((sum * (buf.numberOfChannels > 1 ? 1 : 2)) / n + 1e-9)) / 20));
+}
+let fetching: AbortController | null = null; // a song nobody waits for any more stops loading
 async function sound(tr: Track) {
-  const bytes = tr.file ? await tr.file.arrayBuffer() : await fetch(`/music/v1/${tr.id}.mp3`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); });
+  fetching?.abort(); const { signal } = fetching = new AbortController();
+  const bytes = tr.file ? await tr.file.arrayBuffer() : await fetch(tr.url ?? `/music/v1/${tr.id}.mp3`, { signal }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); });
   return build().decodeAudioData(bytes);
 }
 function deck(tr: Track, buf: AudioBuffer, t0: number, r0 = 1, a = t0, b = t0): Deck {
@@ -57,10 +65,11 @@ function deck(tr: Track, buf: AudioBuffer, t0: number, r0 = 1, a = t0, b = t0): 
   src.buffer = buf; src.loop = true; src.loopEnd = Math.min(len, buf.duration);
   src.playbackRate.setValueAtTime(r0, t0);
   if (b > a) { src.playbackRate.setValueAtTime(r0, a); src.playbackRate.linearRampToValueAtTime(1, b); }
-  src.connect(low).connect(high).connect(gain).connect(bus); high.connect(send).connect(echo);
+  const trim = c.createGain(); trim.gain.value = tr.bpm ? 1 : level(buf);
+  src.connect(trim).connect(low).connect(high).connect(gain).connect(bus); high.connect(send).connect(echo);
   src.start(t0);
   src.onended = () => { gain.disconnect(); send.disconnect(); };
-  return { tr, len, due: len, src, low, high, gain, send, t0, off: 0, r0, r1: 1, a, b };
+  return { tr, up: 0, len, due: len, src, low, high, gain, send, t0, off: 0, r0, r1: 1, a, b };
 }
 
 // the next song: the one after this in the list. A new mood starts with a song whose tempo fits what is playing
@@ -145,23 +154,29 @@ function steady(d: Deck, T: number) { // no more tempo changes from T on
   d.b = T;
   d.r1 = r;
 }
+function leave(a: Deck, T: number, D: number) { // fade out. A song that is still coming in (quick presses) goes down from where it is: two curves at once are an error
+  const g = a.gain.gain;
+  if (T >= a.up) return g.setValueCurveAtTime(curve(false), T, D);
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(T); else g.cancelScheduledValues(T); // Firefox lacks the first
+  g.setTargetAtTime(0, T, D / 4);
+}
 function blend(a: Deck, T: number, bars: number) {
   steady(a, T);
   const bpm = a.tr.bpm! * a.r1, beat = 60 / bpm, D = bars * 4 * beat, mid = T + D / 2, r = matchRate(bpm, ready!.tr.bpm!) ?? 1;
   const b = coming = deck(ready!.tr, ready!.buf, T, r, T + D, T + D + 32 * beat);
-  b.gain.gain.setValueCurveAtTime(curve(true), T, D / 2);
+  b.gain.gain.setValueCurveAtTime(curve(true), T, D / 2); b.up = mid;
   b.low.gain.setValueAtTime(-28, T); b.low.gain.setValueAtTime(-28, mid - beat); b.low.gain.linearRampToValueAtTime(0, mid);
   a.low.gain.setValueAtTime(0, mid - beat); a.low.gain.linearRampToValueAtTime(-28, mid);
   a.high.frequency.setValueAtTime(10, mid); a.high.frequency.exponentialRampToValueAtTime(500, T + D);
-  a.gain.gain.setValueCurveAtTime(curve(false), mid, D / 2);
+  leave(a, mid, D / 2);
   a.src.stop(T + D + 0.1);
   swapAt = mid;
 }
 function fade(a: Deck, T: number, D: number) {
   steady(a, T);
   const b = coming = deck(ready!.tr, ready!.buf, T);
-  b.gain.gain.setValueCurveAtTime(curve(true), T, D);
-  a.gain.gain.setValueCurveAtTime(curve(false), T, D);
+  b.gain.gain.setValueCurveAtTime(curve(true), T, D); b.up = T + D;
+  leave(a, T, D);
   a.src.stop(T + D + 0.1);
   swapAt = T + D / 2;
 }
@@ -226,7 +241,7 @@ function free() {
   for (const [p, v] of [[stay.gain.gain, 1], [stay.low.gain, 0], [stay.high.frequency, 10], [stay.send.gain, 0], [off.gain.gain, 0]] as const) { const now = p.value; p.cancelScheduledValues(0); p.setValueAtTime(now, t); p.setTargetAtTime(v, t, 0.06); }
   off.src.stop(t + 0.4);
   if (early) stay.src.onended = null;
-  cur = stay; coming = null;
+  stay.up = 0; cur = stay; coming = null;
   set({ now: cur.tr, into: null });
 }
 // the next song (1) or the one before (-1). Quick presses all count: each one goes on from the last wish
@@ -247,11 +262,18 @@ export function setMood(m: Mood) {
   set({ mood: m });
   if (ctx && (cur || state.next)) { hurry = !!cur; void prepare(); }
 }
-export function playTrack(tr: Track) { // one song the visitor picked
-  at = list(tr.set).findIndex((x) => x.id === tr.id) - 1;
-  if (at < 0) at = list(tr.set).length - 1;
+export function playTrack(tr: Track, from?: Track[]) { // one song the visitor picked, and the list it stands in: that goes on after it
+  const mood = from ? "net" : tr.set;
+  if (from) net = from;
+  at = list(mood).findIndex((x) => x.id === tr.id) - 1;
+  if (at < 0) at = list(mood).length - 1;
   ready = null; free(); hurry = !!cur;
-  set({ mood: tr.set }); build(); void prepare(); play();
+  set({ mood }); build(); void prepare(); play();
+}
+// more of the same list came in, or the style of the last visit: nothing stops, it goes on from there after this song
+export function setNet(l: Track[], start = false) {
+  net = l;
+  if (start && l.length && state.mood !== "net") { at = l.length - 1; set({ mood: "net" }); if (cur) { ready = null; void prepare(); } }
 }
 export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
 export function setVolume(v: number) { volume = v; if (ctx && state.on && under) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button

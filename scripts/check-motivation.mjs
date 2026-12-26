@@ -19,7 +19,7 @@ for (const q of quotes) {
 for (const k of Object.keys(h.topics)) if (k !== "auto") assert(quotes.filter((q) => q.c === k || q.k?.includes(k)).length >= 15, `${k}: too few quotes`);
 for (const q of quotes) for (const k of q.k ?? []) assert(h.topics[k], `${q.id}: unknown topic ${k}`);
 for (const [id, f] of Object.entries(faces)) assert(has(`faces/${id}.webp`) && has(`faces/s/${id}.webp`) && f.r && f.by && /^[234]\.0$/.test(f.lic) && f.url.startsWith("https://commons.wikimedia.org/"), `picture ${id}`);
-for (const m of music) assert(has(`music/v1/${m.id}.mp3`) && m.a && m.bpm > 60 && m.bars % 4 === 0 && /^[34]\.0$/.test(m.by) && m.p, `song ${m.id}`);
+for (const m of music) assert(has(`music/v1/${m.id}.mp3`) && m.a && m.bpm > 60 && m.bars % 4 === 0 && /^[34]\.0$/.test(m.by) && m.p && Array.isArray(m.st), `song ${m.id}`);
 
 // a deck that starts 5% fast and comes back to its own speed: position and time must undo each other
 const run = { t0: 10, off: 0, r0: 1.05, r1: 1, a: 25, b: 40 };

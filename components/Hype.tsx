@@ -6,13 +6,14 @@ import faces from "@/data/faces.json";
 import { t } from "@/lib/i18n";
 import { embed, type Embed } from "@/lib/embeds";
 import { after, auto, byId, lap, one, timing, topics, type ChapterId, type Quote, type Scene, type TopicId } from "@/lib/journey";
-import { beatNow, duck, pause, play, playTrack, setMood, setOpen, setVolume, speedNow, step, useMix, type Mood, type Track } from "@/lib/mix";
+import { beatNow, duck, pause, play, playTrack, setMood, setNet, setOpen, setVolume, speedNow, step, tracks, useMix, type Mood, type Track } from "@/lib/mix";
 import { useMoving } from "@/lib/motion";
 import { loadOwn } from "@/lib/ownSongs";
 import { usePref } from "@/lib/prefs";
 import { typing } from "@/lib/useKeys";
 import Arena from "./Arena";
 import FitText from "./FitText";
+import { ofStyle, styles, type Style } from "@/lib/audius";
 import HypeMusic from "./HypeMusic";
 import HypeSearch from "./HypeSearch";
 import HypeTopics, { KEYS } from "./HypeTopics";
@@ -35,7 +36,7 @@ const colors = Object.fromEntries(topics.map(([id, tone]) => [id, look[tone][0]]
 
 export default function Hype() {
   const mix = useMix(), moving = useMoving();
-  const [pref, setPref] = usePref("hype", { voices: true, mood: "game", volume: 0.8, links: [] as string[], saved: [] as string[] });
+  const [pref, setPref] = usePref("hype", { clips: false, mood: "game", style: "", volume: 0.8, links: [] as string[], saved: [] as string[] });
   const [scenes, setScenes] = useState<Scene[]>(() => { const s = auto([]); return [...s, ...auto(s)]; }); // every visit begins with other quotes
   const [i, setI] = useState(0), [shown, setShown] = useState(0), [hand, setHand] = useState(false); // hand = the visitor turned the page: no slow fade
   const [panel, setPanel] = useState<"" | "music" | "search">("");
@@ -45,22 +46,25 @@ export default function Hype() {
   const [said, setSaid] = useState(false); // the clip of a quote that stays has been heard
   const [refused, setRefused] = useState(false); // the browser (iPhone) or the line did not let a clip start by itself: then a button offers it
   const tiny = innerHeight < 600 && innerHeight > innerWidth; // no room there for the 200 px YouTube asks for and the words
-  const voices = pref.voices && !tiny && !refused && !muted && !mix.blocked && !player, ours = run && !player; // Spotify and YouTube don't allow another sound with theirs
+  const voices = pref.clips && !tiny && !refused && !muted && !mix.blocked && !player, ours = run && !player; // Spotify and YouTube don't allow another sound with theirs
   const box = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null);
   const live = useRef({ i: 0, beats: 0, last: 0, own: 0, seen: 0, hold: 0, busy: 0, since: 0, ready: "", stop: false, held: false, voices: true });
   const scene = scenes[i], tint = look[scene.tone];
 
+  const chosen = useRef(false); // the visitor picked music in this visit
   // the music starts with the page
   useEffect(() => {
     void loadOwn();
     setMood((pref.mood in h.moods && pref.mood !== "mine" ? pref.mood : "game") as Mood);
     duck(1); play(true);
-    return () => pause(true); // music belongs to this page only
+    const c = new AbortController(), style = pref.style as Style; // the style of the last visit takes over after the first song, so nobody waits for it
+    if (style in styles) ofStyle(style, 0, c.signal).then((r) => { if (!chosen.current) setNet([...tracks.filter((x) => x.st?.includes(style)), ...r.songs], true); }, () => {});
+    return () => { c.abort(); pause(true); }; // music belongs to this page only
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what was saved
   }, []);
   const first = useRef(true);
   useEffect(() => { if (first.current) first.current = false; else if (ours) play(); else pause(!!player); }, [ours, player]);
-  useEffect(() => { duck(clip ? 0.3 : 1); }, [clip]); // quieter as the picture gives way, silent once the clip sounds
+  useEffect(() => { if (!clip) duck(1); }, [clip]); // the music gives way only when the clip really sounds (onPlay), not while it loads
   useEffect(() => { setOpen(tint[2]); }, [tint]);
   useEffect(() => { setVolume(sound); }, [sound]);
   useEffect(() => { Object.assign(live.current, { stop: !run || !!panel || clip, held, voices: voices && !said }); }, [run, held, panel, clip, voices, said]);
@@ -140,11 +144,12 @@ export default function Hype() {
   const toQuote = (q: Quote) => jump([one(q)], true); // you picked it: it stays until you go on
   const setMusic = (on: boolean) => { setRun(on); if (on) { setPlayer(null); setClip(false); } };
   const song = (by: 1 | -1) => { setMusic(true); step(by); };
-  const toTrack = (tr: Track) => { setMusic(true); setPref({ ...pref, mood: tr.set }); playTrack(tr); };
-  const pickMood = (m: Mood) => { setMusic(true); setPref({ ...pref, mood: m }); setMood(m); play(); };
+  const toTrack = (tr: Track, from?: Track[], style?: Style) => { chosen.current = true; setMusic(true); setPref({ ...pref, style: style ?? "", ...(!from && { mood: tr.set }) }); playTrack(tr, from); };
+  const pickMood = (m: Mood) => { chosen.current = true; setMusic(true); setPref({ ...pref, mood: m, style: "" }); setMood(m); play(); };
   const toLink = (url: string, add = false) => { const e = embed(url); if (e) { setPlayer(e); setClip(false); setRun(true); setPanel(""); } if (e && add) setPref({ ...pref, links: [e.key, ...pref.links.filter((x) => x !== e.key)].slice(0, 20) }); return !!e; };
+  const silent = muted || mix.blocked, mute = () => setMuted(!silent); // blocked = the browser wants a first click or key; until then the speaker shows no sound
   const loud = (v: number) => { setMuted(false); setPref({ ...pref, volume: Math.round(Math.min(1, Math.max(0, v)) * 100) / 100 }); };
-  const setVoices = () => { setRefused(false); if (pref.voices) setClip(false); setPref({ ...pref, voices: !pref.voices }); };
+  const setVoices = () => { setRefused(false); if (pref.clips) setClip(false); setPref({ ...pref, clips: !pref.clips }); };
   const q = scene.q, isSaved = !!q && pref.saved.includes(q.id);
   const save = (id: string) => setPref({ ...pref, saved: pref.saved.includes(id) ? pref.saved.filter((x) => x !== id) : [id, ...pref.saved].slice(0, 300) });
   const seen = panel === "search" ? [...new Set(past.flatMap((s) => s.q ?? []).reverse())].slice(0, 25) : [];
@@ -156,7 +161,7 @@ export default function Hype() {
       if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || (e.target as Element).closest?.("dialog, #site-menu")) return;
       const k = e.key.toLowerCase(), slider = (e.target as Element).matches?.("input") && k.startsWith("arrow");
       if (slider || ((e.target as Element).closest?.("button, a") && (k === " " || k === "enter"))) return; // chosen with Tab: the key belongs to that button
-      const once: Record<string, () => void> = { " ": () => setRun(!run), k: () => setRun(!run), m: () => setMuted(!muted), n: () => song(1), b: () => song(-1), v: setVoices, s: () => { if (q) save(q.id); }, l: () => setHeld(!held), h: () => { if (q?.v) { setRun(true); setClip(!clip); setSaid(clip); } }, p: () => setPanel("music"), "/": () => setPanel("search"), a: () => toTopic("auto") };
+      const once: Record<string, () => void> = { " ": () => setRun(!run), k: () => setRun(!run), m: mute, n: () => song(1), b: () => song(-1), v: setVoices, s: () => { if (q) save(q.id); }, l: () => setHeld(!held), h: () => { if (q?.v) { setRun(true); setClip(!clip); setSaid(clip); } }, p: () => setPanel("music"), "/": () => setPanel("search"), a: () => toTopic("auto") };
       const more: Record<string, () => void> = { arrowright: () => walk(1), arrowleft: () => walk(-1), pagedown: () => walk(1), pageup: () => walk(-1), arrowup: () => loud(sound + 0.05), arrowdown: () => loud(sound - 0.05) };
       const act = more[k] ?? once[k] ?? (k.length === 1 && KEYS.includes(k) ? () => toTopic(topics[KEYS.indexOf(k)][0]) : null);
       if (!act) return;
@@ -169,7 +174,7 @@ export default function Hype() {
   const letGo = (e: React.MouseEvent) => { if (e.detail && (e.target as Element).closest("button") && !(e.target as Element).closest("dialog")) (document.activeElement as HTMLElement | null)?.blur(); };
 
   const speed = mix.on ? speedNow() : 120, goes = run && !held && !panel && !clip && !(voices && q?.v);
-  const title = mix.blocked ? h.tap : player ? h.yours.replace("{name}", h.players[player.by]) : !run ? h.paused : clip ? h.musicWaits : mix.into ? h.mixing.replace("{name}", mix.into.t) : (mix.now ?? mix.next)?.t ?? h.getting;
+  const title = player ? h.yours.replace("{name}", h.players[player.by]) : !run ? h.paused : clip ? h.musicWaits : mix.into ? h.mixing.replace("{name}", mix.into.t) : (mix.now ?? mix.next)?.t ?? h.getting;
   return (
     <div className="hype" onClick={letGo} style={{ "--c": tint[0], "--b": tint[1] } as React.CSSProperties}>
       <div className="hype-mid">
@@ -185,10 +190,8 @@ export default function Hype() {
         </div>
         <div className="hype-ctl" role="group" aria-label={h.quotes}>
           <Step icon="chevron" turn="rotate-90" label={h.prevQuote} text={h.prevShort} k="←" run={() => walk(-1)} off={!canBack} />
-          {mix.blocked ? <button className="hype-tap"><Icon name="volume" className="size-5" />{h.tap}</button> : <>
           <Step icon="heart" label={isSaved ? h.unsave : h.save} text={isSaved ? h.saved : h.saveShort} k="S" run={() => { if (q) save(q.id); }} on={isSaved} off={!q} small />
           <Step icon={held ? "lock" : "unlock"} label={h.stay} text={held ? h.stays : h.stayShort} k="L" run={() => setHeld(!held)} on={held} small />
-          </>}
           <Step icon="chevron" turn="-rotate-90" label={h.nextQuote} text={h.nextShort} k="→" run={() => walk(1)} last />
         </div>
       </div>
@@ -211,7 +214,7 @@ export default function Hype() {
         <span className="contents max-sm:hidden"><Round icon="prev" label={h.before} run={() => song(-1)} k="B" /></span>
         <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
         <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
-        <Round icon={muted ? "mute" : "volume"} label={muted ? h.unmute : h.mute} run={() => setMuted(!muted)} k="M" on={muted} />
+        <Round icon={silent ? "mute" : "volume"} label={silent ? h.unmute : h.mute} run={mute} k="M" on={silent} />
         <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="mr-2 w-24 accent-[var(--c)] max-lg:hidden" />
         <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose relative">
           <Icon name="music" className="size-5 shrink-0 text-[var(--c)]" />
@@ -219,10 +222,10 @@ export default function Hype() {
           <Icon name="up" className="size-4 shrink-0 max-sm:hidden" /><kbd aria-hidden>P</kbd>
         </button>
         <span className="ml-auto max-sm:hidden" />
-        <button role="switch" aria-checked={pref.voices} aria-label={h.voices} title={`${pref.voices ? h.voicesOn : h.voicesOff} (V)`} onClick={setVoices} className="hype-switch relative"><Icon name="voice" className="size-5 shrink-0" /><span className="max-md:hidden">{h.voices}</span><i aria-hidden /><kbd aria-hidden>V</kbd></button>
+        <button role="switch" aria-checked={pref.clips} aria-label={h.voices} title={`${pref.clips ? h.voicesOn : h.voicesOff} (V)`} onClick={setVoices} className="hype-switch relative"><Icon name="voice" className="size-5 shrink-0" /><span className="max-md:hidden">{h.voices}</span><i aria-hidden /><kbd aria-hidden>V</kbd></button>
         <button onClick={() => setPanel("search")} aria-label={h.find} title={`${h.find} (/)`} className="glow relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg font-bold lg:px-3"><Icon name="search" className="size-5" /><span className="max-lg:hidden">{h.find}</span><kbd aria-hidden>/</kbd></button>
       </div>
-      {panel === "music" && <HypeMusic mood={player ? "mine" : mix.mood} onMood={pickMood} onMusic={setMusic} onSkip={() => song(1)} onTrack={toTrack} links={pref.links} onLink={toLink} onUnlink={(k) => { setPref({ ...pref, links: pref.links.filter((x) => x !== k) }); if (player?.key === k) setMusic(true); }} active={player?.key} volume={sound} onVolume={loud} color={tint[0]} onClose={() => setPanel("")} />}
+      {panel === "music" && <HypeMusic mood={player ? "mine" : mix.mood} onMood={pickMood} onMusic={setMusic} onSkip={() => song(1)} onTrack={toTrack} style={pref.style in styles ? (pref.style as Style) : null} links={pref.links} onLink={toLink} onUnlink={(k) => { setPref({ ...pref, links: pref.links.filter((x) => x !== k) }); if (player?.key === k) setMusic(true); }} active={player?.key} volume={sound} onVolume={loud} color={tint[0]} onClose={() => setPanel("")} />}
       {panel === "search" && <HypeSearch saved={pref.saved.flatMap((x) => byId.get(x) ?? [])} seen={seen} onSave={save} onPick={toQuote} onTopic={toTopic} onClose={() => setPanel("")} />}
     </div>
   );
@@ -239,7 +242,8 @@ function Round({ icon, label, run, k, main, on }: { icon: IconName; label: strin
 type View = { s: Scene; n: number; on: boolean; shown: number; voice: boolean; clip: boolean; run: boolean; volume: number; hear: boolean; onHear: () => void; onReady: () => void; onPlay: () => void; onPause: () => void; onEnd: () => void; onFail: () => void };
 // voice = the clip is there, ready and silent, behind the scenes. clip = the picture has given way to it
 function SceneView({ s, n, on, shown, voice, clip, run, volume, hear, onHear, onReady, onPlay, onPause, onEnd, onFail }: View) {
-  const q = s.q;
+  const q = s.q, go = clip && run, [ran, setRan] = useState(false), plays = go && ran; // the picture stays until the clip really plays
+  if (ran && !clip) setRan(false);
   if (!q) {
     const c = h.topics[s.topic];
     return (
@@ -253,8 +257,8 @@ function SceneView({ s, n, on, shown, voice, clip, run, volume, hear, onHear, on
   const role = (q.r ? h.coach : h.player).replace("{team}", q.team || h.games[q.g || "fgc"]).trim();
   return (
     <figure data-flip={n % 2 === 0 || undefined} data-voice={voice || undefined} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
-      {p && <div className="hype-shot" data-gone={(clip && run) || undefined} style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
-      {voice && q.v && <div className="hype-clip" data-on={(clip && run) || undefined}><YouTube clip id={q.v[0]} from={q.v[1]} to={q.v[2]} play={clip && run} volume={volume} title={`${q.who}, YouTube`} onReady={onReady} onPlay={onPlay} onPause={onPause} onEnd={onEnd} onError={onFail} /></div>}
+      {p && <div className="hype-shot" data-gone={plays || undefined} style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
+      {voice && q.v && <div className="hype-clip" data-on={plays || undefined} data-load={(go && !plays) || undefined}><YouTube clip id={q.v[0]} from={q.v[1]} to={q.v[2]} play={go} volume={volume} title={`${q.who}, YouTube`} onReady={onReady} onPlay={() => { setRan(true); onPlay(); }} onPause={onPause} onEnd={onEnd} onError={onFail} /></div>}
       <div className="hype-words">
         <blockquote><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" at={shown - 1} hot="hype-hot" /></blockquote>
         <div className="hype-foot">
@@ -269,6 +273,7 @@ function SceneView({ s, n, on, shown, voice, clip, run, volume, hear, onHear, on
               </p>
             </div>
           </figcaption>
+          {q.v && go && !plays && <p role="status" className="hype-hear">{h.clipLoads}</p>}
           {q.v && hear && <button onClick={onHear} title={`${h.hearNote} (H)`} className="hype-hear"><Icon name="voice" className="size-5" />{h.hear.replace("{name}", q.who)}</button>}
         </div>
       </div>

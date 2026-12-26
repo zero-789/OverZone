@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import faces from "@/data/faces.json";
 import { t } from "@/lib/i18n";
+import { ofStyle, search, styles, type Style } from "@/lib/audius";
 import { embed } from "@/lib/embeds";
-import { hear, tracks, useMix, type Mood, type Track } from "@/lib/mix";
+import { hear, setNet, tracks, useMix, type Mood, type Track } from "@/lib/mix";
 import { addOwn, removeOwn, useOwn } from "@/lib/ownSongs";
 import Dialog from "./Dialog";
 import Icon from "./Icons";
@@ -29,11 +30,40 @@ function Live() {
   return <div ref={ref} aria-hidden className="song-live">{Array.from({ length: 36 }, (_, i) => <i key={i} />)}</div>;
 }
 
-type Props = { mood: Mood; onMood: (m: Mood) => void; onMusic: (on: boolean) => void; onSkip: () => void; onTrack: (tr: Track) => void; links: string[]; onLink: (url: string, add?: boolean) => boolean; onUnlink: (key: string) => void; active?: string; volume: number; onVolume: (v: number) => void; color: string; onClose: () => void };
-export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, links, onLink, onUnlink, active, volume, onVolume, color, onClose }: Props) {
+const names = (x: Track) => `${x.t} ${x.a ?? ""} ${(x.st ?? []).map((k) => h.styles[k as Style]).join(" ")}`.toLowerCase();
+const ours = (q: string) => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return tracks.filter((x) => w.every((k) => names(x).includes(k))); };
+
+// What a style or the search finds: our own songs first (they blend on the beat), then Audius, page by page
+function useFound(style: Style | null, q: string) {
+  const [got, setGot] = useState<{ key: string; songs: Track[]; more: boolean; state: "wait" | "ok" | "fail" }>({ key: "", songs: [], more: false, state: "wait" });
+  const key = q || style || "", page = useRef(0), stop = useRef<AbortController | null>(null);
+  const load = useCallback((n: number) => {
+    stop.current?.abort(); const c = stop.current = new AbortController();
+    const mine = q ? ours(q) : tracks.filter((x) => x.st?.includes(style!));
+    page.current = n;
+    setGot((g) => ({ key, songs: n ? g.songs : mine, more: false, state: "wait" }));
+    (q ? search(q, n, c.signal) : ofStyle(style!, n, c.signal)).then((r) => {
+      if (!c.signal.aborted) setGot((g) => ({ key, songs: [...g.songs, ...r.songs.filter((x) => !g.songs.some((y) => y.id === x.id))], more: r.more, state: "ok" }));
+    }, () => { if (!c.signal.aborted) setGot((g) => ({ ...g, more: true, state: "fail" })); });
+  }, [key, q, style]);
+  useEffect(() => {
+    if (!key) return;
+    const id = window.setTimeout(() => load(0), q ? 350 : 0); // not for every letter
+    return () => { window.clearTimeout(id); stop.current?.abort(); };
+  }, [key, q, load]);
+  return { ...(got.key === key ? got : { songs: [], more: false, state: "wait" as const }), next: () => load(got.state === "fail" ? page.current : page.current + 1) };
+}
+
+type Props = { mood: Mood; onMood: (m: Mood) => void; onMusic: (on: boolean) => void; onSkip: () => void; onTrack: (tr: Track, from?: Track[], style?: Style) => void; style: Style | null; links: string[]; onLink: (url: string, add?: boolean) => boolean; onUnlink: (key: string) => void; active?: string; volume: number; onVolume: (v: number) => void; color: string; onClose: () => void };
+export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, style, links, onLink, onUnlink, active, volume, onVolume, color, onClose }: Props) {
   const own = useOwn(), mix = useMix(), file = useRef<HTMLInputElement>(null), now = mix.now;
-  const [tab, setTab] = useState(mood), [say, setSay] = useState(""), [url, setUrl] = useState("");
-  const songs: Track[] = tab === "mine" ? own : tracks.filter((x) => x.set === tab);
+  const [tab, setTab] = useState<Mood>(mood), [pick, setPick] = useState(style), [text, setText] = useState(""), [say, setSay] = useState(""), [asked, setAsked] = useState(""), [url, setUrl] = useState("");
+  const waits = !!mix.next?.url && mix.next.id !== now?.id && asked === mix.next.id; // picked, and still on its way
+  const q = text.trim(), net = !!q || tab === "net", found = useFound(net && !q ? pick : null, q), box = useRef<HTMLInputElement>(null);
+  const songs: Track[] = net ? found.songs : tab === "mine" ? own : tracks.filter((x) => x.set === tab);
+  const sung = useRef(""), listId = q || pick || ""; // the list the music plays from
+  useEffect(() => { if (net && sung.current === listId) setNet(songs); }, [net, songs, listId]); // "More songs" also goes into the music
+  const choose = (s: Track) => { setAsked(s.id); if (net) { sung.current = listId; onTrack(s, songs, q ? undefined : pick!); } else onTrack(s); };
   const add = async (files: FileList | null) => {
     if (!files?.length) return;
     const { made, unsaved } = await addOwn([...files]);
@@ -41,25 +71,39 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, link
     if (made.length) onTrack(made[0]);
   };
   return (
-    <Dialog title={h.songs} onClose={onClose} sheet>
-      <div style={{ "--c": color } as React.CSSProperties}>
+    <Dialog title={h.songs} onClose={onClose} sheet wide>
+      <div style={{ "--c": color } as React.CSSProperties} className="lg:grid lg:grid-cols-[26rem_minmax(0,1fr)] lg:gap-6">
+      <div className="self-start lg:sticky lg:top-0">
       <div className="song-now">
         <Live />
         <div className="relative min-w-0 flex-1">
           <p className="display truncate text-3xl leading-tight sm:text-4xl">{now?.t ?? h.getting}</p>
-          <p className="truncate font-semibold opacity-90">{mix.into ? h.mixing.replace("{name}", mix.into.t) : now?.a ?? h.moods[mix.mood]}</p>
+          <p className="truncate font-semibold opacity-90">{mix.into ? h.mixing.replace("{name}", mix.into.t) : waits ? h.loadingSong.replace("{name}", mix.next!.t) : now?.a ?? h.moods[mix.mood as keyof typeof h.moods]}</p>
         </div>
         <button onClick={() => onMusic(!mix.on)} aria-label={mix.on ? h.pause : h.play} title={mix.on ? h.pause : h.play} className="glow relative grid size-14 shrink-0 place-items-center rounded-full bg-text text-bg"><Icon name={mix.on ? "pause" : "play"} className="size-6" /></button>
         <button onClick={onSkip} aria-label={h.skip} title={h.skip} className="glow relative grid size-11 shrink-0 place-items-center rounded-full"><Icon name="next" className="size-6" /></button>
       </div>
       <label className="mt-3 flex min-h-11 items-center gap-3"><Icon name="volume" className="size-5 shrink-0 text-muted" /><span className="sr-only">{h.volume}</span><input type="range" min={0} max={1} step={0.02} value={volume} onChange={(e) => onVolume(+e.target.value)} className="min-w-0 flex-1 accent-[var(--c)]" /></label>
-      <div className="song-tabs">
-        {(Object.keys(h.moods) as Mood[]).map((m) => (
-          <button key={m} data-focus={m === tab || undefined} aria-pressed={m === tab} onClick={() => { setTab(m); if (m !== "mine") onMood(m); }}>{h.moods[m]}</button>
-        ))}
+      <form role="search" className="relative mb-3 mt-1" onSubmit={(e) => { e.preventDefault(); box.current?.blur(); }}>
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted" />
+        <input ref={box} type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={h.musicHint} aria-label={h.musicSearch} enterKeyHint="search" autoComplete="off" maxLength={80} className="min-h-12 w-full rounded-lg border border-edge bg-bg pl-11 pr-12 text-lg" />
+        {text && <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label={h.clear} title={h.clear} className="glow absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-lg text-muted hover:text-text"><Icon name="close" className="size-5" /></button>}
+      </form>
+      <div hidden={!!q}>
+        <div className="song-tabs">
+          {(Object.keys(h.moods) as (keyof typeof h.moods)[]).map((m) => (
+            <button key={m} data-focus={m === tab || undefined} aria-pressed={m === tab} onClick={() => { setTab(m); if (m !== "mine") onMood(m); }}>{h.moods[m]}</button>
+          ))}
+        </div>
+        <h3 className="display mb-1.5 mt-4 text-xl">{h.stylesTitle}</h3>
+        <div className="song-styles">
+          {(Object.keys(styles) as Style[]).map((s) => <button key={s} aria-pressed={tab === "net" && s === pick} onClick={() => { setPick(s); setTab("net"); }}>{h.styles[s]}</button>)}
+        </div>
       </div>
-      <p className="mb-2 mt-3 text-muted">{h.moodAbout[tab]}</p>
-      {tab === "mine" && (
+      </div>
+      <div className="min-w-0">
+      <p role="status" className="mb-2 mt-3 text-muted lg:mt-0">{!net ? h.moodAbout[tab as keyof typeof h.moodAbout] : found.state === "fail" ? h.netFail : found.state === "wait" && !songs.length ? h.netWait : !songs.length ? h.netNone.replace("{q}", q || h.styles[pick!]) : q ? h.netAbout : h.styleAbout.replace("{name}", h.styles[pick!])}</p>
+      {!net && tab === "mine" && (
         <>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSay(onLink(url, true) ? "" : h.badLink); }}>
             <input type="text" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={h.linkHint} aria-label={h.linkLabel} autoComplete="off" className="min-h-12 min-w-0 flex-1 rounded-lg border border-edge bg-bg px-3" />
@@ -80,15 +124,19 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, link
       <ul>
         {songs.map((s) => (
           <li key={s.id} className="flex items-center">
-            <button aria-pressed={s.id === now?.id} onClick={() => onTrack(s)} className="song">
+            <button aria-pressed={s.id === now?.id} onClick={() => choose(s)} className="song">
               <span className="song-mark">{s.id === now?.id && mix.on ? <span className="song-eq" aria-hidden><i /><i /><i /></span> : <Icon name="play" className="size-5" />}</span>
-              <span className="min-w-0"><b className="block truncate text-lg leading-tight">{s.t}</b>{s.a && <span className="block truncate text-sm leading-tight text-muted">{s.a}</span>}</span>
+              <span className="min-w-0"><b className="block truncate text-lg leading-tight">{s.t}</b>{s.a && <span className="block truncate text-sm leading-tight text-muted">{s.a}{s.bad && `, ${h.rude}`}{net && !s.url && `, ${h.blends}`}</span>}</span>
             </button>
+            {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer" aria-label={h.onAudius.replace("{name}", s.t)} title={h.onAudius.replace("{name}", s.t)} className="glow grid min-h-11 shrink-0 place-items-center rounded-lg px-2 text-sm text-muted underline decoration-line underline-offset-4 hover:text-text">Audius</a>}
             {s.file && <button onClick={() => void removeOwn(s.id)} aria-label={h.remove.replace("{name}", s.t)} className="glow grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"><Icon name="trash" className="size-5" /></button>}
           </li>
         ))}
+        {net && found.state === "wait" && Array.from({ length: songs.length ? 2 : 6 }, (_, n) => <li key={`w${n}`} aria-hidden className="song-wait"><i /><i /></li>)}
       </ul>
-      {tab === "mine" && (
+      {net && found.more && <button onClick={found.next} className="glow mt-2 min-h-11 w-full rounded-lg border border-edge px-3 font-bold">{found.state === "fail" ? h.again : h.moreSongs}</button>}
+      {net && <p className="mt-3 text-sm text-muted">{h.netNote} <a href="https://audius.co/legal/privacy-policy" target="_blank" rel="noopener noreferrer" className={link}>{h.netPrivacy}</a>, <a href="https://audius.co/legal/api-terms" target="_blank" rel="noopener noreferrer" className={link}>{h.netTerms}</a>, <a href="https://audius.org/open-music-license.pdf" target="_blank" rel="noopener noreferrer" className={link}>{h.netLicence}</a></p>}
+      {!net && tab === "mine" && (
         <>
           <input ref={file} type="file" accept="audio/*" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
           <button onClick={() => file.current!.click()} className="glow mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-edge px-3 font-bold"><Icon name="plus" className="size-5" />{h.add}</button>
@@ -108,6 +156,7 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, link
         </ul>
         <p>{h.creditQuotes}</p>
       </details>
+      </div>
       </div>
     </Dialog>
   );
