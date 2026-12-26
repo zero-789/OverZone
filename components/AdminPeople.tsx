@@ -74,7 +74,7 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
         <>
           <ul>{shown.map(row)}</ul>
           {!shown.length && <p className="text-muted">{find.trim() ? t.admin.none : t.admin.nobody}</p>}
-          {!find.trim() && <p className="border-t border-line py-3 text-muted">{t.admin.visitors}: <b className="text-text tabular-nums">{Math.max(0, count - here.reduce((n, p) => n + p.tabs, 0))}</b></p>}
+          {!find.trim() && <p className="border-t border-line py-3 text-muted">{t.admin.visitors}: <b className="text-text tabular-nums">{Math.max(0, count - here.length)}</b></p>}
           {!only && total > 200 && <p className="py-3 text-sm text-muted">{t.admin.more.replace("{n}", String(total))}</p>}
           <p className="mt-4 text-sm text-muted">{t.admin.ipHelp}</p>
         </>

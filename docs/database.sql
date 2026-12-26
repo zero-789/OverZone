@@ -48,7 +48,8 @@ end $$;
 drop trigger if exists boards_limit on public.boards;
 create trigger boards_limit before insert or update on public.boards for each row execute function public.boards_limit();
 
--- who is on the site: each open page calls here() with a random number. Only an admin gets the count back.
+-- who is on the site: each open page calls here() with a random number, and gone() when it is closed or hidden.
+-- Only an admin gets the count back. An account counts once, with any number of tabs or devices; a visitor without one counts for each page they look at
 -- The account and the address (IP) stand beside it only while the page is open
 create unlogged table if not exists public.online (tab uuid primary key, seen timestamptz not null default now());
 alter table public.online add column if not exists who uuid, add column if not exists ip text;
@@ -71,9 +72,14 @@ begin
     insert into public.online values (here.tab, now(), auth.uid(), addr)
       on conflict on constraint online_pkey do update set seen = now(), who = excluded.who, ip = excluded.ip;
   end if;
-  if public.is_admin() then return (select count(*) from public.online o where o.seen > now() - interval '100 seconds'); end if;
+  if public.is_admin() then return (select count(distinct coalesce(o.who, o.tab)) from public.online o where o.seen > now() - interval '100 seconds'); end if;
   return null;
 end $$;
+
+-- only the page itself knows its number, so nobody can take somebody else off the list
+create or replace function public.gone(tab uuid) returns void language sql security definer set search_path = '' as $$
+  delete from public.online o where o.tab = gone.tab
+$$;
 
 -- the admin window: who has an account and who is here, block, delete. Each one refuses everybody who isn't the admin, and never touches an admin
 create or replace function public.admin_people(find text) returns table (id uuid, email text, name text, made timestamptz, last timestamptz, blocked boolean, admin boolean, tabs integer, ip text, total bigint)
@@ -145,8 +151,8 @@ create or replace function public.open_shared(id text) returns text language sql
   select s.code from public.shared s where s.id = open_shared.id
 $$;
 
-revoke all on function public.is_admin(), public.here(uuid), public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.delete_me(), public.share_plan(text), public.open_shared(text) from public, anon, authenticated;
-grant execute on function public.here(uuid), public.open_shared(text) to anon, authenticated;
+revoke all on function public.is_admin(), public.here(uuid), public.gone(uuid), public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.delete_me(), public.share_plan(text), public.open_shared(text) from public, anon, authenticated;
+grant execute on function public.here(uuid), public.gone(uuid), public.open_shared(text) to anon, authenticated;
 grant execute on function public.admin_people(text), public.admin_block(uuid, boolean), public.admin_delete(uuid), public.delete_me(), public.share_plan(text) to authenticated;
 commit;
 
@@ -168,7 +174,7 @@ select case kind when 'v' then 'view' when 'm' then 'stored view' when 'f' then 
 from rel
 union all
 select 'function', p.proname, 'LOOK', 'runs with full rights and anyone can call it' from pg_proc p
-  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete', 'delete_me') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.proname not in ('here', 'gone', 'open_shared', 'share_plan', 'admin_people', 'admin_block', 'admin_delete', 'delete_me') and p.prorettype <> 'trigger'::regtype and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
 union all
 select 'key', 'boards', case when exists (select 1 from pg_constraint where conrelid = 'public.boards'::regclass and contype in ('p', 'u') and pg_get_constraintdef(oid) ~ '\(user_id, key\)') then 'OK' else 'LOOK' end, 'one row for each person and key'
 union all
