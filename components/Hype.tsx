@@ -11,6 +11,7 @@ import { useMoving } from "@/lib/motion";
 import { loadOwn } from "@/lib/ownSongs";
 import { usePref } from "@/lib/prefs";
 import { typing } from "@/lib/useKeys";
+import { voices } from "@/lib/voices";
 import Arena from "./Arena";
 import FitText from "./FitText";
 import { ofStyle, styles, type Style } from "@/lib/audius";
@@ -231,24 +232,26 @@ function Round({ icon, label, run, k, main, on }: { icon: IconName; label: strin
 }
 
 const moment = ([id, from]: NonNullable<Quote["v"]>) => `https://www.youtube.com/watch?v=${id}&t=${Math.floor(from)}s`; // where the player says it. No YouTube player on this page: it showed other videos, and nothing may cover that
+const names = Object.fromEntries(topics.map(([id]) => [id, [h.topics[id].name]])) as Record<TopicId, string[]>;
+const poster = Object.fromEntries(topics.map(([id]) => [id, { ...voices[id], max: "18rem" }])) as typeof voices; // the name of a section stands as large as it can
 function SceneView({ s, n, on, shown }: { s: Scene; n: number; on: boolean; shown: number }) {
   const q = s.q;
   if (!q) {
     const c = h.topics[s.topic];
     return (
-      <div className="hype-in hype-card" data-on={on || undefined}>
-        <h2 className="display hype-name" style={{ "--w": Math.max(7, c.name.length) } as React.CSSProperties}>{c.name}</h2>
-        <p className="say-line mt-2 max-w-[40ch] text-balance text-2xl font-semibold md:text-4xl short:mt-1 short:text-xl" data-wait={shown < 1 || undefined}>{c.line}</p>
+      <div className="hype-in hype-card" data-v={s.topic} data-on={on || undefined}>
+        <h2 className="hype-name"><FitText parts={names[s.topic]} tall={0.3} room="48cqh" voice={poster[s.topic]} /></h2>
+        <p className="hype-sub mt-4 max-w-[40ch] text-balance text-2xl font-semibold md:text-4xl short:mt-1 short:text-xl" data-wait={shown < 1 || undefined}>{c.line}</p>
       </div>
     );
   }
   const p = PHOTOS && q.pic ? photo[q.pic] : null, side = !!p, tallScreen = innerHeight > innerWidth;
   const role = (q.r ? h.coach : h.player).replace("{team}", q.team || h.games[q.g || "fgc"]).trim();
   return (
-    <figure data-flip={n % 2 === 0 || undefined} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
+    <figure data-flip={n % 2 === 0 || undefined} data-v={s.topic} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
       {p && <div className="hype-shot" style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
       <div className="hype-words">
-        <blockquote><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" at={shown - 1} hot="hype-hot" /></blockquote>
+        <blockquote><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" voice={voices[s.topic]} at={shown - 1} hot="hype-hot" /></blockquote>
         <div className="hype-foot">
           <figcaption className="hype-who">
             <p className="display hype-tag">{q.who}</p>

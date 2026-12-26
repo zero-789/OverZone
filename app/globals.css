@@ -289,15 +289,57 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-in a { pointer-events: auto; }
 .hype-words { position: relative; width: 100%; }
 .hype-card { align-items: center; text-align: center; }
-.hype-name { font-size: min(21cqw, calc(240cqw / var(--w, 7)), 46cqh, 22rem); line-height: 0.88; padding-bottom: 0.16em; color: #fff; }
-.hype-card[data-on] .hype-name { animation: say-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.14s both; }
-@keyframes say-in { from { opacity: 0; transform: translateY(0.12em); } }
+.hype-name { width: min(100%, 100rem); color: #fff; }
+.hype-name > span { margin-inline: auto; }
 .hype-card > * { position: relative; }
 .hype-in blockquote, .hype-card > * { text-shadow: 0 2px 6px rgb(0 0 0 / 0.6), 0 3px 26px rgb(0 0 0 / 0.6); }
 .hype-hot { color: color-mix(in oklab, var(--c) 62%, white); }
-.say-line { transition: opacity 0.35s ease-out var(--d, 0s), transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s); }
-.say-line[data-wait] { opacity: 0; transform: translateY(0.22em); transition: none; }
-.hype-track[data-hand] .say-line { transition: none; }
+/* every section speaks in its own way (the fonts are in lib/voices.ts). --n = the word in its line of thought, --i = in the whole quote. A press shows all words sooner */
+.say-line { position: relative; display: inline-block; }
+.hype-in[data-on] .say-line, .hype-in[data-on] .hype-sub { animation: v-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--n, 6) * var(--pace, 45ms)) both; }
+.hype-track[data-hand] .hype-in[data-on] .say-line { animation-delay: calc(var(--i) * var(--pace, 45ms) * 0.4); }
+.hype-in .say-line[data-wait], .hype-in .hype-sub[data-wait] { opacity: 0; animation: none !important; }
+@keyframes v-up { from { opacity: 0; transform: translateY(0.35em); } }
+/* confidence stands up */
+.hype-in[data-v=confidence] .say-line { transform-origin: 50% 90%; animation-name: v-stand; animation-duration: 0.5s; }
+@keyframes v-stand { from { opacity: 0; transform: translateY(0.3em) scaleY(0.2); } 60% { opacity: 1; transform: scaleY(1.08); } }
+/* discipline: one word, one step, always the same */
+.hype-in[data-v=discipline] { --pace: 80ms; }
+.hype-in[data-v=discipline] .say-line { animation-name: v-step; animation-duration: 0.12s; animation-timing-function: ease-out; }
+@keyframes v-step { from { opacity: 0; transform: translateX(-0.35em); } }
+/* trash talk hits */
+.hype-in[data-v=trash] blockquote { transform: rotate(-2deg); }
+.hype-in[data-v=trash] .say-line { animation-name: v-slam; animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.8); }
+@keyframes v-slam { from { opacity: 0; transform: scale(1.9) rotate(-5deg); } }
+.hype-in[data-v=trash] .hype-hot { color: #080a10; text-shadow: none; }
+.hype-in[data-v=trash] .hype-hot::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--top) - 0.08em) -0.09em calc(var(--low) - 0.08em); background: var(--c); }
+.hype-in[data-v=trash] .hype-hot:not(:last-child)::before { right: -0.02em; }
+/* the mind gets quiet */
+.hype-in[data-v=mind] { --pace: 90ms; }
+.hype-in[data-v=mind] .say-line { animation-name: v-calm; animation-duration: 1.1s; animation-timing-function: ease-in-out; }
+@keyframes v-calm { from { opacity: 0; } }
+/* pressure closes in */
+.hype-in[data-v=pressure] .say-line { animation-name: v-press; animation-duration: 0.6s; }
+@keyframes v-press { from { opacity: 0; transform: scale(1.35); } }
+.hype-in[data-v=pressure][data-on] blockquote { animation: v-close 9s linear both; }
+@keyframes v-close { to { transform: scale(0.95); } }
+/* a team comes together from both sides */
+.hype-in[data-v=team] .say-line { animation-name: v-meet; animation-duration: 0.6s; }
+@keyframes v-meet { from { opacity: 0; transform: translateX(calc(var(--side) * 1.4em)); } }
+/* never give up climbs */
+.hype-in[data-v=back] .say-line { transform-origin: 0 100%; animation-name: v-climb; animation-duration: 0.55s; }
+@keyframes v-climb { from { opacity: 0; transform: translateY(0.9em) rotate(7deg); } }
+/* after a loss the words fall like the rain */
+.hype-in[data-v=loss] { --pace: 100ms; }
+.hype-in[data-v=loss] .say-line { animation-name: v-fall; animation-duration: 0.95s; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
+@keyframes v-fall { from { opacity: 0; transform: translateY(-0.7em); } }
+/* responsibility is typed, word by word */
+.hype-in[data-v=own] { --pace: 130ms; }
+.hype-in[data-v=own] .say-line { animation-name: v-calm; animation-duration: 0.02s; }
+/* humble takes a step back */
+.hype-in[data-v=humble] { --pace: 60ms; }
+.hype-in[data-v=humble] .say-line { animation-name: v-bow; animation-duration: 0.8s; }
+@keyframes v-bow { from { opacity: 0; transform: translateY(-0.12em) scale(1.12); } }
 .hype-who { display: flex; width: fit-content; max-width: 100%; border-radius: 0.5rem; overflow: hidden; text-align: left; }
 .hype-info { display: grid; align-content: center; gap: 0.2rem; min-width: 0; padding: 0.55rem 1rem; background: rgb(8 10 16 / 0.86); }
 .hype-tag { flex: none; max-width: 48cqw; display: grid; align-items: center; padding: 0.1em 0.45em 0.16em; font-size: clamp(1.5rem, 7cqmin, 3.2rem); line-height: 1; background: var(--c); color: #080a10; }
@@ -333,9 +375,14 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 @container (max-height: 480px) and (max-aspect-ratio: 1/1) {
   .hype-in { --foot: 8.25rem; }
 }
+/* the smallest phones: the words need the room of the photo */
+@container (max-height: 430px) and (max-aspect-ratio: 1/1) {
+  .hype-shot { display: none; }
+  .hype-pic { --room: calc(95cqh - var(--foot) - var(--gap)); justify-content: center; }
+}
 /* a phone on its side */
 @container (max-height: 300px) and (min-aspect-ratio: 1/1) {
-  .hype-in { --foot: 4.75rem; --gap: 0.6rem; padding-block: 0.25rem 0; }
+  .hype-in { --foot: 5.4rem; --gap: 0.6rem; padding-block: 0.25rem 0; }
   .hype-in:has(.hype-hear) { --foot: 7.25rem; }
   .hype-tag { font-size: 1.5rem; }
   .hype-info { padding-block: 0.3rem; gap: 0; }
