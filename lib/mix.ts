@@ -3,7 +3,7 @@ import data from "@/data/music.json";
 import { matchRate, posAt, rateAt, timeAt, type Run } from "./mixPlan";
 import { arm } from "./sound";
 
-// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it (play(true): softly, 2 s after opening), and stops it when you leave (pause(true)).
+// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it (play(true): softly, 1 s after opening), and stops it when you leave (pause(true)).
 // Songs of nearly the same tempo are blended over 8 bars with both on the same beat, and the basses swap in the middle.
 // Songs that don't fit (another style or tempo) get a break: the old one thins out into an echo, the new one lands on the beat.
 export type Mood = "game" | "road" | "rest" | "mine" | "net"; // net = a list the visitor made with the search or a style; in music.json: a song that stands only in its styles
@@ -25,7 +25,7 @@ let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
 let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
 let opened = 0, rising = false, riseAt = 0; // the music comes in slowly: when the page opened, still to do, and when it began (time of the mixer)
-const WAIT = 2, RISE = 15; // s after opening the page, and s until the music is whole
+const WAIT = 1, RISE = 15; // s after opening the page, and s until the music is whole
 
 const list = (m: Mood) => (m === "mine" ? own : m === "net" ? net : tracks.filter((x) => x.set === m));
 const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song

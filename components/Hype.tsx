@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import faces from "@/data/faces.json";
 import { t } from "@/lib/i18n";
 import { embed, type Embed } from "@/lib/embeds";
@@ -36,18 +37,21 @@ const colors = Object.fromEntries(topics.map(([id, tone]) => [id, look[tone][0]]
 
 export default function Hype() {
   const mix = useMix(), moving = useMoving();
-  const [pref, setPref] = usePref("hype", { mood: "game", style: "", volume: 0.8, links: [] as string[], saved: [] as string[] });
+  const [pref, setPref] = usePref("hype", { mood: "game", style: "", volume: 1, links: [] as string[], saved: [] as string[] });
   const [scenes, setScenes] = useState<Scene[]>(() => { const s = auto([]); return [...s, ...auto(s)]; }); // every visit begins with other quotes
   const [i, setI] = useState(0), [shown, setShown] = useState(0), [hand, setHand] = useState(false); // hand = the visitor turned the page: no slow fade
   const [panel, setPanel] = useState<"" | "music" | "search">("");
   const [run, setRun] = useState(true), [held, setHeld] = useState(false); // run = the one play and pause button. held = this quote stays while the music goes on
   const [player, setPlayer] = useState<Embed | null>(null); // player = a playlist of the visitor plays in its own player
-  const [muted, setMuted] = useState(false), sound = muted ? 0 : pref.volume; // not remembered: a page that opens silent looks broken
+  const [muted, setMuted] = useState(false), [touch] = useState(() => matchMedia("(pointer: coarse)").matches), sound = muted ? 0 : touch ? 1 : pref.volume; // not remembered: a page that opens silent looks broken
   const ours = run && !player; // Spotify and YouTube don't allow another sound with theirs
   const box = useRef<HTMLDivElement>(null), track = useRef<HTMLDivElement>(null);
   const live = useRef({ i: 0, beats: 0, last: 0, own: 0, seen: 0, hold: 0, busy: 0, since: 0, stop: false, held: false });
   const [turn, setTurn] = useState(0); // counts the picks, so the same section plays its moment again
   const scene = scenes[i], tint = look[scene.tone];
+
+  const [hint, setHint] = useState(touch); // a page cannot read how loud the phone is, so it says it once
+  useEffect(() => { if (!hint || mix.blocked || !mix.now) return; const id = window.setTimeout(() => setHint(false), 6000); return () => window.clearTimeout(id); }, [hint, mix.blocked, mix.now]);
 
   const chosen = useRef(false); // the visitor picked music in this visit
   // the music starts with the page
@@ -217,6 +221,8 @@ export default function Hype() {
         <span className="ml-auto max-sm:hidden" />
         <button onClick={() => setPanel("search")} aria-label={h.find} title={`${h.find} (/)`} className="glow relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg font-bold lg:px-3"><Icon name="search" className="size-5" /><span className="max-lg:hidden">{h.find}</span><kbd aria-hidden>/</kbd></button>
       </div>
+      {/* in the empty middle of the top bar, so it covers nothing */}
+      {!player && run && !panel && (silent || (hint && mix.now)) && createPortal(<button onClick={silent ? mute : () => setHint(false)} style={{ "--c": tint[0] } as React.CSSProperties} className="hype-note"><Icon name={silent ? "mute" : "volume"} className="size-4" />{silent ? h.silent : h.turnUp}</button>, document.body)}
       {panel === "music" && <HypeMusic mood={player ? "mine" : mix.mood} onMood={pickMood} onMusic={setMusic} onSkip={() => song(1)} onTrack={toTrack} style={pref.style in styles ? (pref.style as Style) : null} links={pref.links} onLink={toLink} onUnlink={(k) => { setPref({ ...pref, links: pref.links.filter((x) => x !== k) }); if (player?.key === k) setMusic(true); }} active={player?.key} volume={sound} onVolume={loud} color={tint[0]} onClose={() => setPanel("")} />}
       {panel === "search" && <HypeSearch saved={pref.saved.flatMap((x) => byId.get(x) ?? [])} seen={seen} onSave={save} onPick={toQuote} onTopic={toTopic} onClose={() => setPanel("")} />}
     </div>

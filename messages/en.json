@@ -105,9 +105,9 @@
       "mine": "Your music"
     },
     "moodAbout": {
-      "game": "Phonk, trap and hard beats, for before and during a match",
-      "road": "House and synthwave, for the bus and the plane",
-      "rest": "Lo-fi and slow beats, for after practice",
+      "game": "Phonk, trap, drill and hard beats, for before and during a match. Scroll for more",
+      "road": "House, synthwave, hip-hop and pop, for the bus and the plane. Scroll for more",
+      "rest": "Lo-fi and slow beats, for after practice. Scroll for more",
       "mine": "Your own playlist, or songs from this device"
     },
     "music": "Music",
@@ -233,7 +233,7 @@
     "topicsLabel": "Pick what you need today",
     "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim.",
     "mute": "Mute",
-    "unmute": "Sound on",
+    "unmute": "Sound on", "silent": "Sound is off", "turnUp": "Turn your volume up",
     "choose": "Choose music",
     "yours": "Your {name} music",
     "players": {
@@ -1274,7 +1274,7 @@
             "Google handles the login.",
             "YouTube plays the videos on Map Feed, and on Motivation the YouTube playlists you add yourself. Then YouTube gets your IP address and may store its own data in your browser.",
             "Spotify and Apple Music play your own playlists on Motivation. Only when you add one, Spotify or Apple gets your IP address and may use cookies and its own data in your browser. OverZone gets nothing from them.",
-            "Audius is the big music library on Motivation. When you search there, pick a style or play one of its songs, and when you come back to the style you picked last, Audius gets your IP address and what you searched for.",
+            "Audius is the big music library on Motivation. When you open \"Choose music\", search there or play one of its songs, and when you come back to the style you picked last, Audius gets your IP address and what you searched for.",
             "These companies can keep the data in other countries than yours."
           ]
         ],

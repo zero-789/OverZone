@@ -15,14 +15,14 @@ export default function HypeSearch({ saved, seen, onSave, onPick, onTopic, onClo
   const list = (l: Quote[]) => (
     <ul>
       {l.map((q) => { const on = saved.includes(q); return (
-        <li key={q.id} className="flex items-center gap-1 border-t border-line">
+        <li key={q.id} className="long-row flex items-center gap-1 border-t border-line">
           <button onClick={() => onPick(q)} className="glow block min-w-0 flex-1 rounded-lg px-2 py-3 text-left"><span className="block text-lg leading-snug">{q.l.join(" ")}</span><b className="text-sm text-accent">{q.who}</b> <span className="text-sm text-muted">{h.chapters[q.c].name}</span></button>
           <button onClick={() => onSave(q.id)} aria-pressed={on} aria-label={on ? h.unsave : h.save} title={on ? h.unsave : h.save} className={`glow grid size-11 shrink-0 place-items-center rounded-full ${on ? "text-accent" : "text-muted"}`}><Icon name="heart" className={`size-5 ${on ? "fill-current" : ""}`} /></button>
         </li>); })}
     </ul>
   );
   return (
-    <Dialog title={h.find} onClose={onClose}>
+    <Dialog title={h.find} onClose={onClose} sheet>
       <form onSubmit={(e) => { e.preventDefault(); if (hits[0]) onPick(hits[0]); }}>
         <input data-focus type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={h.searchHint} aria-label={h.search} enterKeyHint="search" autoComplete="off" className="min-h-12 w-full rounded-lg border border-edge bg-bg px-4 text-lg" />
       </form>
@@ -33,7 +33,7 @@ export default function HypeSearch({ saved, seen, onSave, onPick, onTopic, onClo
         </>
       ) : (
         <>
-          <div className="mt-4 flex flex-wrap gap-2">{topics.map(([id]) => <button key={id} onClick={() => onTopic(id)} className="glow min-h-11 rounded-lg border border-line px-3 font-bold">{h.topics[id].name}</button>)}</div>
+          <div className="song-styles mt-3">{topics.map(([id]) => <button key={id} onClick={() => onTopic(id)} className="glow">{h.topics[id].name}</button>)}</div>
           {saved.length > 0 && <><h3 className="display mb-2 mt-6 text-xl">{h.savedList}</h3>{list(saved)}</>}
           {seen.length > 0 && <><h3 className="display mb-2 mt-6 text-xl">{h.seenList}</h3>{list(seen)}</>}
         </>

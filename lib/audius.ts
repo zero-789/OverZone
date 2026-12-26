@@ -1,6 +1,6 @@
 import type { Track } from "./mix";
 
-// The big catalogue: Audius (open licence, its own servers). Nothing is loaded from there before the visitor searches or picks a style.
+// The big catalogue: Audius (open licence, its own servers). Nothing is loaded from there before the visitor opens the songs window, or comes back to a style.
 // Their terms: name the artist, link the song, keep nothing longer than the visit, show their privacy policy and terms (the songs window does).
 // The key is public by design (it only names the app, 500,000 calls a month), so it can stand in the code.
 // shortcut: one free key for all visitors, take a bigger plan at https://api.audius.co/plans when the calls run out
@@ -15,6 +15,9 @@ export const styles = {
 } satisfies Record<string, { query?: string; genre?: string; sure?: boolean }>;
 export type Style = keyof typeof styles;
 
+// what fits each mood: these fill its list after our own songs
+export const moodStyles: Record<string, Style[]> = { game: ["phonk", "trap", "dnb", "hardstyle", "drill", "dubstep", "metal"], road: ["house", "synthwave", "hiphop", "pop", "funk", "bass", "rock", "latin"], rest: ["lofi", "ambient"] };
+
 export type Raw = {
   id: string; title: string; duration: number | null; permalink: string; license?: string | null; parental_warning_type?: string | null;
   is_streamable: boolean; is_stream_gated: boolean; is_unlisted: boolean; is_ai_generated?: boolean; is_ai_labeled?: boolean;
@@ -26,7 +29,7 @@ export function fine(r: Raw) {
   return r.is_streamable && !r.is_stream_gated && !r.is_unlisted && !r.is_ai_generated && !r.is_ai_labeled && !r.allowed_api_keys?.length
     && !r.remix_of?.tracks?.length && !r.cover_original_song_title && !/NonCommercial/i.test(r.license ?? "")
     && (r.duration ?? 0) >= 60 && r.duration! <= 300 // longer ones take too much memory on a phone
-    && !TAKEN.test(r.title) && (r.user.is_verified || !/\s[-–]|[-–]\s|\d{5}/.test(r.title));
+    && !TAKEN.test(r.title.replace(/_/g, " ")) && !/\w\.(net|com|org|me|ru)\b/i.test(r.title) && (r.user.is_verified || !/\s[-–]|[-–]\s|\d{5}/.test(r.title));
 }
 const track = (r: Raw): Track => ({ id: `au-${r.id}`, set: "net", t: r.title.trim(), a: r.user.name.trim(), url: `${API}${r.id}/stream?${who}`, link: `https://audius.co${r.permalink}`, sure: r.user.is_verified, bad: r.parental_warning_type === "explicit" });
 
@@ -47,4 +50,10 @@ export const search = (query: string, page: number, signal: AbortSignal) => ask(
 export function ofStyle(id: Style, page: number, signal: AbortSignal) {
   const { query, genre, sure } = styles[id] as { query?: string; genre?: string; sure?: boolean };
   return ask({ sort_method: "popular", ...(query && { query }), ...(genre && { genre }), ...(sure && { is_verified: "true" }) }, page, signal);
+}
+// a mood goes through its styles in turn: page 0 is the first style, page 1 the second...
+export async function ofMood(mood: string, page: number, signal: AbortSignal) {
+  const l = moodStyles[mood], turn = Math.floor(page / l.length);
+  const got = await ofStyle(l[page % l.length], turn, signal);
+  return { songs: got.songs, more: turn < 5 };
 }

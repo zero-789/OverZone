@@ -5,6 +5,8 @@ import { hear } from "@/lib/mix";
 import { BARS, EFFECTS, flight, type Light } from "@/lib/flight";
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+// the neighbour of a colour, a bit further round the wheel
+const beside = ([r, g, b]: number[]) => { const m = (r + g + b) / 3, a = -0.9, co = Math.cos(a), si = Math.sin(a) / Math.sqrt(3); return [r, g, b].map((v, i, l) => Math.min(1, Math.max(0, m + (v - m) * co + (l[(i + 2) % 3] - l[(i + 1) % 3]) * si))); };
 type Props = { color: string; deep: string; day: number; still: boolean; topic: keyof typeof EFFECTS; turn: number }; // day: 0 = deep night, 1 = the sun is up. A new topic or turn plays the moment of that section
 // Listens to the music: the picture itself is drawn in lib/flight.ts
 export default function Arena({ color, deep, day, still, topic, turn }: Props) {
@@ -14,16 +16,17 @@ export default function Arena({ color, deep, day, still, topic, turn }: Props) {
   useEffect(() => {
     const cv = ref.current!, V = view.current = flight(cv), bin = new Uint8Array(256);
     if (!V) return;
-    const l: Light = { c: rgb(now.current.color), b: rgb(now.current.deep), day: now.current.day, bars: new Float32Array(BARS), kick: 0, ring: 1, all: 0, time: 20, tap: [0, 2], tapAge: 9, fx: 1, age: 9 };
-    let raf = 0, last = 0, floor = 0.4, slow = 0, since = 9, wake = 0;
+    const l: Light = { c: rgb(now.current.color), b: rgb(now.current.deep), k: beside(rgb(now.current.color)), eye: [0, 0], day: now.current.day, bars: new Float32Array(BARS), kick: 0, ring: 1, all: 0, time: 20, tap: [0, 2], tapAge: 9, fx: 1, age: 9 };
+    let raf = 0, last = 0, floor = 0.4, slow = 0, since = 9, wake = 0, hand = [0, 0];
     const watch = new ResizeObserver(() => V.size()); watch.observe(cv); V.size();
     const draw = (ts: number) => {
       raf = requestAnimationFrame(draw);
       if (still && ts - wake < 500) return;
       wake = ts;
       const dt = Math.min(0.05, (ts - last) / 1000), on = !still && hear(bin), e = still ? 1 : 1 - Math.exp(-dt * 2.2), c = rgb(now.current.color), d = rgb(now.current.deep); last = ts;
-      l.c = l.c.map((v, i) => v + (c[i] - v) * e); l.b = l.b.map((v, i) => v + (d[i] - v) * e); l.day += (now.current.day - l.day) * e * 0.6;
+      l.c = l.c.map((v, i) => v + (c[i] - v) * e); l.b = l.b.map((v, i) => v + (d[i] - v) * e); l.k = beside(l.c); l.day += (now.current.day - l.day) * e * 0.6;
       if (still) { l.bars.fill(0.35); return V.draw(l); }
+      l.eye = l.eye.map((v, i) => v + (hand[i] - v) * (1 - Math.exp(-dt * 1.8)));
       l.time += dt; l.tapAge += dt; l.fx = moment.current.fx; l.age = (ts - moment.current.at) / 1000; since += dt;
       if (tap.current) { const r = cv.getBoundingClientRect(); l.tap = V.ground(((tap.current.x - r.left) / r.width) * 2 - 1, 1 - ((tap.current.y - r.top) / r.height) * 2); l.tapAge = 0; tap.current = null; }
       // the bass drum: the lowest tones, measured against how loud they have been lately, so a quiet song hits too
@@ -42,8 +45,9 @@ export default function Arena({ color, deep, day, still, topic, turn }: Props) {
     };
     raf = requestAnimationFrame(draw);
     const box = cv.closest(".hype-stage") as HTMLElement, touch = (e: PointerEvent) => { if (!(e.target as Element).closest("button, a, iframe")) tap.current = { x: e.clientX, y: e.clientY }; };
-    box.addEventListener("pointerup", touch);
-    return () => { cancelAnimationFrame(raf); watch.disconnect(); box.removeEventListener("pointerup", touch); V.end(); view.current = null; };
+    const lean = (e: PointerEvent) => { hand = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]; };
+    box.addEventListener("pointerup", touch); box.addEventListener("pointermove", lean, { passive: true });
+    return () => { cancelAnimationFrame(raf); watch.disconnect(); box.removeEventListener("pointerup", touch); box.removeEventListener("pointermove", lean); V.end(); view.current = null; };
   }, [still]);
   return <canvas ref={ref} aria-hidden className="arena" />;
 }

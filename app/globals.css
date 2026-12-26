@@ -398,6 +398,9 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 @media (max-height: 560px) { .hype-stage { --ctl: 3.25rem; } .hype-step { min-height: 2.75rem; } .hype-ctl { padding-bottom: 0.25rem; } }
 
 /* the visitor's own playlist, in the player of Spotify, Apple Music or YouTube: beside the picture, below it on a phone */
+.hype-note { position: fixed; z-index: 60; top: calc(0.45rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 99px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; background: var(--c); color: #080a10; animation: say-in 0.25s ease-out; }
+@media (max-width: 639px) { .hype-note { left: 57%; } }
+.hype-note::after { content: ""; position: absolute; inset: -0.4rem; }
 .hype-player { flex: none; width: 25rem; display: flex; flex-direction: column; border-left: 1px solid var(--color-line); background: var(--color-panel); }
 .hype-frame { color-scheme: light; width: 100%; flex: 1; min-height: 0; border: 0; }
 .hype-player[data-by="youtube"] .hype-frame { flex: none; aspect-ratio: 16 / 9; }
@@ -450,6 +453,8 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .song-styles button { flex: none; min-height: 2.75rem; padding: 0 0.875rem; border: 1px solid var(--color-edge); border-radius: 0.5rem; font-weight: 600; white-space: nowrap; transition: background-color 0.15s; }
 .song-styles button:hover { background: var(--color-line); }
 .song-styles [aria-pressed="true"] { border-color: var(--c); background: var(--c); color: #080a10; }
+.long-row { content-visibility: auto; contain-intrinsic-size: auto 3.5rem; } /* a list of hundreds costs only what is in sight */
+@media (max-width: 639px) { .song-now { padding: 1rem 1rem 0.75rem; } .song-tabs button { min-height: 2.75rem; } }
 @media (max-width: 639px) { .song-styles { flex-wrap: nowrap; scroll-snap-type: x proximity; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; } }
 .song-wait { display: grid; align-content: center; gap: 0.4rem; min-height: 3.5rem; padding-left: 3.5rem; animation: song-wait 0.9s ease-in-out infinite alternate; }
 .song-wait i { height: 0.8rem; width: 55%; border-radius: 0.25rem; background: var(--color-line); }
