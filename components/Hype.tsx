@@ -185,8 +185,10 @@ export default function Hype() {
         </div>
         <div className="hype-ctl" role="group" aria-label={h.quotes}>
           <Step icon="chevron" turn="rotate-90" label={h.prevQuote} text={h.prevShort} k="←" run={() => walk(-1)} off={!canBack} />
+          {mix.blocked ? <button className="hype-tap"><Icon name="volume" className="size-5" />{h.tap}</button> : <>
           <Step icon="heart" label={isSaved ? h.unsave : h.save} text={isSaved ? h.saved : h.saveShort} k="S" run={() => { if (q) save(q.id); }} on={isSaved} off={!q} small />
           <Step icon={held ? "lock" : "unlock"} label={h.stay} text={held ? h.stays : h.stayShort} k="L" run={() => setHeld(!held)} on={held} small />
+          </>}
           <Step icon="chevron" turn="-rotate-90" label={h.nextQuote} text={h.nextShort} k="→" run={() => walk(1)} last />
         </div>
       </div>
