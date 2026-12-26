@@ -294,52 +294,73 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-card > * { position: relative; }
 .hype-in blockquote, .hype-card > * { text-shadow: 0 2px 6px rgb(0 0 0 / 0.6), 0 3px 26px rgb(0 0 0 / 0.6); }
 .hype-hot { color: color-mix(in oklab, var(--c) 62%, white); }
-/* every section speaks in its own way (the fonts are in lib/voices.ts). --n = the word in its line of thought, --i = in the whole quote. A press shows all words sooner */
+/* the ways the words come in (moves in lib/voices.ts). --n = the word or letter in its line of thought, --i = in the whole quote, --row = its line. A press shows all of it sooner */
 .say-line { position: relative; display: inline-block; }
-.hype-in[data-on] .say-line, .hype-in[data-on] .hype-sub { animation: v-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--n, 6) * var(--pace, 45ms)) both; }
-.hype-track[data-hand] .hype-in[data-on] .say-line { animation-delay: calc(var(--i) * var(--pace, 45ms) * 0.4); }
-.hype-in .say-line[data-wait], .hype-in .hype-sub[data-wait] { opacity: 0; animation: none !important; }
+.say-ch { display: inline-block; text-shadow: 0 2px 4px rgb(0 0 0 / 0.55); } /* a wide shadow on every letter is too heavy for a phone */
+.hype-in[data-v=trash] .hype-hot .say-ch { text-shadow: none; }
+.hype-in[data-on] :is(.say-line:not(:has(.say-ch)), .say-ch, .hype-sub) { animation: v-up var(--long, 0.45s) var(--ease, cubic-bezier(0.2, 0.7, 0.2, 1)) calc(var(--n, 6) * var(--pace, 45ms)) both; }
+.hype-in[data-on] .hype-sub { animation: v-up 0.45s ease-out 0.4s both; }
+.hype-track[data-hand] .hype-in[data-on] :is(.say-line:not(:has(.say-ch)), .say-ch) { animation-delay: calc(var(--i) * var(--pace, 45ms) * 0.45); }
+.hype-in :is(.say-line, .hype-sub)[data-wait], .hype-in .say-line[data-wait] .say-ch { opacity: 0; animation: none !important; }
+.hype-in blockquote > span { will-change: transform; } /* it moves with the bass (Arena.tsx) */
 @keyframes v-up { from { opacity: 0; transform: translateY(0.35em); } }
-/* confidence stands up */
-.hype-in[data-v=confidence] .say-line { transform-origin: 50% 90%; animation-name: v-stand; animation-duration: 0.5s; }
+/* words */
+.hype-in[data-m=stand] { --long: 0.5s; } .hype-in[data-m=stand] .say-line { transform-origin: 50% 90%; animation-name: v-stand; }
 @keyframes v-stand { from { opacity: 0; transform: translateY(0.3em) scaleY(0.2); } 60% { opacity: 1; transform: scaleY(1.08); } }
-/* discipline: one word, one step, always the same */
-.hype-in[data-v=discipline] { --pace: 80ms; }
-.hype-in[data-v=discipline] .say-line { animation-name: v-step; animation-duration: 0.12s; animation-timing-function: ease-out; }
+.hype-in[data-m=step] { --pace: 80ms; --long: 0.12s; --ease: ease-out; } .hype-in[data-m=step] .say-line { animation-name: v-step; }
 @keyframes v-step { from { opacity: 0; transform: translateX(-0.35em); } }
-/* trash talk hits */
-.hype-in[data-v=trash] blockquote { transform: rotate(-2deg); }
-.hype-in[data-v=trash] .say-line { animation-name: v-slam; animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.8); }
+.hype-in[data-m=slam] { --long: 0.22s; --ease: cubic-bezier(0.6, 0, 1, 0.8); } .hype-in[data-m=slam] .say-line { animation-name: v-slam; }
 @keyframes v-slam { from { opacity: 0; transform: scale(1.9) rotate(-5deg); } }
+.hype-in[data-m=calm] { --pace: 90ms; --long: 1.1s; --ease: ease-in-out; } .hype-in[data-m=calm] .say-line { animation-name: v-calm; }
+@keyframes v-calm { from { opacity: 0; } }
+.hype-in[data-m=press] { --long: 0.6s; } .hype-in[data-m=press] .say-line { animation-name: v-press; }
+@keyframes v-press { from { opacity: 0; transform: scale(1.35); } }
+.hype-in[data-m=meet] { --long: 0.6s; } .hype-in[data-m=meet] .say-line { animation-name: v-meet; }
+@keyframes v-meet { from { opacity: 0; transform: translateX(calc(var(--side) * 1.4em)); } }
+.hype-in[data-m=climb] { --long: 0.55s; } .hype-in[data-m=climb] .say-line { transform-origin: 0 100%; animation-name: v-climb; }
+@keyframes v-climb { from { opacity: 0; transform: translateY(0.9em) rotate(7deg); } }
+.hype-in[data-m=fall] { --pace: 100ms; --long: 0.95s; --ease: cubic-bezier(0.3, 0.6, 0.3, 1); } .hype-in[data-m=fall] .say-line { animation-name: v-fall; }
+@keyframes v-fall { from { opacity: 0; transform: translateY(-0.7em); } }
+.hype-in[data-m=bow] { --pace: 60ms; --long: 0.8s; } .hype-in[data-m=bow] .say-line { animation-name: v-bow; }
+@keyframes v-bow { from { opacity: 0; transform: translateY(-0.12em) scale(1.12); } }
+.hype-in[data-m=flip] { --pace: 70ms; --long: 0.55s; } .hype-in[data-m=flip] .say-line { transform-origin: 50% 100%; animation-name: v-flip; }
+@keyframes v-flip { from { opacity: 0; transform: perspective(5em) rotateX(-95deg); } 65% { opacity: 1; transform: perspective(5em) rotateX(14deg); } }
+.hype-in[data-m=swing] { --pace: 60ms; --long: 0.75s; --ease: ease-out; } .hype-in[data-m=swing] .say-line { transform-origin: 0 10%; animation-name: v-swing; }
+@keyframes v-swing { from { opacity: 0; transform: rotate(-38deg); } 35% { opacity: 1; transform: rotate(11deg); } 65% { transform: rotate(-5deg); } 85% { transform: rotate(2deg); } }
+.hype-in[data-m=pop] { --pace: 65ms; --long: 0.38s; } .hype-in[data-m=pop] .say-line { animation-name: v-pop; }
+@keyframes v-pop { from { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.12); } }
+/* whole lines */
+.hype-in:is([data-m=slide], [data-m=stack]) .say-line { animation-delay: calc(var(--row) * 150ms); }
+.hype-track[data-hand] .hype-in[data-on]:is([data-m=slide], [data-m=stack]) .say-line { animation-delay: calc(var(--rows) * 80ms); }
+.hype-in[data-m=slide] { --long: 0.6s; } .hype-in[data-m=slide] .say-line { animation-name: v-slide; }
+@keyframes v-slide { from { opacity: 0; transform: translateX(calc(var(--way) * 3.5em)); } }
+.hype-in[data-m=stack] { --long: 0.5s; } .hype-in[data-m=stack] .say-line { animation-name: v-stack; }
+@keyframes v-stack { from { opacity: 0; transform: translateY(1.3em); } 70% { opacity: 1; transform: translateY(-0.07em); } }
+/* letters */
+.hype-in[data-m=type] { --pace: 34ms; } .hype-in[data-m=type] .say-ch { display: inline; animation-name: v-type; animation-duration: 0.09s; animation-timing-function: step-end; }
+@keyframes v-type { from { opacity: 0; } 1% { opacity: 1; box-shadow: 0.09em 0 var(--c); } to { box-shadow: 0 0 transparent; } }
+.hype-in[data-m=rain] { --long: 0.7s; --ease: cubic-bezier(0.4, 0, 0.3, 1); } .hype-in[data-m=rain] .say-ch { animation-name: v-rain; }
+@keyframes v-rain { from { opacity: 0; transform: translateY(-1.6em); } 70% { opacity: 1; transform: translateY(0.05em); } }
+.hype-in[data-m=wave] { --pace: 20ms; --long: 0.6s; } .hype-in[data-m=wave] .say-ch { animation-name: v-wave; }
+@keyframes v-wave { from { opacity: 0; transform: translateY(0.6em) rotate(10deg); } 55% { opacity: 1; transform: translateY(-0.12em) rotate(-2deg); } }
+.hype-in[data-m=scatter] { --long: 0.6s; } .hype-in[data-m=scatter] .say-ch { animation-name: v-scatter; }
+@keyframes v-scatter { from { opacity: 0; transform: translate(calc((var(--r) - 0.5) * 5em), calc((var(--q) - 0.5) * 4em)) rotate(calc((var(--r) - 0.5) * 200deg)) scale(1.5); } }
+.hype-in[data-m=flicker] { --long: 0.55s; --ease: step-end; } .hype-in[data-m=flicker] .say-ch { animation-name: v-flicker; }
+@keyframes v-flicker { from { opacity: 0; } 20% { opacity: 0.7; } 35% { opacity: 0.1; } 60% { opacity: 0.5; } 75% { opacity: 0.25; } to { opacity: 1; } }
+.hype-in[data-m=drift] { --long: 1.2s; --ease: ease-out; } .hype-in[data-m=drift] .say-ch { animation-name: v-drift; }
+@keyframes v-drift { from { opacity: 0; transform: translateY(calc((var(--q) - 0.5) * 0.5em)); } }
+.hype-in[data-m=squeeze] { --long: 0.75s; } .hype-in[data-m=squeeze] .say-ch { animation-name: v-squeeze; animation-delay: 0s !important; }
+@keyframes v-squeeze { from { opacity: 0; transform: translateX(calc(var(--mid) * 2.2em)); } }
+.hype-in[data-on]:is([data-m=rain], [data-m=scatter], [data-m=flicker], [data-m=drift]) .say-ch { animation-delay: calc(var(--r) * var(--span, 0.7s) + var(--q) * 0.15s) !important; } /* in no order */
+.hype-in[data-m=scatter] { --span: 0.35s; } .hype-in[data-m=drift] { --span: 1.1s; }
+/* what a section always keeps */
+.hype-in[data-v=trash] blockquote { transform: rotate(-2deg); }
 .hype-in[data-v=trash] .hype-hot { color: #080a10; text-shadow: none; }
 .hype-in[data-v=trash] .hype-hot::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--top) - 0.08em) -0.09em calc(var(--low) - 0.08em); background: var(--c); }
 .hype-in[data-v=trash] .hype-hot:not(:last-child)::before { right: -0.02em; }
-/* the mind gets quiet */
-.hype-in[data-v=mind] { --pace: 90ms; }
-.hype-in[data-v=mind] .say-line { animation-name: v-calm; animation-duration: 1.1s; animation-timing-function: ease-in-out; }
-@keyframes v-calm { from { opacity: 0; } }
-/* pressure closes in */
-.hype-in[data-v=pressure] .say-line { animation-name: v-press; animation-duration: 0.6s; }
-@keyframes v-press { from { opacity: 0; transform: scale(1.35); } }
+.hype-in[data-v=trash] .hype-hot[data-wait]::before { display: none; }
 .hype-in[data-v=pressure][data-on] blockquote { animation: v-close 9s linear both; }
 @keyframes v-close { to { transform: scale(0.95); } }
-/* a team comes together from both sides */
-.hype-in[data-v=team] .say-line { animation-name: v-meet; animation-duration: 0.6s; }
-@keyframes v-meet { from { opacity: 0; transform: translateX(calc(var(--side) * 1.4em)); } }
-/* never give up climbs */
-.hype-in[data-v=back] .say-line { transform-origin: 0 100%; animation-name: v-climb; animation-duration: 0.55s; }
-@keyframes v-climb { from { opacity: 0; transform: translateY(0.9em) rotate(7deg); } }
-/* after a loss the words fall like the rain */
-.hype-in[data-v=loss] { --pace: 100ms; }
-.hype-in[data-v=loss] .say-line { animation-name: v-fall; animation-duration: 0.95s; animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1); }
-@keyframes v-fall { from { opacity: 0; transform: translateY(-0.7em); } }
-/* responsibility is typed, word by word */
-.hype-in[data-v=own] { --pace: 130ms; }
-.hype-in[data-v=own] .say-line { animation-name: v-calm; animation-duration: 0.02s; }
-/* humble takes a step back */
-.hype-in[data-v=humble] { --pace: 60ms; }
-.hype-in[data-v=humble] .say-line { animation-name: v-bow; animation-duration: 0.8s; }
-@keyframes v-bow { from { opacity: 0; transform: translateY(-0.12em) scale(1.12); } }
 .hype-who { display: flex; width: fit-content; max-width: 100%; border-radius: 0.5rem; overflow: hidden; text-align: left; }
 .hype-info { display: grid; align-content: center; gap: 0.2rem; min-width: 0; padding: 0.55rem 1rem; background: rgb(8 10 16 / 0.86); }
 .hype-tag { flex: none; max-width: 48cqw; display: grid; align-items: center; padding: 0.1em 0.45em 0.16em; font-size: clamp(1.5rem, 7cqmin, 3.2rem); line-height: 1; background: var(--c); color: #080a10; }
@@ -383,7 +404,7 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 /* a phone on its side */
 @container (max-height: 300px) and (min-aspect-ratio: 1/1) {
   .hype-in { --foot: 5.4rem; --gap: 0.6rem; padding-block: 0.25rem 0; }
-  .hype-in:has(.hype-hear) { --foot: 7.25rem; }
+  .hype-in:has(.hype-hear) { --foot: 8.1rem; }
   .hype-tag { font-size: 1.5rem; }
   .hype-info { padding-block: 0.3rem; gap: 0; }
 }

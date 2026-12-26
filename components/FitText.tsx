@@ -32,8 +32,8 @@ function split(text: string, tall: number, v: Voice) {
   return lines;
 }
 
-export default function FitText({ parts, tall, room, voice, at = Infinity, hot = "text-accent" }: {
-  parts: string[]; tall: number; room?: string; voice: Voice; at?: number; hot?: string; // parts up to at are shown, the rest waits. The last part is the hot one
+export default function FitText({ parts, tall, room, voice, at = Infinity, hot = "text-accent", letters }: {
+  parts: string[]; tall: number; room?: string; voice: Voice; at?: number; hot?: string; letters?: boolean; // letters = every letter moves by itself. parts up to at are shown, the rest waits. The last part is the hot one
 }) {
   const [ready, setReady] = useState(0);
   useEffect(() => { const again = () => setReady((n) => n + 1); document.fonts.addEventListener("loadingdone", again); document.fonts.load(css(voice)).then(again, () => {}); return () => document.fonts.removeEventListener("loadingdone", again); }, [voice]);
@@ -43,16 +43,19 @@ export default function FitText({ parts, tall, room, voice, at = Infinity, hot =
   const widest = Math.max(...lines.map((l) => l.w));
   const size = (l: { w: number }) => 9800 / (voice.even ? widest : Math.max(l.w, widest * 0.62));
   const high = lines.reduce((n, l) => n + size(l) * 0.01 * (1 - l.top - l.low + voice.gap), 0); // height for a width of 1
-  return (
-    <span className="flex flex-col" style={{ containerType: "inline-size", maxWidth: room && `calc(${room} / ${high.toFixed(3)})`, fontFamily: voice.font, fontWeight: voice.weight, fontStyle: voice.italic ? "italic" : "normal" }}>
-      {lines.map((l) => (
+  const text = parts.join(" "), chars = useMemo(() => text.split(" ").map((_, k, l) => l.slice(0, k).join("").length), [text]); // the number of the first letter of each word
+  const luck = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return (x - Math.floor(x)).toFixed(2); }; // the same for the same letter
+  return (<>
+    {letters && <span className="sr-only">{text}</span>}
+    <span aria-hidden={letters} className="flex flex-col" style={{ containerType: "inline-size", maxWidth: room && `calc(${room} / ${high.toFixed(3)})`, fontFamily: voice.font, fontWeight: voice.weight, fontStyle: voice.italic ? "italic" : "normal" }}>
+      {lines.map((l, row) => (
         <span key={l.from} className="block whitespace-nowrap leading-none" style={{ fontSize: `min(${voice.max}, ${size(l).toFixed(2)}cqw)`, marginTop: `${(voice.gap / 2 - l.top).toFixed(3)}em`, marginBottom: `${(voice.gap / 2 - l.low).toFixed(3)}em`, "--top": `${l.top.toFixed(3)}em`, "--low": `${l.low.toFixed(3)}em` } as React.CSSProperties}>
           {l.text.split(" ").map((x, i, all) => {
-            const n = l.from + i, part = ends.findIndex((e) => n < e);
-            return <span key={i} className={`say-line ${part === parts.length - 1 && parts.length > 1 ? hot : ""}`} data-wait={part > at || undefined} style={{ "--n": n - (part ? ends[part - 1] : 0), "--i": n, "--side": n % 2 ? 1 : -1 } as React.CSSProperties}>{x}{i < all.length - 1 ? "\u00a0" : " "}</span>;
+            const n = l.from + i, part = ends.findIndex((e) => n < e), start = part ? ends[part - 1] : 0, rows = row - lines.findIndex((r, k) => start < (lines[k + 1]?.from ?? Infinity));
+            return <span key={i} className={`say-line ${part === parts.length - 1 && parts.length > 1 ? hot : ""}`} data-wait={part > at || undefined} style={{ "--n": n - start, "--i": n, "--side": n % 2 ? 1 : -1, "--row": rows, "--rows": row, "--way": row % 2 ? 1 : -1 } as React.CSSProperties}>{letters ? [...x].map((ch, j) => { const at = chars[n] + j; return <span key={j} className="say-ch" style={{ "--n": at - chars[start], "--i": at, "--r": luck(at + 1), "--q": luck(at + 77), "--mid": (((i + (j + 0.5) / x.length) / all.length) * 2 - 1).toFixed(2) } as React.CSSProperties}>{ch}</span>; }) : x}{i < all.length - 1 ? "\u00a0" : " "}</span>;
           })}
         </span>
       ))}
     </span>
-  );
+  </>);
 }

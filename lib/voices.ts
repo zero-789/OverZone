@@ -1,7 +1,7 @@
 import { Alegreya, Anton, Archivo_Black, Courier_Prime, League_Gothic } from "next/font/google";
 import type { TopicId } from "./journey";
 
-// How the words of each section look. They load with this page only. How they move is in globals.css (data-v)
+// How the words of each section look. They load with this page only
 const anton = Anton({ subsets: ["latin"], weight: "400", preload: false });
 const wide = Archivo_Black({ subsets: ["latin"], weight: "400", preload: false });
 const narrow = League_Gothic({ subsets: ["latin"], weight: "400", preload: false });
@@ -19,3 +19,12 @@ export const voices: Record<TopicId, Voice> = {
   pressure: { font: narrow.style.fontFamily, weight: 400, gap: 0.14, max: "14rem" }, mind: { ...quiet, italic: true }, loss: quiet, humble: { ...quiet, italic: true, max: "5rem" },
   own: { font: typed.style.fontFamily, weight: 700, gap: 0.3, even: true, max: "5rem" },
 };
+
+// How they come in (data-m in globals.css): every section has a few ways that fit its mood, and one quote after the other takes the next one
+export type Move = "up" | "stand" | "step" | "slam" | "calm" | "press" | "meet" | "climb" | "fall" | "bow" | "flip" | "swing" | "pop" | "slide" | "stack" | "type" | "rain" | "wave" | "scatter" | "flicker" | "drift" | "squeeze";
+export const moves: Record<TopicId, Move[]> = {
+  confidence: ["stand", "wave", "flip", "slide", "pop"], discipline: ["step", "type", "stack", "flip"], dedication: ["up", "wave", "stack", "type"], trash: ["slam", "scatter", "swing", "flicker", "pop"],
+  mind: ["calm", "drift", "wave", "bow"], pressure: ["press", "flicker", "squeeze", "type", "slam"], team: ["meet", "slide", "scatter", "pop", "squeeze"], back: ["climb", "stack", "stand", "swing", "wave"],
+  loss: ["fall", "rain", "drift", "type"], own: ["type", "step", "calm", "flicker"], humble: ["bow", "drift", "up", "fall"],
+};
+export const byLetter = new Set<Move>(["type", "rain", "wave", "scatter", "flicker", "drift", "squeeze"]); // these move every letter, the others whole words

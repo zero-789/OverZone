@@ -41,6 +41,9 @@ export default function Arena({ color, deep, day, still, topic, turn }: Props) {
       }
       l.all += (sum / BARS - l.all) * (1 - Math.exp(-dt * 5));
       V.draw(l);
+      // the words feel the bass too, the quiet sections less
+      const words = cv.parentElement!.querySelector<HTMLElement>(".hype-scene:not([inert]) blockquote > span:last-child");
+      if (words) words.style.scale = (1 + l.kick * (l.fx === 5 || l.fx > 8.5 ? 0.008 : 0.022)).toFixed(4);
       slow = Math.max(0, slow + (dt > 0.024 ? 2 : -1)); if (slow > 60) { slow = 0; V.softer(); } // a weak device gets a softer picture instead of a stutter
     };
     raf = requestAnimationFrame(draw);
