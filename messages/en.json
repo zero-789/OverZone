@@ -901,6 +901,11 @@
   "account": {
     "title": "Your account",
     "player": "Player",
+    "edit": "Edit profile",
+    "username": "Username",
+    "photo": "Profile photo",
+    "editNote": "Only you can see your username and photo.",
+    "notSaved": "Your account could not be reached, so nothing was saved. Load the page again and try once more.",
     "firstPlan": "Draw your first plan",
     "firstResult": "Add your first result",
     "delete": "Delete my account",
@@ -1248,7 +1253,7 @@
           "What we keep",
           [
             "From Google, when you log in: your email address, name and profile picture link. We never see your Google password.",
-            "What you make and save: drawings, strategies, sections, crew names, video links and your settings.",
+            "What you make and save: your username and profile photo, drawings, strategies, sections, crew names, video links and your settings.",
             "On Stats: the numbers, team names, player names, countries, logos and player pictures you add.",
             "Result screenshots are read in your own browser. They are not sent to us or saved.",
             "While the site is open: a random number, your IP address and, when you are logged in, your account. This shows who is here and helps to stop abuse. It is deleted soon after you leave."
