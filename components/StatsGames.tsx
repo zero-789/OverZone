@@ -58,7 +58,18 @@ function Inside({ p, pool, players, who, solo }: { p: Played; pool: Played[]; pl
   const cell = "px-2 py-2 text-right tabular-nums", head = "px-2 py-2 text-right text-sm font-normal text-muted";
   return (
     <div className="view-in border-t border-line bg-bg/40 px-3 pb-4 pt-2 md:px-6">
-      <div className="overflow-x-auto">
+      {/* a phone is too narrow for eight columns: each player gets a small block */}
+      <ul className="md:hidden">
+        {[...rows.map((r) => ({ id: r.p, name: nameOf(players, r.p) })), ...(solo ? [] : [{ id: "", name: t.stats.team }])].map((x) => (
+          <li key={x.id} className={`px-1 py-3 ${x.id === rows[0]?.p ? "" : "border-t border-line"}`}>
+            <p className={`display truncate text-xl leading-tight ${x.id && x.id === who ? "text-accent" : ""}`}>{x.name}</p>
+            <dl className="mt-1.5 grid grid-cols-4 gap-x-2 gap-y-2">
+              {FIELDS.map((f) => <div key={f} className="flex flex-col-reverse"><dt className="truncate text-sm text-muted">{t.stats.fields[f]}</dt><dd className="text-lg font-bold leading-tight tabular-nums">{show(numberOf(g, f, x.id), f)}</dd></div>)}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <div className="overflow-x-auto max-md:hidden">
         <table className="w-full min-w-[44rem] table-fixed">
           <thead><tr><th scope="col" className="w-44 px-2 text-left text-sm font-normal text-muted">{t.stats.player}</th>{FIELDS.map((f) => <th key={f} scope="col" className={head}>{unit(f)}</th>)}</tr></thead>
           <tbody>
@@ -77,15 +88,15 @@ function Inside({ p, pool, players, who, solo }: { p: Played; pool: Played[]; pl
       </div>
       {!solo && teams.length > 1 && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[36rem] table-fixed">
+          <table className="w-full table-fixed md:min-w-[36rem]">
             <caption className="display pb-1 text-left text-2xl">{t.stats.teamsHere}</caption>
-            <thead><tr><th scope="col" className="w-20 px-2 text-left text-sm font-normal text-muted">{t.stats.place}</th><th scope="col" className="px-2 text-left text-sm font-normal text-muted">{t.stats.teamName}</th>{BIG.map((f) => <th key={f} scope="col" className={`${head} w-28`}>{unit(f)}</th>)}</tr></thead>
+            <thead><tr><th scope="col" className="w-14 px-2 text-left text-sm md:w-20 font-normal text-muted">{t.stats.place}</th><th scope="col" className="px-2 text-left text-sm font-normal text-muted">{t.stats.teamName}</th>{BIG.map((f, i) => <th key={f} scope="col" className={`${head} w-18 md:w-28 ${i > 1 ? "max-md:hidden" : ""}`}>{unit(f)}</th>)}</tr></thead>
             <tbody>
               {teams.map((x) => (
                 <tr key={x.game.id} className={`border-t border-line ${x.game.id === g.id ? "bg-line" : ""}`}>
                   <td className="display px-2 text-2xl">{x.game.place ? `#${x.game.place}` : "–"}</td>
                   <th scope="row" className="px-2 py-2 text-left"><span className="block font-bold">{x.game.team || t.stats.myTeam}</span><span className="block truncate text-sm font-normal text-muted">{x.game.rows.map((r) => nameOf(players, r.p)).join(", ")}</span></th>
-                  {BIG.map((f) => <td key={f} className={cell}>{show(numberOf(x.game, f, ""), f)}</td>)}
+                  {BIG.map((f, i) => <td key={f} className={`${cell} ${i > 1 ? "max-md:hidden" : ""}`}>{show(numberOf(x.game, f, ""), f)}</td>)}
                 </tr>
               ))}
             </tbody>
@@ -126,7 +137,7 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
   const here = players.filter((p) => cols.some((c) => c.games.some((x) => x.game.rows.some((r) => r.p === p.id)))).map((p) => ({ ...p, all: value(cols, p.id) })).sort((a, b) => (b.all ?? -1) - (a.all ?? -1));
   const text = (n: number | null) => show(n, field, sum, !sum);
   const most = Math.max(1, ...cols.flatMap((c) => here.map((p) => value([c], p.id) ?? 0)));
-  const side = "sticky left-0 z-10 w-36 border-r border-line bg-bg px-3 text-left md:w-56";
+  const side = "sticky left-0 z-10 border-r border-line bg-bg px-3 text-left max-md:w-28 max-md:px-1 md:w-56";
   return (
     <section aria-labelledby="who-what">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
@@ -134,11 +145,11 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
         <Fields field={field} onPick={setField} />
       </div>
       <div className="mt-2 overflow-x-auto overscroll-x-contain">
-        <table className="table-fixed border-collapse" style={{ width: cols.length < 6 ? `${20 + cols.length * 12}rem` : "100%", minWidth: `${20 + cols.length * 9.5}rem` }}>
+        <table className="w-full min-w-[calc(11rem+var(--n)*6rem)] table-fixed border-collapse md:min-w-[calc(20rem+var(--n)*9.5rem)] md:max-w-[calc(20rem+var(--n)*16rem)]" style={{ "--n": cols.length } as React.CSSProperties}>
           <thead>
             <tr>
               <th scope="col" className={`${side} text-sm font-normal text-muted`}>{t.stats.player}</th>
-              <th scope="col" className="w-24 px-3 text-right text-sm font-normal text-muted">{sum ? t.stats.total : t.stats.average}</th>
+              <th scope="col" className="w-16 px-2 text-right text-sm font-normal text-muted md:w-24 md:px-3">{sum ? t.stats.total : t.stats.average}</th>
               {cols.map((c) => (
                 <th key={c.id} scope="col" className={`p-0 text-left font-normal ${c.id === on ? "bg-line" : ""}`}>
                   <button onClick={() => onPick(c, "", field)} title={c.name} className="group/col flex min-h-14 w-full items-center gap-2 px-2 text-left hover:text-accent">
@@ -151,8 +162,8 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
           <tbody>
             {here.map((p) => (
               <tr key={p.id} className="border-t border-line">
-                <th scope="row" className={`${side} display truncate text-2xl`}>{p.name}</th>
-                <td className="display px-3 text-right text-2xl tabular-nums">{text(p.all)}</td>
+                <th scope="row" className={`${side} display truncate text-lg md:text-2xl`}>{p.name}</th>
+                <td className="display px-2 text-right text-2xl tabular-nums md:px-3">{text(p.all)}</td>
                 {cols.map((c) => {
                   const n = value([c], p.id), top = here.length > 1 && !!n && here.every((x) => (value([c], x.id) ?? 0) <= n);
                   return (

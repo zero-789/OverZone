@@ -4,7 +4,7 @@ import type { Box, ReadCard, ReadRow } from "./readCard";
 // About 7 MB, fetched when the first screenshot is added and kept by the browser after that.
 type Symbol = { text: string; bbox: { x0: number; x1: number } };
 type Page = { text: string; confidence: number; blocks: { paragraphs: { lines: { words: { symbols: Symbol[] }[] }[] }[] }[] | null };
-type Worker = { setParameters(p: Record<string, string>): Promise<unknown>; recognize(c: HTMLCanvasElement, o: object, out: object): Promise<{ data: Page }> };
+type Worker = { setParameters(p: Record<string, string>): Promise<unknown>; recognize(c: HTMLCanvasElement, o: object, out: object): Promise<{ data: Page }>; terminate(): Promise<unknown> };
 export type ReadName = { text: string; sure: boolean };
 
 const H = 60, WIDE = 1.35, EDGE = 14; // the game's letters are narrow: a bit wider reads better
@@ -12,13 +12,36 @@ let worker: Promise<Worker> | undefined;
 const start = () => (worker ??= (async () => {
   const at = `${location.origin}/ocr`, file = `${at}/tesseract.esm.min.js`;
   const lib = (await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ file)).default as { createWorker(l: string, mode: number, o: object): Promise<Worker> };
-  const w = await lib.createWorker("eng", 1, { workerPath: `${at}/worker.min.js`, corePath: `${at}/tesseract-core-simd-lstm.wasm.js`, langPath: at, workerBlobURL: false });
+  const w = await lib.createWorker("eng", 1, { workerPath: `${at}/worker.min.js`, corePath: `${at}/tesseract-core-simd-lstm.wasm.js`, langPath: at, workerBlobURL: false, errorHandler: () => {} });
   await w.setParameters({ tessedit_pageseg_mode: "7", user_defined_dpi: "150" }); // 7 = one line of text
   return w;
 })().catch((e) => { worker = undefined; throw e; }));
 
+const within = <T>(ms: number, p: Promise<T>) => new Promise<T>((done, no) => { const id = setTimeout(() => no(new Error("too slow")), ms); p.then(done, no).finally(() => clearTimeout(id)); });
+let queue: Promise<unknown> = Promise.resolve(), down = 0;
+// One picture at a time. A reader that crashes or hangs (it happens on phones that are short of memory) never answers again, and then
+// every later screenshot stayed without names and map. So it gets a time limit, and the next try starts a new one
+function read(c: HTMLCanvasElement, blocks: boolean): Promise<Page> {
+  const once = async (again: boolean): Promise<Page> => {
+    if (Date.now() - down < 5000) throw new Error("no reader"); // it could not start a moment ago: don't let every name wait for it
+    const mine = start();
+    let w: Worker;
+    try { w = await within(60000, mine); } catch (e) { down = Date.now(); if (worker === mine) worker = undefined; void mine.then((x) => x.terminate(), () => {}); throw e; }
+    try { return (await within(12000, w.recognize(c, {}, { text: true, blocks }))).data; } catch (e) {
+      if (worker === mine) worker = undefined;
+      void w.terminate().catch(() => {});
+      if (again) return once(false);
+      throw e;
+    }
+  };
+  const got = queue.then(() => once(true));
+  queue = got.catch(() => {});
+  return got;
+}
+
 // dark letters on white, as Tesseract likes them
-function picture(img: ImageBitmap, { x, y, w, h }: Box) {
+export type Source = ImageBitmap | HTMLCanvasElement;
+function picture(img: Source, { x, y, w, h }: Box) {
   const c = document.createElement("canvas"), iw = Math.max(1, Math.round(((w * img.width) / (h * img.height)) * H * WIDE));
   c.width = iw + EDGE * 2; c.height = H + EDGE * 2;
   const g = c.getContext("2d", { willReadFrequently: true })!;
@@ -58,22 +81,17 @@ export function mapIn(text: string, names: string[]) {
   const best = names.flatMap((n) => words.map((x) => ({ n, gap: far(x, n) / n.length }))).sort((a, b) => a.gap - b.gap)[0];
   return best && best.gap <= 0.3 ? best.n : "";
 }
-export async function readMap(img: ImageBitmap, card: ReadCard, names: string[]) {
-  if (!card.mode) return "";
-  const { data } = await (await start()).recognize(picture(img, card.mode).c, {}, { text: true });
-  return mapIn(data.text, names);
-}
+// The parts with text, cut out of the picture at once, so the big picture doesn't have to stay in memory
+type Cut = { c: HTMLCanvasElement; iw: number };
+export type Cuts = { map: Cut | null; names: ({ letters: ReadRow["letters"] } & Cut | null)[] };
+export const cuts = (img: Source, card: ReadCard): Cuts => ({ map: card.mode && picture(img, card.mode), names: card.rows.map((r) => (r.print ? { ...picture(img, r.name), letters: r.letters } : null)) });
 
-export async function readNames(img: ImageBitmap, rows: ReadRow[]): Promise<ReadName[]> {
-  const w = await start(), out: ReadName[] = [];
-  for (const r of rows) {
-    if (!r.print) { out.push({ text: "", sure: false }); continue; }
-    const { c, iw } = picture(img, r.name);
-    const { data } = await w.recognize(c, {}, { text: true, blocks: true });
-    const symbols = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.flatMap((x) => x.symbols))));
-    const text = tidy(data.text, symbols.map((s) => ({ text: s.text, at: ((s.bbox.x0 + s.bbox.x1) / 2 - EDGE) / iw })), r.letters);
-    // names in other scripts, or painted over, come out as a few odd letters: better nothing than nonsense
-    out.push(data.confidence < 15 || text.replace(/[^\p{L}\p{N}]/gu, "").length < 2 ? { text: "", sure: false } : { text, sure: data.confidence >= 60 });
-  }
-  return out;
+export const readMap = async (cut: Cuts["map"], names: string[]) => (cut ? mapIn((await read(cut.c, false)).text, names) : "");
+// names in other scripts, or painted over, come out as a few odd letters: better nothing than nonsense
+export async function readName(cut: Cuts["names"][number]): Promise<ReadName> {
+  if (!cut) return { text: "", sure: false };
+  const data = await read(cut.c, true);
+  const symbols = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.flatMap((x) => x.symbols))));
+  const text = tidy(data.text, symbols.map((s) => ({ text: s.text, at: ((s.bbox.x0 + s.bbox.x1) / 2 - EDGE) / cut.iw })), cut.letters);
+  return data.confidence < 15 || text.replace(/[^\p{L}\p{N}]/gu, "").length < 2 ? { text: "", sure: false } : { text, sure: data.confidence >= 60 };
 }

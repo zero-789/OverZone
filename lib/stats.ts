@@ -1,6 +1,6 @@
 import { cloudGet, cloudKeys, cloudSave } from "./cloud";
 import { t } from "./i18n";
-import { maps } from "./maps";
+import { statMaps } from "./maps";
 import { uid } from "./plans";
 import { FIELDS, printGap, type Field } from "./readCard";
 
@@ -67,13 +67,14 @@ export const playedOf = (meets: Meet[]): Played[] =>
     return meet.games.map((game) => ({ meet, game, n: (count[game.date + (game.team ?? "")] = (count[game.date + (game.team ?? "")] ?? 0) + 1) }));
   }).sort((a, b) => a.game.date.localeCompare(b.game.date) || a.meet.id.localeCompare(b.meet.id) || a.n - b.n);
 
+export const EACH = "*"; // the team per player: its numbers divided by the players on the card
 // one number of one game: a player's own, or the team's ("" = whole team)
 export function numberOf(game: Game, field: Field, who: string): number | null {
-  const v = game.rows.filter((r) => !who || r.p === who).map((r) => r[field]).filter((x): x is number => x !== undefined);
+  const v = game.rows.filter((r) => !who || who === EACH || r.p === who).map((r) => r[field]).filter((x): x is number => x !== undefined);
   if (!v.length) return null;
-  if (field === "survived") return Math.max(...v); // the team lives as long as its last player
+  if (field === "survived" && who !== EACH) return Math.max(...v); // the team lives as long as its last player
   const sum = v.reduce((a, b) => a + b, 0);
-  return field === "rating" ? sum / v.length : sum;
+  return field === "rating" || who === EACH ? sum / v.length : sum;
 }
 // over many games. A game without that number (a card that doesn't show it) doesn't count
 export function overall(list: Game[], field: Field, who: string, total = false): number | null {
@@ -116,5 +117,5 @@ export function withPlayers(all: Player[], rows: { name: string; print: string }
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const dayName = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", o);
 export const monthName = (m: string) => dayName(`${m}-01`, { month: "long", year: "numeric" });
-export const mapName = (id: string) => maps.find((m) => m.id === id)?.name ?? (id ? t.stats.otherMap : "");
+export const mapName = (id: string) => statMaps.find((m) => m.id === id)?.name ?? (id ? t.stats.otherMap : "");
 export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));

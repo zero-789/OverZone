@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { t } from "@/lib/i18n";
-import { maps } from "@/lib/maps";
+import { maps, statMaps } from "@/lib/maps";
 import { type Field } from "@/lib/readCard";
 import { type Played, dayName, fill, mapName, numberOf, overall, show } from "@/lib/stats";
 import { LAST, PLACES, averages } from "@/lib/statsSheets";
@@ -115,7 +115,7 @@ export function EveryGame({ list, field, who, on, onGame }: { list: Played[]; fi
 // One number on each map. The line in the middle is the average of all games; a small gap is drawn small
 export function OnMaps({ list, field, who, on, onMap }: { list: Played[]; field: Field; who: string; on?: string; onMap: (id: string) => void }) {
   const avg = overall(list.map((p) => p.game), field, who);
-  const rows = maps.map((m) => { const of = list.filter((p) => p.game.map === m.id); return { id: m.id, name: m.name, of, open: () => onMap(m.id), v: overall(of.map((p) => p.game), field, who) }; });
+  const rows = statMaps.map((m) => { const of = list.filter((p) => p.game.map === m.id); return { id: m.id, name: m.name, of, open: () => onMap(m.id), v: overall(of.map((p) => p.game), field, who) }; }).filter((r) => r.of.length || maps.some((m) => m.id === r.id)); // Sanhok and Vikendi only where you played them
   const got = rows.map((r) => r.v).filter((v): v is number => v !== null), most = Math.max(1, ...rows.map((r) => r.of.length));
   const far = Math.max((avg ?? 0) * 0.15, ...got.map((v) => Math.abs(v - (avg ?? 0)))) || 1, x = (v: number) => 48 + ((v - (avg ?? 0)) / far) * 38;
   return (

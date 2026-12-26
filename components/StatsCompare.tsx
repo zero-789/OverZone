@@ -3,7 +3,7 @@
 import { t } from "@/lib/i18n";
 import { usePref } from "@/lib/prefs";
 import { FIELDS } from "@/lib/readCard";
-import { type Kind, type Played, dayName, fill, mapName, monthName, overall, show, today } from "@/lib/stats";
+import { EACH, type Kind, type Played, dayName, fill, mapName, monthName, numberOf, overall, show, today } from "@/lib/stats";
 import { teamFace } from "@/lib/faces";
 import { Key } from "./HandKeys";
 import Info from "./Info";
@@ -29,7 +29,7 @@ export function StatsPlayers({ sides, onPick }: { sides: Side[]; onPick: (id: st
               </div>
               <p className="shrink-0 text-right"><b className={`display block text-4xl leading-none tabular-nums ${i ? "" : "text-accent"}`}>{show(rating(s), "rating", false, true)}</b><span className="text-sm text-muted">{t.stats.fields.rating}</span></p>
             </div>
-            <Shape shapes={[{ values: valuesOf(s), color: tone.a }]} top={top} label={`${s.name}: ${t.stats.shape}`} className="mx-auto mt-3 w-full max-w-64" />
+            <Shape shapes={[{ values: valuesOf(s), color: tone.a }]} top={top} label={`${s.name}: ${t.stats.shape}`} className="mx-auto mt-3 w-full max-w-64 max-sm:hidden" />
             <dl className="mt-3 grid grid-cols-3 border-t border-line pt-3 text-center">
               {(["elims", "damage", "survived"] as const).map((f) => <div key={f} className="flex flex-col-reverse"><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="font-bold tabular-nums">{show(overall(s.games, f, s.who), f, false, s.games.length > 1)}</dd></div>)}
             </dl>
@@ -61,47 +61,57 @@ export function setsOf(list: Played[], everyMap: Played[], first: Kind, who: str
     maps: by(everyMap, "map", (p) => p.game.map, (p) => mapName(p.game.map)),
   };
 }
-const setNames = { ...t.stats.versus, scrim: t.stats.pages.scrim, tournament: t.stats.pages.tournament };
-type What = keyof typeof setNames;
+const setNames = { games: t.stats.versus.games, days: t.stats.versus.days, months: t.stats.versus.months, maps: t.stats.versus.maps, scrim: t.stats.pages.scrim, tournament: t.stats.pages.tournament };
+type What = "players" | "teams" | "mixed" | (typeof SETS)[number];
 
 export type CompareProps = {
   solo?: boolean; players: Side[]; teams: Side[]; sets: Sets; game?: string; more: boolean; mapped: boolean; whos: { id: string; name: string }[]; onWho: (id: string) => void; onGame: (id?: string) => void;
 };
 // Which two stand next to each other now. The export uses the same two
 export function useCompare({ solo, players, teams, sets, game, onGame }: CompareProps) {
-  const [kept, setWhat] = usePref<What>("stats.compare", "players"), what = solo && (kept === "players" || kept === "teams") ? "games" : kept; // "Just me" shows nobody else
-  const people = what === "players" || what === "teams";
+  const [kept, setWhat] = usePref<What>("stats.compare", "players"), what: What = solo && (kept === "players" || kept === "teams") ? "mixed" : kept; // "Just me" shows no other player
+  const mixed = what === "mixed", people = mixed || what === "players" || what === "teams";
   const [oneLeft, keepOne] = usePref(`stats.left.${people ? what : "players"}`, ""), [oneRight, setOne] = usePref(`stats.right.${people ? what : "players"}`, "");
   const [anyLeft, keepAny] = usePref("stats.left.any", ""), [anyRight, setAny] = usePref("stats.right.any", "");
   const [keptLeft, keepLeft, right, setRight] = people ? [oneLeft, keepOne, oneRight, setOne] : [anyLeft, keepAny, anyRight, setAny];
   // the game that is open on the page is always the first of the two
   const left = what === "games" && game ? `game:${game}` : keptLeft, setLeft = (id: string) => { if (!people) onGame(id.startsWith("game:") ? id.slice(5) : undefined); keepLeft(id); };
-  const own = what === "players" ? players : what === "teams" ? teams : sets[what], all = people ? own : SETS.flatMap((k) => sets[k]);
-  const a = all.find((s) => s.id === left) ?? own.find((s) => s.id !== right) ?? own[0], b = all.find((s) => s.id === right && s !== a) ?? own.find((s) => s !== a) ?? (people || !a ? undefined : all.find((s) => s !== a)); // only one day so far: next to a game
-  const turn = (k: What) => {
-    if (k !== "players" && k !== "teams") { if (k !== "games") onGame(undefined); keepAny(sets[k][0]?.id ?? ""); setAny(sets[k][1]?.id ?? ""); }
-    setWhat(k);
+  // a player next to a team: the team per player is the fair one, so it comes first
+  const against = teams.flatMap((s) => [{ ...s, id: `each:${s.id}`, name: fill(t.stats.perPlayer, { name: s.name }), who: EACH }, s]);
+  const own = mixed || what === "players" ? players : what === "teams" ? teams : sets[what], all = people ? own : SETS.flatMap((k) => sets[k]), others = mixed ? against : all;
+  const a = all.find((s) => s.id === left) ?? own.find((s) => s.id !== right) ?? own[0];
+  const b = mixed ? against.find((s) => s.id === right) ?? against.find((s) => a && s.games.some((g) => a.games.includes(g))) ?? against[0]
+    : all.find((s) => s.id === right && s !== a) ?? own.find((s) => s !== a) ?? (people || !a ? undefined : all.find((s) => s !== a)); // only one day so far: next to a game
+  // games and days: two days, or two games while there is only one day. The lists hold the rest
+  const turn = (k: "players" | "teams" | "mixed" | "any") => {
+    if (k !== "any") return setWhat(k);
+    if (!people) return;
+    const from = game || sets.days.length < 2 ? "games" : "days";
+    if (from === "days") onGame(undefined);
+    keepAny(sets[from][0]?.id ?? ""); setAny(sets[from][1]?.id ?? "");
+    setWhat(from);
   };
-  const on = (k: What) => k === what && (people || !a || (own.includes(a) && (own.length < 2 || own.includes(b!))));
-  const many = [a, b].some((s) => s && s.games.length > 1);
+  const many = mixed || [a, b].some((s) => s && s.games.length > 1);
   const pick = (id: string, mine: Side, other: Side, set: (v: string) => void, setOther: (v: string) => void) => { if (id === other.id) setOther(mine.id); set(id); }; // the same one twice: they swap
-  return { a, b, all, own, people, what, many, setLeft, setRight, turn, on, pick };
+  return { a, b, all, others, own, people, mixed, what, many, setLeft, setRight, turn, pick };
 }
 
 // Any two things, number by number: players, teams, games, days, scrims, tournaments, months or maps.
-// The buttons put two of a kind there, the lists hold everything, so a day can also stand next to a whole tournament
+// "Games and days" is one button: its lists hold everything, so a day can also stand next to a whole tournament
 export default function StatsCompare(props: CompareProps) {
-  const { solo, sets, more, mapped, whos, onWho } = props, { a, b, all, own, people, what, many, setLeft, setRight, turn, on, pick } = useCompare(props);
+  const { solo, sets, more, mapped, whos, onWho } = props, { a, b, all, others, own, people, mixed, what, many, setLeft, setRight, turn, pick } = useCompare(props);
+  // how much of the team's damage is from this player, in the games they played for it
+  const together = mixed && a && b ? b.games.filter((g) => g.rows.some((r) => r.p === a.who)) : [], damage = (who: string) => together.reduce((n, g) => n + (numberOf(g, "damage", who) ?? 0), 0);
   const names = (side: "a" | "b") => {
     const mine = side === "a" ? a : b!, other = side === "a" ? b! : a;
     return (
       <label className={`block min-w-0 ${side === "b" ? "text-right" : ""}`}>
         <span className="sr-only">{side === "a" ? t.stats.first : t.stats.second}</span>
         <span className={`flex items-center gap-3 ${side === "b" ? "flex-row-reverse" : ""}`}>
-        {people && <Badge id={what === "teams" ? teamFace(mine.id === "mine" ? "" : mine.id) : mine.id} className="h-14 w-12" />}
+        {people && <Badge id={what === "teams" || (mixed && side === "b") ? teamFace(mine.id.replace(/^each:/, "").replace(/^mine$/, "")) : mine.id} className="h-14 w-12 max-sm:hidden" />}
         <select value={mine.id} onChange={(e) => (side === "a" ? pick(e.target.value, mine, other, setLeft, setRight) : pick(e.target.value, mine, other, setRight, setLeft))}
-          className={`display h-14 lg:[@media(max-height:700px)]:h-11 w-full min-w-0 truncate rounded-lg border-2 bg-bg px-3 text-2xl outline-none md:text-3xl ${side === "a" ? "border-accent text-accent" : "border-link text-link"}`}>
-          {people ? all.map((s) => <option key={s.id} value={s.id} className="text-text">{s.name}</option>)
+          className={`display h-14 lg:[@media(max-height:700px)]:h-11 w-full min-w-0 truncate rounded-lg border-2 bg-bg px-3 text-2xl outline-none max-sm:h-12 max-sm:px-2 max-sm:text-xl md:text-3xl ${side === "a" ? "border-accent text-accent" : "border-link text-link"}`}>
+          {people ? (side === "a" ? all : others).map((s) => <option key={s.id} value={s.id} className="text-text">{s.name}</option>)
             : SETS.filter((k) => sets[k].length).map((k) => <optgroup key={k} label={setNames[k]} className="font-sans text-base text-text">{sets[k].map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
         </select>
         </span>
@@ -112,16 +122,16 @@ export default function StatsCompare(props: CompareProps) {
   return (
     <div className="relative mt-4 lg:[@media(max-height:700px)]:mt-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex min-w-0 max-w-full items-center gap-2">
+        <div className="flex min-w-0 max-w-full items-center gap-2 max-sm:w-full">
           <Key k="A" />
-          <div role="group" data-keys="row" aria-label={t.stats.views.compare} className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            {([...(solo ? [] : ["players", "teams"] as const), ...SETS]).map((k) => <button key={k} aria-pressed={on(k)} onClick={() => turn(k)} className={`${seg(on(k))} shrink-0 px-3! -outline-offset-2`}>{setNames[k]}</button>)}
+          <div role="group" data-keys="row" aria-label={t.stats.views.compare} className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:flex">
+            {([...(solo ? [] : ["players"] as const), "mixed", ...(solo ? [] : ["teams"] as const), "any"] as const).map((k) => { const on = k === "any" ? !people : k === what; return <button key={k} aria-pressed={on} onClick={() => turn(k)} className={`${seg(on)} px-3!`}>{k === "mixed" && solo ? t.stats.versus.meMixed : t.stats.versus[k]}</button>; })}
           </div>
           <Key k="D" />
         </div>
         {!solo && <select aria-label={t.stats.player} value={people ? "" : whos.some((p) => p.id === a?.who) ? a!.who : ""} onChange={(e) => onWho(e.target.value)} className={`h-11 rounded-lg border border-edge bg-bg px-3 font-bold outline-none hover:border-accent focus:border-accent ${people ? "invisible max-sm:hidden" : ""}`}><option value="">{t.stats.team}</option>{whos.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
       </div>
-      {!a || !b ? <p className="max-w-[56ch] pt-8 text-lg text-muted">{!people ? (mapped ? t.stats.noneMap : t.stats.noneYet) : what === "teams" ? (more ? t.stats.oneTeamHere : t.stats.needTeams) : t.stats.needPlayers}</p> : (
+      {!a || !b ? <p className="max-w-[56ch] pt-8 text-lg text-muted">{!people ? (mapped ? t.stats.noneMap : t.stats.noneYet) : what === "teams" ? (more ? t.stats.oneTeamHere : t.stats.needTeams) : mixed ? t.stats.none : t.stats.needPlayers}</p> : (
         <div className="mt-4 grid items-center gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
           <div className="min-w-0">
             <div className="grid grid-cols-2 gap-3 md:gap-6">{names("a")}{names("b")}</div>
@@ -144,7 +154,7 @@ export default function StatsCompare(props: CompareProps) {
           </div>
         </div>
       )}
-      {a && b && <p className="mt-4 text-sm text-muted">{people ? t.stats.compareNote : own.length < 2 ? (mapped ? t.stats.needTwoMap : t.stats.needTwo) : many ? t.stats.compareAny : t.stats.compareGames}</p>}
+      {a && b && <p className="mt-4 text-sm text-muted">{mixed && damage("") > 0 && <b className="text-text">{fill(t.stats.shareNote, { name: a.name, n: Math.round((damage(a.who) / damage("")) * 100) })} </b>}{people ? t.stats.compareNote : own.length < 2 ? (mapped ? t.stats.needTwoMap : t.stats.needTwo) : many ? t.stats.compareAny : t.stats.compareGames}</p>}
     </div>
   );
 }

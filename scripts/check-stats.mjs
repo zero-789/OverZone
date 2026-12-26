@@ -40,8 +40,8 @@ assert.deepEqual(s.withPlayers(first.players, [{ name: " kite ", print: "" }]).i
 const n = load("readNames", {});
 const spots = [..."OVZDD"].map((text, i) => ({ text, at: i / 5 + 0.1 })), shape = (i, flat) => ({ x0: i / 5, x1: i / 5 + 0.19, flat });
 assert.equal(n.tidy("| OVZDD ", spots, [shape(0, false), shape(3, true), shape(4, false)]), "OVZDO", "the shape decides between O and D");
-const maps = ["erangel", "miramar", "rondo"];
-assert.deepEqual(["Ranked Classic Mode (TPP) - Squad - Erange1", "Squad - Miramar", "Squad - Rondc", "Squad - Sanhok"].map((x) => n.mapIn(x, maps)), ["erangel", "miramar", "rondo", ""]);
+const maps = ["erangel", "miramar", "rondo", "sanhok", "vikendi"];
+assert.deepEqual(["Ranked Classic Mode (TPP) - Squad - Erange1", "Squad - Miramar", "Squad - Rondc", "Squad - Sanh0k", "Squad - Vikendl", "Squad - Livik"].map((x) => n.mapIn(x, maps)), ["erangel", "miramar", "rondo", "sanhok", "vikendi", ""]);
 assert.equal(n.tidy("M0SS", [], []), "MOSS");
 assert.equal(n.tidy("K1TE07", [], []), "K1TE07");
 
@@ -50,6 +50,7 @@ const a = game("a", "2026-12-01", [[100, 10, 50], [300, 20.5, 70]]), b = game("b
 assert.equal(s.numberOf(a, "damage", ""), 400);
 assert.equal(s.numberOf(a, "survived", ""), 20.5, "the team lives as long as its last player");
 assert.equal(s.numberOf(a, "rating", ""), 60);
+assert.deepEqual(["damage", "survived", "rating"].map((f) => s.numberOf(a, f, s.EACH)), [200, 15.25, 60], "the team per player");
 assert.equal(s.numberOf(a, "health", ""), null, "a number the card doesn't show is not 0");
 assert.equal(s.overall([a, b], "damage", ""), 300);
 assert.equal(s.overall([a, b], "damage", "p1"), 300, "only the games they played");

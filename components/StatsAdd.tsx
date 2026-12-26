@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
-import { maps } from "@/lib/maps";
+import { statMaps } from "@/lib/maps";
 import { uid } from "@/lib/plans";
 import { FIELDS, readCard, type Box, type Field, type ReadCard } from "@/lib/readCard";
-import { readMap, readNames, type ReadName } from "@/lib/readNames";
+import { cuts, readMap, readName, type Cuts, type ReadName, type Source } from "@/lib/readNames";
 import { teamsOf } from "@/lib/faces";
 import { usePref } from "@/lib/prefs";
 import { type Game, type Kind, type Meet, type Player, findMeet, guessNames, sign, today, withPlayers, squadOf, teamFor, type Squad } from "@/lib/stats";
@@ -20,7 +20,7 @@ const box = "h-11 w-full min-w-0 rounded-lg border bg-bg px-3 text-text outline-
 const plain = "glow inline-flex min-h-11 items-center gap-2 rounded-lg border border-edge px-4 font-bold";
 const blank = Object.fromEntries(FIELDS.map((f) => [f, ""])) as Record<Field, string>;
 const newRow = (): Row => ({ key: uid(), print: "", v: blank, unsure: [] });
-const pictures = (l: FileList | null | undefined) => [...(l ?? [])].filter((f) => f.type.startsWith("image/"));
+const pictures = (l: FileList | null | undefined) => [...(l ?? [])].filter((f) => f.type.startsWith("image/") || (!f.type && /\.(png|jpe?g|webp|avif|heic|heif)$/i.test(f.name))); // Files and Drive on a phone can leave the type out
 
 // Pictures dropped or pasted anywhere on the page
 export function useFiles(take: (files: File[]) => void) {
@@ -73,11 +73,12 @@ export function FileButton({ className, onFiles, children }: { className: string
 }
 
 const count = (c: ReadCard | null) => (c ? c.rows.reduce((n, r) => n + Object.keys(r.stats).length - r.unsure.length, 0) : 0);
-// ponytail: runs on the page itself, about 0.1 to 0.5 s a picture; move to a worker if people add dozens at once
-function readImage(img: ImageBitmap) {
+const clear = (c: ReadCard | null) => !!c && c.rows.length === 4 && c.rows.every((r) => r.unsure.length < 2);
+// shortcut: runs on the page itself, about 0.1 to 0.5 s a picture; move to a worker if people add dozens at once
+function readImage(img: Source, heights = [1000, 620, 1500]) {
   let best: ReadCard | null = null;
   // a cut-out table has much bigger numbers than a full screen, so other sizes are tried when the first one is not clear
-  for (const h of [1000, 620, 1500]) {
+  for (const h of heights) {
     const c = document.createElement("canvas");
     c.height = h;
     c.width = Math.min(4000, Math.max(1, Math.round((img.width * h) / img.height)));
@@ -85,12 +86,37 @@ function readImage(img: ImageBitmap) {
     g.imageSmoothingQuality = "high";
     g.drawImage(img, 0, 0, c.width, c.height);
     const got = readCard(g.getImageData(0, 0, c.width, c.height));
+    c.width = c.height = 0; // iPhone and iPad only give a page so much memory for canvases, and free it late
     if (count(got) > count(best)) best = got;
-    if (best && best.rows.length === 4 && best.rows.every((r) => r.unsure.length < 2)) break;
+    if (clear(best)) break;
   }
   // under 10 pixels an 8 and a 0 look the same: every number must be checked
   const small = !!best && best.size * img.height < 10;
   return best && { ...best, small, rows: small ? best.rows.map((r) => ({ ...r, unsure: [...FIELDS] })) : best.rows };
+}
+// a part of the picture from top to bottom, turned a little
+function part(img: ImageBitmap, y: number, h: number, turn = 0) {
+  const c = document.createElement("canvas"), g = c.getContext("2d")!;
+  c.width = img.width; c.height = Math.round(h);
+  g.translate(c.width / 2, c.height / 2); g.rotate((turn * Math.PI) / 180);
+  g.drawImage(img, -c.width / 2, -c.height / 2 - y);
+  return c;
+}
+// The card in a picture. Not found as it is: a phone held upright shows it as a thin strip, and a photo of a screen is never quite straight
+async function findCard(img: ImageBitmap) {
+  let src: Source = img, card = readImage(img);
+  const w = img.width, h = img.height, points = (c: ReadCard | null) => count(c) + (c?.mode ? 4 : 0);
+  const tries = clear(card) ? [] : [
+    ...(h > w ? Array.from({ length: Math.ceil((h - w * 0.8) / (w * 0.3)) + 1 }, (_, i) => ({ y: Math.min(i * w * 0.3, h - w * 0.8), h: w * 0.8, turn: 0, at: [1500, 1000] })) : []),
+    ...(h <= w ? [1, -1, 2, -2, 3, -3] : []).map((turn) => ({ y: 0, h, turn, at: [1000] })),
+  ];
+  for (const x of tries) {
+    if (x.turn && count(card) > 16) break; // straight enough
+    await new Promise((r) => setTimeout(r));
+    const c = part(img, x.y, x.h, x.turn), got = readImage(c, x.at);
+    if (points(got) > points(card)) { if (src instanceof HTMLCanvasElement) src.width = 0; src = c; card = got; } else c.width = 0;
+  }
+  return { src, card };
 }
 
 const fromGame = (g: Game, players: Player[]): Draft => ({
@@ -133,29 +159,39 @@ export default function StatsAdd({ files, editing, into, example, meets, players
       .map((file) => { const url = URL.createObjectURL(file); urls.current.push(url); return { file, d: { id: uid(), url, ratio: 16 / 9, state: "reading", place: "", teams: "", map: "", rows: [] } as Draft }; });
     setDrafts((all) => [...all, ...made.map((m) => m.d)]);
     setOpen((o) => o || made[0].d.id);
+    const text: { id: string; keys: string[]; cut: Cuts }[] = [];
     for (const { file, d } of made) {
       await new Promise((r) => setTimeout(r)); // let the page draw in between
+      let img: ImageBitmap;
+      try { img = await createImageBitmap(file); } catch {
+        setDrafts((all) => all.filter((x) => x.id !== d.id));
+        setOpen((o) => (o === d.id ? made.find((m) => m.d.id !== d.id)?.d.id ?? "" : o));
+        setErr(fill(t.stats.notImage, { name: file.name }));
+        continue;
+      }
       try {
-        const img = await createImageBitmap(file), card = readImage(img), ratio = img.width / img.height, keys = card?.rows.map(() => uid()) ?? [];
+        const { src, card } = await findCard(img), ratio = src.width / src.height, keys = card?.rows.map(() => uid()) ?? [];
+        if (card) text.push({ id: d.id, keys, cut: cuts(src, card) });
+        let url = d.url; // a part of the picture, or a straightened one, is also what you see
+        if (src instanceof HTMLCanvasElement) {
+          const blob = await new Promise<Blob | null>((r) => src.toBlob(r, "image/jpeg", 0.9));
+          if (blob) urls.current.push((url = URL.createObjectURL(blob)));
+          src.width = 0;
+        }
         change(d.id, (x) => ({
-          ...x, ratio, naming: !!card, small: card?.small, state: card ? "read" : "failed", place: card?.place?.toString() ?? "", teams: card?.teams?.toString() ?? "",
+          ...x, url, ratio, naming: !!card, small: card?.small, state: card ? "read" : "failed", place: card?.place?.toString() ?? "", teams: card?.teams?.toString() ?? "",
           rows: card ? card.rows.map((r, i) => ({ key: keys[i], print: r.print, at: { line: r.line, name: r.name, numbers: r.numbers }, unsure: r.unsure, v: Object.fromEntries(FIELDS.map((f) => [f, r.stats[f]?.toString() ?? ""])) as Record<Field, string> })) : [1, 2, 3, 4].map(newRow),
         }));
-        // the names come a moment later; the numbers can be checked already. Without them you type the names, as on a card that could not be read
-        const text = async () => {
-          if (!card) return { names: [] as ReadName[], map: "" };
-          const map = await readMap(img, card, maps.map((m) => m.id)).catch(() => "");
-          return { map, names: await readNames(img, card.rows).catch(() => [] as ReadName[]) };
-        };
-        void text().then(({ names, map }) => {
-          img.close();
-          setDrafts((all) => all.map((x) => (x.id === d.id ? { ...x, naming: false, map: x.map || map, rows: x.rows.map((r) => ({ ...r, read: names[keys.indexOf(r.key)] })) } : x)));
-        });
-      } catch {
-        setDrafts((all) => all.filter((x) => x.id !== d.id));
-        setOpen((o) => (o === d.id ? "" : o));
-        setErr(fill(t.stats.notImage, { name: file.name }));
-      }
+      } catch { change(d.id, (x) => ({ ...x, state: "failed", rows: [1, 2, 3, 4].map(newRow) })); } // one bad picture never stops the others
+      img.close();
+    }
+    // the names and maps come a moment later, card by card; the numbers can be checked already. What can't be read, you type
+    for (const { id, keys, cut } of text) {
+      const map = await readMap(cut.map, statMaps.map((m) => m.id)).catch(() => "");
+      setDrafts((all) => all.map((x) => (x.id === id ? { ...x, map: x.map || map } : x)));
+      const names: ReadName[] = [];
+      for (const n of cut.names) names.push(await readName(n).catch(() => ({ text: "", sure: false })));
+      setDrafts((all) => all.map((x) => (x.id === id ? { ...x, naming: false, rows: x.rows.map((r) => ({ ...r, read: names[keys.indexOf(r.key)] })) } : x)));
     }
   };
   const began = useRef(false);
@@ -209,12 +245,14 @@ export default function StatsAdd({ files, editing, into, example, meets, players
   const same = (d: Draft, i: number) => drafts.slice(0, i).findIndex((x) => sign(full(x)) === sign(full(d)));
   const twin = drafts.map((d, i) => !d.keep && d.state !== "reading" && full(d).length > 0 && (saved.has(sign(full(d))) || same(d, i) >= 0));
 
+  // a picture that could not be read and that you left empty is left out, so it never holds up the others
+  const unread = drafts.map((d, i) => d.state === "failed" && !full(d).length && !named[i].some((n) => n.trim()));
   const save = () => {
     const stop = (id: string, text: string, key = "") => { setOpen(id); setErr(text); setBad(key); if (key) setTimeout(() => document.getElementById(key.startsWith("map-") ? key : `name-${key}`)?.focus()); };
     let people = players;
     const games: Game[] = [];
     for (const [i, d] of drafts.entries()) {
-      if (twin[i]) continue;
+      if (twin[i] || unread[i]) continue;
       const nums = statsOf(d), rows = d.rows.map((r, k) => ({ r, name: named[i][k].trim(), nums: nums[k] })).filter((x) => x.name || Object.keys(x.nums).length);
       if (!rows.some((x) => Object.keys(x.nums).length)) return stop(d.id, t.stats.needGame);
       const empty = rows.find((x) => !x.name);
@@ -246,7 +284,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
   const reading = drafts.some((x, i) => x.state === "reading" || (x.naming && (!x.map || named[i].some((n) => !n.trim()))));
   const left = twin.filter(Boolean).length;
   const copyOf = (x: Draft, i: number) => { const n = same(x, i); return n < 0 ? t.stats.savedBefore : fill(t.stats.sameAs, { n: nOf(n) }); };
-  const ready = drafts.filter((_, i) => !twin[i]).length;
+  const ready = drafts.filter((_, i) => !twin[i] && !unread[i]).length, lost = unread.filter(Boolean).length;
   const marks = d ? d.rows.reduce((n, r) => n + r.unsure.length, 0) : 0;
   const says = !d ? "" : d.state === "reading" ? t.stats.wait : twin[now] ? `${copyOf(d, now)}. ${t.stats.dup}` : d.naming ? t.stats.naming : d.state === "failed" ? t.stats.notRead : d.state === "read" ? (marks && d.small ? t.stats.small : marks > 1 ? fill(t.stats.unsure, { n: marks }) : marks ? t.stats.unsureOne : t.stats.read) : "";
   const num = (v: string, dot: boolean) => v.replace(",", ".").replace(dot ? /[^\d.]/g : /\D/g, "").slice(0, dot ? 5 : 4);
@@ -258,12 +296,13 @@ export default function StatsAdd({ files, editing, into, example, meets, players
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <h1 ref={top} tabIndex={-1} className="display text-5xl leading-none outline-none! max-sm:text-4xl short:text-4xl">{editing ? t.stats.editGame : t.stats.add}</h1>
         {drafts.length > 0 && <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 max-sm:w-full">
+          {lost > 0 && ready > 0 && !reading && <p className="text-sm text-muted">{lost > 1 ? fill(t.stats.lost, { n: lost }) : t.stats.lostOne}</p>}
           {left > 0 && !reading && <p className="text-sm text-muted">{left > 1 ? fill(t.stats.leftOut, { n: left }) : t.stats.leftOutOne}</p>}
           <button className="cta disabled:opacity-50 max-sm:w-full" disabled={reading || !ready} onClick={save}>{reading ? t.stats.reading : editing ? t.stats.save : ready > 1 ? fill(t.stats.saveMany, { n: ready }) : t.stats.saveOne}</button></div>}
       </div>
 
-      <div className="mt-6 grid gap-4 sm:justify-start sm:grid-cols-2 lg:grid-cols-[auto_minmax(0,26rem)_auto] sm:items-end">
-        <fieldset>
+      <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-4 max-sm:mt-4 sm:justify-start sm:gap-4 lg:grid-cols-[auto_minmax(0,26rem)_auto] sm:items-end">
+        <fieldset className="max-sm:col-span-2">
           <legend className="mb-1.5 text-sm text-muted">{t.stats.type}</legend>
           <div className="flex gap-2">
             {(["scrim", "tournament"] as const).map((k) => (
@@ -328,7 +367,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
               <label className="block"><span className="mb-1.5 block text-sm text-muted">{t.stats.map}</span>
                 <select id={`map-${d.id}`} value={d.map} aria-invalid={bad === `map-${d.id}` && !!err} onChange={(e) => change(d.id, (x) => ({ ...x, map: e.target.value }))} className={`${box} ${d.map || d.naming ? "border-edge" : "border-accent"}`}>
                   <option value="" disabled>{t.stats.noMap}</option>
-                  {maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  {statMaps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
                   <option value="other">{t.stats.otherMap}</option>
                 </select>
               </label>

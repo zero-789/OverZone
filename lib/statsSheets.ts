@@ -1,6 +1,6 @@
 import type { Cell, Sheet } from "./excel";
 import { t } from "./i18n";
-import { maps } from "./maps";
+import { statMaps } from "./maps";
 import { FIELDS, type Field } from "./readCard";
 import { type Game, type Played, type Player, fill, mapName, numberOf, overall } from "./stats";
 
@@ -43,7 +43,7 @@ export function playerSheets(list: Played[], players: Player[], field: Field, co
 }
 export function chartSheets(list: Played[], field: Field, who: string): Sheet[] {
   const dots = list.filter((p) => numberOf(p.game, field, who) !== null), v = dots.map((p) => numberOf(p.game, field, who)!), form = averages(v), label = s.fields[field];
-  const onMap = maps.map((m) => ({ m, g: list.filter((p) => p.game.map === m.id).map((p) => p.game) })).filter((x) => x.g.length), at = list.flatMap((p) => p.game.place ?? []);
+  const onMap = statMaps.map((m) => ({ m, g: list.filter((p) => p.game.map === m.id).map((p) => p.game) })).filter((x) => x.g.length), at = list.flatMap((p) => p.game.place ?? []);
   const out: Sheet[] = [];
   if (dots.length) out.push({ name: s.form, rows: [[s.game, s.date, s.name, s.map, s.place, label, fill(s.sheetForm, { n: LAST })], ...dots.map((p, i): Cell[] => [i + 1, { date: p.game.date }, p.meet.name, mapName(p.game.map), p.game.place, neat(v[i]), neat(form[i])])],
     charts: [{ type: "line", title: `${s.form}, ${label}`, cats: 0, from: 1, to: dots.length, series: [{ col: 5, color: "B8C0CC" }, { col: 6 }] }] });

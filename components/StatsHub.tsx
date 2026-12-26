@@ -20,9 +20,9 @@ import StatsExport from "./StatsExport";
 import { FaceWindow, Flag, Portrait, TeamLogo, TeamPhoto, TeamPick } from "./StatsFace";
 import Lineup from "./StatsLineup";
 import Shape, { type Side, tone, topOf, valuesOf } from "./StatsShape";
+import StatsMenu, { menuItem } from "./StatsMenu";
 import StatsAdd, { FileButton, PasteButton, useFiles } from "./StatsAdd";
 
-const plain = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-edge px-4 font-bold transition-colors hover:border-accent";
 const doors = ["/stats/scrims", "/stats/tournaments"];
 
 // a click that opens the page here, not in a new tab
@@ -164,11 +164,13 @@ export default function StatsHub() {
           {as === "me" ? me && <select aria-label={t.stats.you} title={t.stats.you} value={me} onChange={(e) => { if (e.target.value === "new") setMaking("me"); else iAm(e.target.value); }} className={select}>{profiles.own.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="new">{t.stats.newProfile}</option></select>
             : <TeamPick teams={teams} value={mine} onPick={setTeam} onNew={() => setMaking("team")} className={select} />}
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:*:flex-auto max-sm:*:justify-center max-sm:*:px-2 max-sm:[&>*_svg]:hidden">
-          <button className={`${plain} disabled:opacity-40`} disabled={asking} title={t.stats.csvHelp} onClick={() => setExporting(true)}><Icon name="download" className="size-5 text-muted" />{t.stats.export}</button>
-          {!asking && <Link href="/stats/edit" className={plain}><Icon name="edit" className="size-5 text-muted" />{t.stats.edit}</Link>}
-          <PasteButton className={plain} onFiles={add} onError={setErr} />
-          <FileButton onFiles={add} className="cta max-sm:w-full max-sm:min-h-12!">{t.stats.add}</FileButton>
+        <div className="flex flex-row-reverse items-center gap-2 max-sm:w-full">
+          <StatsMenu>
+          <button className={menuItem} disabled={asking} title={t.stats.csvHelp} onClick={() => setExporting(true)}><Icon name="download" className="size-5 text-muted" />{t.stats.export}</button>
+          {!asking && <Link href="/stats/edit" className={menuItem}><Icon name="edit" className="size-5 text-muted" />{t.stats.edit}</Link>}
+          <PasteButton className={menuItem} onFiles={add} onError={setErr} />
+          </StatsMenu>
+          <FileButton onFiles={add} className="cta max-sm:min-h-12! max-sm:flex-1">{t.stats.add}</FileButton>
         </div>
       </div>
       {exporting && <StatsExport name={title} list={played} players={players} who={me} me={me} field={field} onClose={() => setExporting(false)} />}
