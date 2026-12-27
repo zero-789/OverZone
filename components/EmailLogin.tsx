@@ -34,8 +34,10 @@ export default function EmailLogin({ next, onStep }: { next: string; onStep: (co
     e.preventDefault();
     const token = String(new FormData(e.currentTarget).get("code")).replace(/\D/g, "");
     void run(async () => {
+      if (!token) return { text: t.auth.badCode, ok: false };
       const { error } = await supabase().auth.verifyOtp({ email, token, type: "email" });
-      if (error) return { text: error.status === 429 ? t.auth.tooMany : error.status === 403 ? t.auth.badCode : t.auth.noConnection, ok: false };
+      const s = error?.status ?? 0; // 4xx: Supabase said no to the code. 0 or 5xx: it could not answer
+      if (error) return { text: s === 429 ? t.auth.tooMany : s >= 400 && s < 500 ? t.auth.badCode : t.auth.noConnection, ok: false };
       location.assign(next); // a full load, like after Google: pages fetched while logged out are dropped
       return null;
     });
