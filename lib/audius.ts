@@ -1,6 +1,6 @@
 import type { Track } from "./mix";
 
-// The big catalogue: Audius (open licence, its own servers). Nothing is loaded from there before the visitor opens the songs window, or comes back to a style.
+// The big catalogue: Audius (open licence, its own servers). Nothing is loaded from there before the visitor opens the songs window, comes back to a style, or has the music on with few new songs left (refill in lib/mix.ts).
 // Their terms: name the artist, link the song, keep nothing longer than the visit, show their privacy policy and terms (the songs window does).
 // The key is public by design (it only names the app, 500,000 calls a month), so it can stand in the code.
 // shortcut: one free key for all visitors, take a bigger plan at https://api.audius.co/plans when the calls run out

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import data from "@/data/music.json";
+import { ofMood } from "./audius";
 import { matchRate, posAt, rateAt, timeAt, type Run } from "./mixPlan";
 import { arm, deskOf } from "./sound";
 import { readLocal, writeLocal } from "./store";
@@ -24,7 +25,7 @@ function set(p: Partial<State>) {
 
 let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush: BiquadFilterNode, up: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
-let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
+let own: Track[] = [], net: Track[] = [], at = -1, exact = false, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
 let rising = true, riseAt = 0; // the music comes in slowly, nobody gets a fright: still to do, and when it began (time of the mixer)
 const RISE = 10; // s until the music is whole
 // the songs of earlier visits on this device, the last one at the end: a new visit goes on after them
@@ -32,7 +33,37 @@ const HEARD = "zxfps.heard.v1", heard = readLocal<string[]>(HEARD, []);
 function hearing(id: string) { heard.splice(0, heard.length, ...heard.filter((x) => x !== id).slice(-300), id); writeLocal(HEARD, heard); }
 const lastIn = (l: Track[]) => { const id = heard.findLast((x) => l.some((y) => y.id === x)); return l.findIndex((x) => x.id === id); }; // -1 = none of them
 
-const list = (m: Mood) => (m === "mine" ? own : m === "net" ? net : tracks.filter((x) => x.set === m));
+const list = (m: Mood) => (m === "mine" ? own : m === "net" ? net : [...tracks.filter((x) => x.set === m), ...(extra[m] ?? [])]);
+// The list never ends: when few new songs are left in it, the next page of Audius comes in behind them, also with the songs window closed
+export type Pages = (page: number, signal: AbortSignal) => Promise<{ songs: Track[]; more: boolean }>;
+const extra: Partial<Record<Mood, Track[]>> = {}, turned: Partial<Record<Mood, number>> = {}; // songs of Audius behind our own, and the next page of each list
+let pages: Pages | null = null, filling: AbortController | null = null; // pages = where the list "net" gets more
+const FEW = 5;
+// the song after place i: the first one this device hasn't heard, else simply the next
+function follow(l: Track[], i: number) {
+  for (let n = 1; n < l.length; n++) { const k = (i + n) % l.length; if (!heard.includes(l[k].id)) return k; }
+  return (i + 1) % l.length;
+}
+async function refill() {
+  const m = state.mood, from: Pages | null = m === "net" ? pages : m === "mine" ? null : (n, s) => ofMood(m, n, s);
+  const fresh = () => list(m).filter((x) => !heard.includes(x.id)).length;
+  if (!from || filling || fresh() > FEW) return;
+  const c = filling = new AbortController();
+  try {
+    for (let n = 0; n < 8 && fresh() <= FEW; n++) { // a page can hold only songs we have already
+      const page = turned[m] ?? 0, got = await from(page, c.signal);
+      if (c.signal.aborted) return;
+      const l = list(m), more = got.songs.filter((x) => !l.some((y) => y.id === x.id));
+      if (m === "net") net = [...net, ...more]; else extra[m] = [...(extra[m] ?? []), ...more];
+      turned[m] = got.more ? page + 1 : 0;
+      if (!got.more) break;
+    }
+  } catch { /* no line: it asks again with the next song */ } finally { if (filling === c) filling = null; }
+  if (c.signal.aborted || state.mood !== m || hurry || !cur || !state.next || !heard.includes(state.next.id) || !fresh()) return;
+  at = list(m).findIndex((x) => x.id === (coming ?? cur)!.tr.id); // an old song was up next: a new one takes its place
+  void prepare();
+}
+function stopFill() { filling?.abort(); filling = null; }
 const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song
 const hz = (x: number) => 300 * (20000 / 300) ** x;
 
@@ -81,10 +112,10 @@ function deck(tr: Track, buf: AudioBuffer, t0: number, r0 = 1, a = t0, b = t0): 
 function choose() {
   const l = list(state.mood), playing = cur?.tr;
   if (!l.length) return null;
-  if (at < 0) {
+  if (exact) { exact = false; at = (at + 1) % l.length; } else if (at < 0) {
     const last = lastIn(l), old = heard.slice(-l.length / 2), fits = playing?.bpm ? l.map((x, i) => ({ i, fit: !old.includes(x.id) && x.bpm ? matchRate(playing.bpm!, x.bpm) : null })).filter((x) => x.fit) : [];
-    at = fits.length ? fits[Math.floor(Math.random() * fits.length)].i : last < 0 ? Math.floor(Math.random() * l.length) : (last + 1) % l.length;
-  } else at = (at + 1) % l.length;
+    at = fits.length ? fits[Math.floor(Math.random() * fits.length)].i : last < 0 ? Math.floor(Math.random() * l.length) : follow(l, last);
+  } else at = follow(l, at);
   return l[at];
 }
 async function prepare(tries = 0) {
@@ -92,9 +123,10 @@ async function prepare(tries = 0) {
   ready = null; loading = !!tr;
   set({ next: tr });
   if (!tr) return;
+  if (state.on) void refill();
   const buf = await sound(tr).catch(() => null);
   if (mine !== asked) return;
-  if (!buf) { loading = tries < 6; if (loading) setTimeout(() => { if (mine === asked) void prepare(tries + 1); }, 1500 * (tries + 1)); return; } // no line: this song goes round until the next one is there
+  if (!buf) { setTimeout(() => { if (mine === asked) void prepare(tries + 1); }, Math.min(20, 1.5 * (tries + 1)) * 1000); return; } // no line: this song goes round until the next one is there
   ready = { tr, buf }; loading = false;
   if (cur) tick(); else if (state.on) begin(); // still silent: it waits for the visitor
 }
@@ -253,6 +285,7 @@ function free() {
   off.src.stop(t + 0.4);
   if (early) stay.src.onended = null;
   stay.up = 0; cur = stay; coming = null;
+  if (!early) hearing(cur.tr.id);
   set({ now: cur.tr, into: null });
 }
 // the next song (1) or the one before (-1). Quick presses all count: each one goes on from the last wish
@@ -260,31 +293,35 @@ export function step(by: 1 | -1) {
   if (!state.on) play();
   const l = list(state.mood), from = hurry ? state.next : (coming ?? cur)?.tr;
   if (!cur || !from || !l.length) return;
-  const n = (l.findIndex((x) => x.id === from.id) + by + l.length) % l.length, there = state.next?.id === l[n].id;
+  const i = l.findIndex((x) => x.id === from.id), n = by > 0 ? follow(l, i) : (Math.max(i, 0) - 1 + l.length) % l.length, there = state.next?.id === l[n].id;
   free(); hurry = true;
   if (there && ready) return tick();
   if (there && loading) return;
-  at = (n - 1 + l.length) % l.length;
+  at = (n - 1 + l.length) % l.length; exact = true;
   void prepare();
 }
 export function setMood(m: Mood) {
   if (m === state.mood && cur) return;
-  at = -1; ready = null; free();
+  at = -1; exact = false; ready = null; free(); stopFill();
   set({ mood: m });
   if (ctx && (cur || state.next)) { hurry = !!cur; void prepare(); }
 }
-export function playTrack(tr: Track, from?: Track[]) { // one song the visitor picked, and the list it stands in: that goes on after it
+export function playTrack(tr: Track, from?: Track[], more?: Pages) { // one song the visitor picked, and the list it stands in: that goes on after it
   const mood = from ? "net" : tr.set;
-  if (from) net = from;
+  stopFill();
+  if (from) { net = from; pages = more ?? null; turned.net = 0; }
   at = list(mood).findIndex((x) => x.id === tr.id) - 1;
   if (at < 0) at = list(mood).length - 1;
+  exact = true;
   ready = null; free(); hurry = !!cur;
   set({ mood }); build(); void prepare(); play();
 }
 // more of the same list came in, or the style of the last visit: nothing stops, it goes on from there after this song
-export function setNet(l: Track[], start = false) {
-  net = l;
-  if (start && l.length && state.mood !== "net") { at = (lastIn(l) + l.length) % l.length; set({ mood: "net" }); if (cur) { ready = null; void prepare(); } }
+export function setNet(l: Track[], start?: Pages) {
+  if (!start) { net = [...l, ...net.filter((x) => !l.some((y) => y.id === x.id))]; return; } // what came in by itself stays
+  if (l.length && state.mood !== "net") {
+    stopFill(); net = l; pages = start; turned.net = 0; exact = false; at = (lastIn(l) + l.length) % l.length; set({ mood: "net" }); if (cur) { ready = null; void prepare(); }
+  }
 }
 export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
 export function setVolume(v: number) { volume = v; if (ctx && state.on) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button
