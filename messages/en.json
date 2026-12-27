@@ -651,6 +651,8 @@
     "noCode": "There is no code to paste. Copy it from the email first.",
     "noConnection": "That didn't work. Check your internet and try again.",
     "codeSent": "Code sent. Check your inbox and spam folder.",
+    "codeJustSent": "We sent you a code a moment ago. Check your inbox and spam folder.",
+    "newCodeIn": "New code in {n} s",
     "codeTo": "Enter the code we sent to",
     "badCode": "That code is wrong or expired.",
     "changeEmail": "Use a different email",
