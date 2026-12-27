@@ -87,7 +87,7 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
         <Live />
         <div className="relative min-w-0 flex-1">
           <p className="display truncate text-2xl leading-tight sm:text-4xl">{now?.t ?? h.getting}</p>
-          <p className="truncate font-semibold opacity-90">{mix.into ? h.mixing.replace("{name}", mix.into.t) : waits ? h.loadingSong.replace("{name}", mix.next!.t) : now?.a ?? h.moods[mix.mood as keyof typeof h.moods]}</p>
+          <p className="truncate font-semibold opacity-90">{mix.into ? h.mixing.replace("{name}", () => mix.into!.t) : waits ? h.loadingSong.replace("{name}", () => mix.next!.t) : now?.a ?? h.moods[mix.mood as keyof typeof h.moods]}</p>
         </div>
         <button onClick={() => onMusic(!mix.on)} aria-label={mix.on ? h.pause : h.play} title={mix.on ? h.pause : h.play} className="glow relative grid size-14 shrink-0 place-items-center rounded-full bg-text text-bg"><Icon name={mix.on ? "pause" : "play"} className="size-6" /></button>
         <button onClick={onSkip} aria-label={h.skip} title={h.skip} className="glow relative grid size-11 shrink-0 place-items-center rounded-full"><Icon name="next" className="size-6" /></button>
@@ -111,7 +111,7 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
       </div>
       </div>
       <div className="min-w-0">
-      <p role="status" className="mb-2 mt-3 text-muted lg:mt-0">{!net ? h.moodAbout[tab as keyof typeof h.moodAbout] : found.state === "fail" ? h.netFail : found.state === "wait" && !songs.length ? h.netWait : !songs.length ? h.netNone.replace("{q}", q || h.styles[pick!]) : q ? h.netAbout : h.styleAbout.replace("{name}", h.styles[pick!])}</p>
+      <p role="status" className="mb-2 mt-3 text-muted lg:mt-0">{!net ? h.moodAbout[tab as keyof typeof h.moodAbout] : found.state === "fail" ? h.netFail : found.state === "wait" && !songs.length ? h.netWait : !songs.length ? h.netNone.replace("{q}", () => q || h.styles[pick!]) : q ? h.netAbout : h.styleAbout.replace("{name}", () => h.styles[pick!])}</p>
       {!net && tab === "mine" && (
         <>
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSay(onLink(url, true) ? "" : h.badLink); }}>
@@ -123,8 +123,8 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
           <ul>
             {links.map((k, n) => { const e = embed(k); return e && (
               <li key={k} className="flex items-center">
-                <button aria-pressed={k === active} onClick={() => onLink(k)} className="song"><span className="song-mark"><Icon name={k === active ? "volume" : "play"} className="size-5" /></span><span className="min-w-0"><b className="block text-lg leading-tight">{h.linkName.replace("{by}", h.players[e.by]).replace("{n}", String(links.length - n))}</b><span className="block truncate text-sm leading-tight text-muted">{k.replace("https://", "")}</span></span></button>
-                <button onClick={() => onUnlink(k)} aria-label={h.remove.replace("{name}", k)} className="glow grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"><Icon name="trash" className="size-5" /></button>
+                <button aria-pressed={k === active} onClick={() => onLink(k)} className="song"><span className="song-mark"><Icon name={k === active ? "volume" : "play"} className="size-5" /></span><span className="min-w-0"><b className="block text-lg leading-tight">{h.linkName.replace("{by}", () => h.players[e.by]).replace("{n}", String(links.length - n))}</b><span className="block truncate text-sm leading-tight text-muted">{k.replace("https://", "")}</span></span></button>
+                <button onClick={() => onUnlink(k)} aria-label={h.remove.replace("{name}", () => k)} className="glow grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"><Icon name="trash" className="size-5" /></button>
               </li>); })}
           </ul>
           <h3 className="display mb-1 mt-4 text-xl">{h.files}</h3>
@@ -137,8 +137,8 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
               <span className="song-mark">{s.id === now?.id && mix.on ? <span className="song-eq" aria-hidden><i /><i /><i /></span> : <Icon name="play" className="size-5" />}</span>
               <span className="min-w-0"><b className="block truncate text-lg leading-tight">{s.t}</b>{s.a && <span className="block truncate text-sm leading-tight text-muted">{s.a}{s.bad && `, ${h.rude}`}{net && !s.url && `, ${h.blends}`}</span>}</span>
             </button>
-            {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer" aria-label={h.onAudius.replace("{name}", s.t)} title={h.onAudius.replace("{name}", s.t)} className="glow grid min-h-11 shrink-0 place-items-center rounded-lg px-2 text-sm text-muted underline decoration-line underline-offset-4 hover:text-text">Audius</a>}
-            {s.file && <button onClick={() => void removeOwn(s.id)} aria-label={h.remove.replace("{name}", s.t)} className="glow grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"><Icon name="trash" className="size-5" /></button>}
+            {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer" aria-label={h.onAudius.replace("{name}", () => s.t)} title={h.onAudius.replace("{name}", () => s.t)} className="glow grid min-h-11 shrink-0 place-items-center rounded-lg px-2 text-sm text-muted underline decoration-line underline-offset-4 hover:text-text">Audius</a>}
+            {s.file && <button onClick={() => void removeOwn(s.id)} aria-label={h.remove.replace("{name}", () => s.t)} className="glow grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"><Icon name="trash" className="size-5" /></button>}
           </li>
         ))}
         {web && found.state === "wait" && Array.from({ length: songs.length ? 2 : 6 }, (_, n) => <li key={`w${n}`} aria-hidden className="song-wait"><i /><i /></li>)}
@@ -157,11 +157,11 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
         <p className="mb-2">{h.creditMusic} <a href="https://www.free-stock-music.com" target="_blank" rel="noopener noreferrer" className={link}>free-stock-music.com</a></p>
         <p className="mb-2">{h.creditClips}</p>
         <ul className="mb-4 leading-relaxed">
-          {tracks.map((x) => <li key={x.id}><a href={`https://www.free-stock-music.com/${x.p}`} target="_blank" rel="noopener noreferrer" className={link}>{x.t}</a>, {x.a}, <a href={`${CC}${x.by}/`} target="_blank" rel="noopener noreferrer" className={link}>{h.lic.replace("{v}", x.by!)}</a></li>)}
+          {tracks.map((x) => <li key={x.id}><a href={`https://www.free-stock-music.com/${x.p}`} target="_blank" rel="noopener noreferrer" className={link}>{x.t}</a>, {x.a}, <a href={`${CC}${x.by}/`} target="_blank" rel="noopener noreferrer" className={link}>{h.lic.replace("{v}", () => x.by!)}</a></li>)}
         </ul>
         <p className="mb-2">{h.creditPhotos}</p>
         <ul className="mb-4 leading-relaxed">
-          {Object.entries(faces).map(([id, f]) => <li key={id}><a href={f.url} target="_blank" rel="noopener noreferrer" className={link}>{f.cap}</a>, {f.by}, <a href={`${CC}${f.lic}/`} target="_blank" rel="noopener noreferrer" className={link}>{h.lic.replace("{v}", f.lic)}</a></li>)}
+          {Object.entries(faces).map(([id, f]) => <li key={id}><a href={f.url} target="_blank" rel="noopener noreferrer" className={link}>{f.cap}</a>, {f.by}, <a href={`${CC}${f.lic}/`} target="_blank" rel="noopener noreferrer" className={link}>{h.lic.replace("{v}", () => f.lic)}</a></li>)}
         </ul>
         <p>{h.creditQuotes}</p>
       </details>

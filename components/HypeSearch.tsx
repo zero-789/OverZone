@@ -28,7 +28,7 @@ export default function HypeSearch({ saved, seen, onSave, onPick, onTopic, onClo
       </form>
       {text.trim() ? (
         <>
-          <p role="status" className="my-3 text-sm text-muted">{hits.length ? h.found.replace("{n}", String(hits.length)) : h.none.replace("{q}", text.trim())}</p>
+          <p role="status" className="my-3 text-sm text-muted">{hits.length ? h.found.replace("{n}", String(hits.length)) : h.none.replace("{q}", () => text.trim())}</p>
           {list(hits.slice(0, 30))}
         </>
       ) : (

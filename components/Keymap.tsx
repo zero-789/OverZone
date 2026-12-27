@@ -47,7 +47,7 @@ export function KeysWindow({ page, children }: { page: Page; children?: React.Re
     const r = rebind(changes, id, slot, value);
     setChanges(r.next);
     setNote(r.lost.map((o) => (o.now ? t.keys.swapped : t.keys.taken)
-      .replace("{key}", keyText(value)).replace("{name}", nameOf(o.id)).replace("{now}", keyText(o.now))).join(" "));
+      .replace("{key}", () => keyText(value)).replace("{name}", () => nameOf(o.id)).replace("{now}", () => keyText(o.now))).join(" "));
     setMoved(r.lost.map((o) => `${o.id}:${slot}`));
     setAsk(null);
   };

@@ -47,7 +47,7 @@ export function teamFor(names: string[], squads: Squad[], label?: string): strin
   if (best) return best.team;
   if (!mine.length || !used("")) return "";
   const tag = tagOf(names);
-  return tag && !used(tag) ? tag : t.stats.teamOf.replace("{name}", names.find((n) => n.trim())!.trim());
+  return tag && !used(tag) ? tag : t.stats.teamOf.replace("{name}", () => names.find((n) => n.trim())!.trim());
 }
 export const squadOf = (g: Game, players: Player[]): Squad => ({ team: g.team ?? "", names: g.rows.map((r) => players.find((p) => p.id === r.p)?.name ?? "") });
 // games saved before teams were told apart get their team here; nothing is written until that scrim is saved again

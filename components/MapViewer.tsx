@@ -273,7 +273,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         stage: stageRef.current, hide: [baseRef.current, b.fxRef.current], mapId, picture: map.url,
         view: viewRef.current, size: sizeRef.current, name, title: named[mapId] ? `${map.name}, ${named[mapId]}` : map.name,
       });
-      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", inFolder || name));
+      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", () => inFolder || name));
     } catch {
       setSaid(t.plans.noImage);
     } finally {
@@ -397,7 +397,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     const from = mapId, before = await custom.put(m);
     if (!before) switchMap(m.id);
     setMapStep({
-      text: (before ? t.map.mapChanged : t.map.mapAdded).replace("{name}", m.name), at: b.hist.now,
+      text: (before ? t.map.mapChanged : t.map.mapAdded).replace("{name}", () => m.name), at: b.hist.now,
       undo: async () => { if (before) return custom.put(before); switchMap(from); await custom.remove(m.id); },
     });
   };
@@ -405,7 +405,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     const from = mapId;
     if (id === mapId) switchMap(maps[0].id);
     const before = await custom.remove(id);
-    if (before) setMapStep({ text: (isEmpty(onMap(b.hist.now, id)) ? t.map.mapRemoved : t.map.mapRemovedKept).replace("{name}", name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
+    if (before) setMapStep({ text: (isEmpty(onMap(b.hist.now, id)) ? t.map.mapRemoved : t.map.mapRemovedKept).replace("{name}", () => name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
   };
   const undoMap = mapStep && mapStep.at === b.hist.now ? () => { setMapStep(null); void mapStep.undo(); } : null; // after a drawing, Undo is about the drawing again
   const dock = undoMap ? { ...b, draw: { ...b.draw, canUndo: true, undo: undoMap } } : b;

@@ -46,7 +46,7 @@ export default function EditProfile({ name: start, email, onClose }: { name: str
     try {
       const p = await open(f, 1400);
       if (me === turn.current) { setPhoto(p); setSpot(fit(p, { x: 0.5, y: p.height > p.width ? 0.4 : 0.5, z: 1 })); } // a face is mostly in the upper part
-    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", f.name)); }
+    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", () => f.name)); }
     if (me === turn.current) setBusy(false);
   };
   const save = async (e: React.FormEvent) => {

@@ -63,7 +63,7 @@ export function GoogleButton({ next }: { next: string }) {
   };
   return (
     <>
-      {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", location.host)}</p>}
+      {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", () => location.host)}</p>}
       <button type="button" onClick={() => void go().catch(() => { setBusy(false); setFailed(true); })} disabled={busy}
         className={primary}>
         {busy ? t.auth.wait : t.auth.google}

@@ -32,7 +32,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - A new page goes in app/[lang]/, and its first path part in PAGES in proxy.ts. Every other address gets our own 404 page.
 - Every new text goes in all 7 files in messages/. `node scripts/check-languages.mjs` finds what is missing.
 - PUBG words stay in English in every language: maps, places, vehicles, weapons, finishes, damage, spawn, circle, drop, scrim, rotation. So do the quotes on Motivation. It is "Finishes", never "Elims"; the screenshot reader still knows the game's own "Eliminations".
-- Never glue a text and a name together: write one text with a place in it ("Open {name}"), because the word order differs. A number with an English word after it goes in <bdi>.
+- Never glue a text and a name together: write one text with a place in it ("Open {name}"), because the word order differs. Fill it with `.replace("{name}", () => name)`: as plain text, a name with $$ in it comes out wrong. A number with an English word after it goes in <bdi>.
 - `t` can be read inside a component or a function, never at the top of a file: there the language is not known yet. Server components use getT().
 - Browser text comes from /i18n/<language> before the page starts, so only one language is loaded.
 - Arabic runs from right to left. Use ms-, me-, ps-, pe-, start-, end-, text-start, never left and right. Maps, drawings, players, charts and the news line stay left to right (dir="ltr").

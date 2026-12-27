@@ -113,13 +113,13 @@ export function FaceWindow({ id, name: start, team, fresh, onDone, onClose }: { 
       // with its background a photo starts filling the frame, with the top in sight
       const z = team || person ? 1 : Math.max(0.8 / shape, shape / 0.8), whole = team ? {} : person ? { cut: true as const } : { z, y: shape < 0.8 ? (z - 1) * 100 : 0 };
       if (me === turn.current) setFace(({ land, logo, own }) => ({ land, logo, own, img, ...whole }));
-    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", f.name)); }
+    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", () => f.name)); }
     if (me === turn.current) setBusy(false);
   };
   const take = (f: File[]) => void load(f[0], cut);
   const takeLogo = async (f: File[]) => {
     setErr("");
-    try { const { url: logo } = smaller(await open(f[0], 512), 256, 256, true); setFace((x) => ({ ...x, logo })); } catch { setErr(t.stats.notImage.replace("{name}", f[0].name)); }
+    try { const { url: logo } = smaller(await open(f[0], 512), 256, 256, true); setFace((x) => ({ ...x, logo })); } catch { setErr(t.stats.notImage.replace("{name}", () => f[0].name)); }
   };
   const dropping = useFiles(take);
   const save = () => {

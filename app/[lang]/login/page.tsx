@@ -11,7 +11,7 @@ import { t } from "@/lib/i18n";
 function LoginForm() {
   const params = useSearchParams();
   const next = safeNext(params.get("next"));
-  const page = pageOf(next), title = page ? t.auth.logInFor.replace("{page}", t.nav[page]) : t.auth.logInTitle;
+  const page = pageOf(next), title = page ? t.auth.logInFor.replace("{page}", () => t.nav[page]) : t.auth.logInTitle;
   const [code, setCode] = useState(false); // the email is sent: only the code is asked now
   return (
     <AuthCard title={title} next={next}>

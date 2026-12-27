@@ -52,7 +52,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
     setWin(null);
     setNamed((o) => ({ ...o, [p.map]: p.name }));
     onOpen(p);
-    setSaid(t.plans.opened.replace("{name}", p.name));
+    setSaid(t.plans.opened.replace("{name}", () => p.name));
   };
   const ask = (p: Plan) => {
     const now = onMap(board, p.map);
@@ -93,7 +93,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
     if (next) sessionStorage.setItem(LAST, next.id); else sessionStorage.removeItem(LAST);
     setNamed((o) => ({ ...o, [map.id]: name.trim() }));
     setWin(null);
-    setSaid(t.plans.saved.replace("{name}", name.trim()));
+    setSaid(t.plans.saved.replace("{name}", () => name.trim()));
     return true;
   };
   const pick = (w: PlanWindow) => { setMenu(false); setWin(w); };
@@ -146,8 +146,8 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
         </Dialog>
       )}
       {asking && (
-        <Dialog title={t.plans.openOne.replace("{name}", asking.name)} onClose={() => setAsking(null)}>
-          <p>{t.plans.replace.replace("{map}", nameOf(asking.map))}</p>
+        <Dialog title={t.plans.openOne.replace("{name}", () => asking.name)} onClose={() => setAsking(null)}>
+          <p>{t.plans.replace.replace("{map}", () => nameOf(asking.map))}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="cta min-h-11! px-5! text-xl!" onClick={() => {
               const name = `${nameOf(asking.map)} ${new Date().toLocaleString(locale(undefined), { dateStyle: "medium", timeStyle: "short" })}`;
@@ -179,11 +179,11 @@ function SaveWindow({ start, map, empty, onSave, onClose }: { start: string; map
   const known = !!name.trim() && !!samePlan(name, map.id);
   return (
     <Dialog title={t.plans.save} onClose={onClose}>
-      {empty ? <p className="text-muted">{t.plans.empty.replace("{map}", map.name)}</p> : (
+      {empty ? <p className="text-muted">{t.plans.empty.replace("{map}", () => map.name)}</p> : (
         <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setFailed(!onSave(name, from, to === NEW ? fresh.trim() : to)); }}>
           <label className="block text-sm font-bold" htmlFor="plan-name">{t.plans.name}</label>
           <input id="plan-name" data-focus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.plans.nameHint} className={`mt-2 ${field}`} />
-          <p role="status" className="mt-2 min-h-5 text-sm text-muted">{failed ? t.plans.failed : known ? t.plans.update.replace("{map}", map.name) : t.plans.saveHelp.replace("{map}", map.name)}</p>
+          <p role="status" className="mt-2 min-h-5 text-sm text-muted">{failed ? t.plans.failed : known ? t.plans.update.replace("{map}", () => map.name) : t.plans.saveHelp.replace("{map}", () => map.name)}</p>
           <label className="mt-4 block text-sm font-bold" htmlFor="plan-section">{t.sections.one}</label>
           <select id="plan-section" value={to} onChange={(e) => setTo(e.target.value)} className={`mt-2 ${field}`}>
             <option value="">{t.sections.none}</option>
@@ -203,7 +203,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own?: { name: string;
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
-  const off = failed ? t.plans.shareFailed : isEmpty(plan.data) ? t.plans.empty.replace("{map}", plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
+  const off = failed ? t.plans.shareFailed : isEmpty(plan.data) ? t.plans.empty.replace("{map}", () => plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
   useEffect(() => {
     if (!off) void shareLink(plan, own).then((s) => setLink(`${location.origin}/plan#${s}`), () => setFailed(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the map cannot change while this window is in front
@@ -221,7 +221,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own?: { name: string;
             <input ref={box} readOnly value={link} aria-label={t.plans.share} placeholder={t.auth.wait} onFocus={(e) => e.target.select()} className={field} />
             <button className="cta shrink-0 min-h-11! px-5! text-xl!" data-focus disabled={!link} onClick={() => void copy()}>{copied ? t.plans.copied : t.plans.copy}</button>
           </div>
-          <p className="mt-3 text-sm text-muted">{link.length > 1900 ? t.plans.long.replace("{n}", link.length.toLocaleString(locale(undefined))) : t.plans.shareNote}</p>
+          <p className="mt-3 text-sm text-muted">{link.length > 1900 ? t.plans.long.replace("{n}", () => link.length.toLocaleString(locale(undefined))) : t.plans.shareNote}</p>
         </>
       )}
     </Dialog>

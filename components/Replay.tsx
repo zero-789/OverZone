@@ -111,7 +111,7 @@ export default function ReplayPanel({ player, tl, show, setShow, board, map, onH
                       <button onClick={() => onPick(v.kind, v.id)} data-tip={t.replay.find} className={`glow flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start text-sm ${v.hidden ? "text-muted line-through" : ""}`}>
                         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color }} /><span className="truncate">{name}</span>
                       </button>
-                      <IconBtn icon={v.hidden ? "eyeOff" : "eye"} active={v.hidden} label={(v.hidden ? t.replay.unhide : t.replay.hide).replace("{name}", name)} onClick={() => onHide(v.kind, v.id, !v.hidden)} />
+                      <IconBtn icon={v.hidden ? "eyeOff" : "eye"} active={v.hidden} label={(v.hidden ? t.replay.unhide : t.replay.hide).replace("{name}", () => name)} onClick={() => onHide(v.kind, v.id, !v.hidden)} />
                     </li>
                   );
                 })}

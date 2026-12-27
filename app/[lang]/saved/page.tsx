@@ -106,7 +106,7 @@ export default function SavedPage() {
     show(s.id);
   });
   const removeSection = async (s: Section) => {
-    if (!confirm(t.sections.sure.replace("{name}", s.name))) return;
+    if (!confirm(t.sections.sure.replace("{name}", () => s.name))) return;
     sessionStorage.removeItem(LAST);
     finish(await cloudRemove(`section:${s.id}`));
   };
@@ -118,7 +118,7 @@ export default function SavedPage() {
   const mapCards = [...new Set([...maps.map((m) => m.id), ...ids])].map((id) => ({ ...info(id), counts: countsOf(mapBoard?.data ?? {}, id) })).filter((m) => m.counts.length);
   const section = sections.find((s) => s.id === shown);
   const bin = (what: string, run: () => void) => <CardButton icon="trash" danger label={t.saved.deleteName.replace("{name}", () => what)} onClick={run} />;
-  const into = (p: Picking) => <CardButton icon="folder" label={t.sections.addTo.replace("{name}", p.name)} onClick={() => setPicking(p)} />;
+  const into = (p: Picking) => <CardButton icon="folder" label={t.sections.addTo.replace("{name}", () => p.name)} onClick={() => setPicking(p)} />;
   const none = (text: string, href: string, link: string) => (
     <p className="mt-5 text-lg text-muted">{text} <Link href={href} className="font-bold text-link hover:underline">{link}</Link></p>
   );

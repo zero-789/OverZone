@@ -12,8 +12,8 @@ export default async function HypeShow() {
   const said: Said[] = picks.map(([topic, id]) => {
   const q = byId.get(id)!, p = faces[q.pic as keyof typeof faces], v = voices[topic];
   return {
-    topic, name: t.hype.topics[topic].name, color: look[topics.find((x) => x[0] === topic)![1]][0], lines: q.l, who: q.who, role: [t.hype.player.replace("{team}", q.team).trim(), q.g && t.hype.games[q.g]].filter(Boolean).join(", "),
-    source: [t.hype.source.replace("{s}", q.s), q.u], font: { fontFamily: v.font, fontWeight: v.weight, "--k": topic === "pressure" ? 1.4 : 1 } as React.CSSProperties, photo: PHOTOS ? { pic: q.pic!, alt: p.cap, by: t.hype.photo.replace("{by}", p.by), url: p.url } : null,
+    topic, name: t.hype.topics[topic].name, color: look[topics.find((x) => x[0] === topic)![1]][0], lines: q.l, who: q.who, role: [t.hype.player.replace("{team}", () => q.team).trim(), q.g && t.hype.games[q.g]].filter(Boolean).join(", "),
+    source: [t.hype.source.replace("{s}", () => q.s), q.u], font: { fontFamily: v.font, fontWeight: v.weight, "--k": topic === "pressure" ? 1.4 : 1 } as React.CSSProperties, photo: PHOTOS ? { pic: q.pic!, alt: p.cap, by: t.hype.photo.replace("{by}", () => p.by), url: p.url } : null,
   };
 });
   return <HypeStage said={said} />;

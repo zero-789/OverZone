@@ -31,7 +31,7 @@ function lastOf(key: string, at: string): Last | null {
   return null;
 }
 
-const fill = (s: string, v: { elims: string; damage: string }) => s.replace("{elims}", v.elims).replace("{damage}", v.damage);
+const fill = (s: string, v: { elims: string; damage: string }) => s.replace("{elims}", () => v.elims).replace("{damage}", () => v.damage);
 const door = "group relative isolate flex flex-col justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 max-sm:p-4 transition-colors hover:border-accent md:p-6 lg:[@media(max-height:700px)]:p-4";
 const quick = "relative z-10 inline-flex min-h-11 items-center rounded-lg border border-edge bg-bg/85 px-4 max-sm:px-3 font-bold transition-colors hover:border-accent hover:text-accent";
 const shade = "absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/55 to-transparent";

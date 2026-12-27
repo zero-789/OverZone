@@ -30,7 +30,7 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
 
   const act = async (p: Person, what: "block" | "unblock" | "delete") => {
     const name = p.name || p.email;
-    if (what !== "unblock" && !confirm((what === "block" ? t.admin.askBlock : t.admin.askDelete).replace("{name}", name))) return;
+    if (what !== "unblock" && !confirm((what === "block" ? t.admin.askBlock : t.admin.askDelete).replace("{name}", () => name))) return;
     setBusy(p.id);
     const { error } = await client().then((sb) => (what === "delete" ? sb.rpc("admin_delete", { who: p.id }) : sb.rpc("admin_block", { who: p.id, block: what === "block" }))).catch((error) => ({ error }));
     await load().catch(() => {});

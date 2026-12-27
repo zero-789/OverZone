@@ -59,7 +59,7 @@ export default function FolderBox() {
         <Icon name="folder" className="size-9 shrink-0 text-accent" />
         <div className="min-w-0 flex-1 basis-72">
           <h2 id="folder-title" className="display text-2xl leading-tight">{t.folder.title}</h2>
-          <p className="mt-1 max-w-[70ch] text-muted">{f.status === "on" ? (f.failed ? t.folder.failed : !f.at ? t.folder.saving : t.folder.on.replace("{time}", time)) : f.status === "ask" ? t.folder.ask : canFolder() ? t.folder.text : t.folder.noFolder}</p>
+          <p className="mt-1 max-w-[70ch] text-muted">{f.status === "on" ? (f.failed ? t.folder.failed : !f.at ? t.folder.saving : t.folder.on.replace("{time}", () => time)) : f.status === "ask" ? t.folder.ask : canFolder() ? t.folder.text : t.folder.noFolder}</p>
           {f.status !== "none" && <p className="mt-1 break-words font-bold">{f.path}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

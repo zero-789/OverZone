@@ -121,7 +121,7 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 input:is([type="range"], [type="email"], [type="url"]) { direction: ltr; }
 
 /* maps, drawings and charts keep left and right, and "8 km" its order */
-canvas, svg { direction: ltr; }
+canvas, svg:has(text) { direction: ltr; }
 
 /* Letters of other languages. Arabic has marks above and below, Korean and Japanese fill the whole line; words break at a good place */
 html[lang="ar"] .display:not([lang="en"]) { line-height: 1.35; }
@@ -179,6 +179,11 @@ html[lang="ja"] .pick-row { font-size: 1rem; }
 .drop-in { animation: drop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes drop-in { from { opacity: 0; transform: scale(0.95) translateY(-6px); } }
 @media (max-width: 63.99rem) { .account-in { animation-name: account-in; } }
+/* the languages: a list under the button, on a phone a sheet from the bottom */
+.lang-in { animation: drop-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (max-width: 39.99rem) { .lang-in { animation: lang-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); } .lang-dim { animation: lang-dim 0.2s ease-out; } }
+@keyframes lang-in { from { transform: translateY(100%); } }
+@keyframes lang-dim { from { opacity: 0; } }
 @keyframes account-in { from { opacity: 0; transform: translateX(calc(2.5rem * var(--way))); } }
 .view-in { animation: view-in 0.2s ease-out; }
 @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }

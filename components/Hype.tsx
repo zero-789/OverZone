@@ -174,7 +174,7 @@ export default function Hype() {
   const letGo = (e: React.MouseEvent) => { if (e.detail && (e.target as Element).closest("button") && !(e.target as Element).closest("dialog")) (document.activeElement as HTMLElement | null)?.blur(); };
 
   const speed = mix.on ? speedNow() : 120, goes = run && !held && !panel;
-  const title = player ? h.yours.replace("{name}", h.players[player.by]) : !run ? h.paused : !music ? h.off : mix.into ? h.mixing.replace("{name}", mix.into.t) : (mix.now ?? mix.next)?.t ?? h.getting;
+  const title = player ? h.yours.replace("{name}", () => h.players[player.by]) : !run ? h.paused : !music ? h.off : mix.into ? h.mixing.replace("{name}", () => mix.into!.t) : (mix.now ?? mix.next)?.t ?? h.getting;
   return (
     <div className="hype" onClick={letGo} style={{ "--c": tint[0], "--b": tint[1] } as React.CSSProperties}>
       <div className="hype-mid">
@@ -195,8 +195,8 @@ export default function Hype() {
         </div>
       </div>
       {player && (
-        <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", h.players[player.by])}>
-          <div className="flex items-center gap-2 ps-3"><b className="flex-1 truncate">{h.yours.replace("{name}", h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
+        <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", () => h.players[player.by])}>
+          <div className="flex items-center gap-2 ps-3"><b className="flex-1 truncate">{h.yours.replace("{name}", () => h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
           {player.by === "youtube" ? <YouTube key={player.key} id={player.id} list={player.list} play={run} volume={sound} title={h.players.youtube} className="hype-frame" />
             : <iframe key={player.key} src={player.src} title={h.players[player.by]} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="hype-frame" />}
           <p className="px-3 py-2 text-sm text-muted max-sm:hidden">{player.by === "youtube" ? h.listNote : h.playNote}</p>
@@ -256,7 +256,7 @@ const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: nu
     );
   }
   const p = PHOTOS && q.pic ? photo[q.pic] : null, side = !!p, tallScreen = innerHeight > innerWidth;
-  const role = (q.r ? h.coach : h.player).replace("{team}", q.team || h.games[q.g || "fgc"]).trim();
+  const role = (q.r ? h.coach : h.player).replace("{team}", () => q.team || h.games[q.g || "fgc"]).trim();
   return (
     <figure data-flip={n % 2 === 0 || undefined} data-v={s.topic} data-m={move} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
       {p && <div className="hype-shot" style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
@@ -269,12 +269,12 @@ const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: nu
               <p className="font-semibold leading-tight max-sm:text-sm max-sm:leading-tight md:text-lg md:leading-tight short:text-sm">{[...new Set([role, q.team && q.g && h.games[q.g]])].filter(Boolean).join(", ")}</p>
               {q.n && <p className="font-semibold leading-tight text-[var(--c)] max-sm:text-sm max-sm:leading-tight short:text-sm">{q.n}</p>}
               <p className="flex flex-wrap gap-x-4 text-sm text-text/75">
-                <a href={q.u} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{q.fan ? `${h.fan}: ${q.s}` : h.source.replace("{s}", q.s)}</a>
-                {p && <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{h.photo.replace("{by}", p.by)}</a>}
+                <a href={q.u} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{q.fan ? `${h.fan}: ${q.s}` : h.source.replace("{s}", () => q.s)}</a>
+                {p && <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{h.photo.replace("{by}", () => p.by)}</a>}
               </p>
             </div>
           </figcaption>
-          {q.v && <a href={moment(q.v)} target="_blank" rel="noopener noreferrer" title={`${h.hearNote} (H)`} className="hype-hear"><Icon name="voice" className="size-5" />{h.hear.replace("{name}", q.who)}</a>}
+          {q.v && <a href={moment(q.v)} target="_blank" rel="noopener noreferrer" title={`${h.hearNote} (H)`} className="hype-hear"><Icon name="voice" className="size-5" />{h.hear.replace("{name}", () => q.who)}</a>}
         </div>
       </div>
     </figure>
