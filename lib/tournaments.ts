@@ -1,3 +1,5 @@
+import { locale } from "./i18n";
+
 // Short names and badge colours. Full names live in messages/en.json.
 export const tournaments = [
   { id: "pmgc", label: "PMGC", color: "#f5c542" },
@@ -83,4 +85,4 @@ export const regionParent: Record<string, string> = {
 export const inRegion = (eventRegion: string, picked: string) =>
   picked === "all" || eventRegion === picked || regionParent[eventRegion] === picked;
 export const eventDate = (d: string) =>
-  !d ? "" : new Date(`${d}T00:00:00`).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  !d ? "" : new Date(`${d}T00:00:00`).toLocaleDateString(locale("en-US"), { year: "numeric", month: "short", day: "numeric" });

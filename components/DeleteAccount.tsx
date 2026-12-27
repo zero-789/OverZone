@@ -6,7 +6,7 @@ import { client, cloudDrop } from "@/lib/cloud";
 import { clearMaps } from "@/lib/customMaps";
 import { clearSongs } from "@/lib/songs";
 import { folderStop } from "@/lib/folder";
-import { t } from "@/lib/i18n";
+import { lang, t } from "@/lib/i18n";
 import Dialog from "./Dialog";
 
 const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
@@ -14,7 +14,7 @@ const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
 // "Delete my account" in the account menu. The database does it (delete_me in docs/database.sql); this device is cleaned after that
 export default function DeleteAccount({ onClose }: { onClose: () => void }) {
   const [word, setWord] = useState(""), [busy, setBusy] = useState(false), [done, setDone] = useState(false), [err, setErr] = useState("");
-  const sure = word.trim().toLowerCase() === t.account.word;
+  const sure = word.trim().toLocaleLowerCase(lang()) === t.account.word;
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload clears every board from memory
   const home = () => location.assign("/");
   const close = () => { if (done) home(); else if (!busy) onClose(); };
@@ -24,7 +24,7 @@ export default function DeleteAccount({ onClose }: { onClose: () => void }) {
     setBusy(true); setErr("");
     const error = await client().then((sb) => sb.rpc("delete_me")).then((r) => r.error, (x: Error) => x);
     if (error) {
-      setErr(error.message.includes("admin stays") ? t.account.deleteAdmin : t.account.deleteFailed.replace("{email}", contact));
+      setErr(error.message.includes("admin stays") ? t.account.deleteAdmin : t.account.deleteFailed.replace("{email}", () => contact));
       return setBusy(false);
     }
     // the account is gone: nothing below may stop the good news
@@ -44,7 +44,7 @@ export default function DeleteAccount({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void go(e)}>
         <p className="text-pretty">{t.account.gone} <b>{t.account.noUndo}</b></p>
         <p className="mt-2"><Link href="/saved" onClick={close} className="inline-block py-2 text-link hover:text-accent">{t.account.copy}</Link></p>
-        <label className="mt-3 block font-bold">{t.account.type.replace("{word}", t.account.word)}
+        <label className="mt-3 block font-bold">{t.account.type.replace("{word}", () => t.account.word)}
           <input data-focus value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={busy}
             className="mt-2 h-11 w-full rounded-lg border border-edge bg-bg px-3 font-normal outline-none hover:border-accent focus:border-accent" />
         </label>

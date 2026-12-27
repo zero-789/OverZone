@@ -292,7 +292,7 @@ export default function StatsAdd({ files, editing, into, example, meets, players
   return (
     <div className="px-4 pb-24 pt-6 md:px-10">
       {!editing && dropping}
-      <button onClick={leave} className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
+      <button onClick={leave} className="-ms-2 inline-flex min-h-11 items-center gap-1 px-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <h1 ref={top} tabIndex={-1} className="display text-5xl leading-none outline-none! max-sm:text-4xl short:text-4xl">{editing ? t.stats.editGame : t.stats.add}</h1>
         {drafts.length > 0 && <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 max-sm:w-full">
@@ -324,10 +324,10 @@ export default function StatsAdd({ files, editing, into, example, meets, players
         <div data-keys="row" className={`mt-6 flex flex-wrap items-stretch gap-2 ${drafts.length ? "bg-bg py-2 md:sticky md:top-0 md:z-10" : ""}`}>
           {drafts.map((x, i) => (
             <button key={x.id} aria-pressed={x.id === open} onClick={() => setOpen(x.id)}
-              className={`flex min-h-14 items-center gap-3 rounded-lg border py-1.5 pl-1.5 pr-4 font-bold transition-colors ${x.id === open ? "border-accent text-accent" : "border-edge hover:border-accent"}`}>
+              className={`flex min-h-14 items-center gap-3 rounded-lg border py-1.5 ps-1.5 pe-4 font-bold transition-colors ${x.id === open ? "border-accent text-accent" : "border-edge hover:border-accent"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a picture that only exists in this tab */}
               {x.url ? <img src={x.url} alt="" className="h-10 w-16 rounded-lg object-cover" /> : <span className="w-2" />}
-              <span className="text-left">{fill(t.stats.gameN, { n: nOf(i) })}{teamCount > 1 && <span className="block text-sm font-normal text-muted">{teamOf[i] || t.stats.myTeam}</span>}{twin[i] && <span className="block text-sm font-normal text-muted">{copyOf(x, i)}</span>}</span>
+              <span className="text-start">{fill(t.stats.gameN, { n: nOf(i) })}{teamCount > 1 && <span className="block text-sm font-normal text-muted">{teamOf[i] || t.stats.myTeam}</span>}{twin[i] && <span className="block text-sm font-normal text-muted">{copyOf(x, i)}</span>}</span>
               {twin[i] ? <Icon name="copy" className="size-5 text-muted" /> : x.state === "reading" ? <span className="text-sm text-muted">{t.stats.reading}</span>
                 : x.state === "failed" || x.rows.some((r) => r.unsure.length) || x.naming || !x.map || named[i].some((n) => !n.trim()) ? <span aria-hidden className="size-2.5 rounded-full bg-accent" /> : <Icon name="check" className="size-5 text-link" />}
             </button>

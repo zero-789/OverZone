@@ -24,9 +24,9 @@ export function Transport({ player, tl, onPlay, slim = false }: { player: Player
   const tip = useTip();
   const now = s.t ?? 0;
   const at = s.t === null ? undefined : tl.parts.find((x) => now < x.to) ?? tl.parts[tl.parts.length - 1];
-  const time = <>{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</>, low = slim ? "max-sm:hidden short:hidden" : "";
+  const time = <bdi dir="ltr">{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</bdi>, low = slim ? "max-sm:hidden short:hidden" : "";
   return (
-    <div className="flex items-center gap-2">
+    <div dir="ltr" className="flex items-center gap-2">
       <button onClick={s.playing ? player.pause : onPlay} disabled={tl.end <= 0} aria-label={s.playing ? t.replay.pause : t.replay.play}
         data-tip={tip(s.playing ? t.replay.pause : t.replay.play, "replay")}
         className="glow grid size-11 shrink-0 place-items-center rounded-full bg-accent text-bg disabled:opacity-40">
@@ -103,15 +103,15 @@ export default function ReplayPanel({ player, tl, show, setShow, board, map, onH
               <SwitchRow label={`${words[id]} · ${hidden ? t.replay.some.replace("{n}", String(list.length - hidden)).replace("{all}", String(list.length)) : list.length}`} on={show[id]} toggle={() => flip(id)} />
             </div>
             {open === id && (
-              <ul className={`mb-1 ml-3 border-l border-line pl-2 ${show[id] ? "" : "opacity-50"}`}>
+              <ul className={`mb-1 ms-3 border-s border-line ps-2 ${show[id] ? "" : "opacity-50"}`}>
                 {list.map((v) => {
                   const { name, color } = names.get(v.kind + v.id)!;
                   return (
                     <li key={v.id} className="flex items-center">
-                      <button onClick={() => onPick(v.kind, v.id)} data-tip={t.replay.find} className={`glow flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-sm ${v.hidden ? "text-muted line-through" : ""}`}>
+                      <button onClick={() => onPick(v.kind, v.id)} data-tip={t.replay.find} className={`glow flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start text-sm ${v.hidden ? "text-muted line-through" : ""}`}>
                         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color }} /><span className="truncate">{name}</span>
                       </button>
-                      <IconBtn icon={v.hidden ? "eyeOff" : "eye"} active={v.hidden} label={(v.hidden ? t.replay.unhide : t.replay.hide).replace("{name}", name)} onClick={() => onHide(v.kind, v.id, !v.hidden)} />
+                      <IconBtn icon={v.hidden ? "eyeOff" : "eye"} active={v.hidden} label={(v.hidden ? t.replay.unhide : t.replay.hide).replace("{name}", () => name)} onClick={() => onHide(v.kind, v.id, !v.hidden)} />
                     </li>
                   );
                 })}

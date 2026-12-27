@@ -40,7 +40,7 @@ export default function StatsShow({ bare = false }: { bare?: boolean }) {
         {/* phones: the shape and its numbers side by side, so the section stays on one screen */}
         <div className="flex flex-1 flex-col max-md:flex-row max-md:mt-2 max-md:items-center max-md:gap-3">
         <Shape ms={SLOW} shapes={[{ values: values[who], color: tone.a }]} top={top} label={`${names[who]}: ${t.stats.shape}`} className="mx-auto my-auto w-full min-w-0 max-w-[26rem] py-2 max-md:flex-1" />
-        <dl className="grid grid-cols-3 border-t border-line pt-3 text-center max-md:shrink-0 max-md:grid-cols-1 max-md:gap-2 max-md:border-l max-md:border-t-0 max-md:pl-4 max-md:pt-0">
+        <dl className="grid grid-cols-3 border-t border-line pt-3 text-center max-md:shrink-0 max-md:grid-cols-1 max-md:gap-2 max-md:border-s max-md:border-t-0 max-md:ps-4 max-md:pt-0">
           {([["elims", Math.round(elims)], ["damage", Math.round(damage)], ["survived", survived]] as const).map(([f, v]) => <div key={f} className="flex flex-col-reverse"><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="display text-2xl leading-tight tabular-nums">{show(v, f)}</dd></div>)}
         </dl>
         </div>
@@ -55,7 +55,7 @@ export default function StatsShow({ bare = false }: { bare?: boolean }) {
         <div {...hold} role="group" aria-label={t.stats.player} className="mt-5 max-sm:mt-3 grid w-full grid-cols-2 gap-x-4 lg:grid-cols-1 sm:short:mt-3 sm:short:grid-cols-1">
           {names.map((n, i) => (
             <button key={n} aria-pressed={who === i} onClick={() => setWho(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setWho(i); }}
-              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-left text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 max-sm:h-11 short:h-10 short:text-xl transition-colors duration-200 hover:bg-panel justify-between ${going ? "turn" : ""} ${who === i ? "bg-panel text-accent" : "text-text"}`}>
+              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-start text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 max-sm:h-11 short:h-10 short:text-xl transition-colors duration-200 hover:bg-panel justify-between ${going ? "turn" : ""} ${who === i ? "bg-panel text-accent" : "text-text"}`}>
               {n}<span className="tabular-nums">{show(read[i][7], "rating")}</span>
             </button>
           ))}

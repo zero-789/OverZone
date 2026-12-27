@@ -2,7 +2,7 @@
 
 import Link from "@/components/Link";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { useEffect, useRef, useState } from "react";
 import { client, cloudDrop, cloudFlush, loadCloud, onNews } from "@/lib/cloud";
 import { type Me, meOf } from "@/lib/me";
@@ -23,7 +23,7 @@ export default function AccountMenu() {
   const [user, setUser] = useState<Me>({}), [editing, setEditing] = useState<string | null>(null); // the name "Edit profile" starts with
   useEffect(() => onNews((key) => { if (key === "me") setUser(meOf()); }), []); // changed in another tab or on another device
   const box = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null);
-  const path = usePathname();
+  const path = usePath();
   const [at, setAt] = useState(path);
   if (at !== path) { setAt(path); setOpen(false); } // another page: the menu closes
   useEffect(() => {
@@ -83,15 +83,15 @@ export default function AccountMenu() {
   if (email === undefined) return null;
   // in the same place with and without a login, so it keeps its state when the account is gone
   const bye = leaving && <DeleteAccount onClose={() => { setLeaving(false); setTimeout(() => button.current?.focus()); }} />;
-  if (!email) return <>{bye}<Link href="/login" className="-mr-3 flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-bold text-accent">{t.auth.logIn}</Link></>;
+  if (!email) return <>{bye}<Link href="/login" className="-me-3 flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-bold text-accent">{t.auth.logIn}</Link></>;
   const edit = editing !== null && <EditProfile name={editing} email={email} onClose={() => { setEditing(null); setUser(meOf()); setTimeout(() => button.current?.focus()); }} />;
   return (
     <>{bye}{edit}<div ref={box} data-side={open ? "account" : undefined} onPointerEnter={mouse(true)} onPointerLeave={mouse(false)} className="relative">
-      <button ref={button} onClick={press} aria-expanded={open} aria-label={t.account.title} className="-mr-2 flex min-h-11 items-center gap-2 rounded-lg px-2 transition-colors hover:text-accent">
+      <button ref={button} onClick={press} aria-expanded={open} aria-label={t.account.title} className="-me-2 flex min-h-11 items-center gap-2 rounded-lg px-2 transition-colors hover:text-accent">
         <Face name={user.name ?? email} img={user.img} className="size-9 text-xl" />
         <Icon name="chevron" className={`size-5 text-muted max-sm:hidden transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && <div className="float drop-in account-in absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-xl p-2"><AccountPanel email={email} user={user} onClose={() => setOpen(false)} onEdit={(name) => { setOpen(false); setEditing(name); }} onLogOut={() => void logOut()} onDelete={() => { setOpen(false); setLeaving(true); }} /></div>}
+      {open && <div className="float drop-in account-in absolute end-0 top-full z-50 mt-2 max-h-[calc(100dvh-6rem)] w-[min(19rem,calc(100vw-2rem))] overflow-y-auto rounded-xl p-2"><AccountPanel email={email} user={user} onClose={() => setOpen(false)} onEdit={(name) => { setOpen(false); setEditing(name); }} onLogOut={() => void logOut()} onDelete={() => { setOpen(false); setLeaving(true); }} /></div>}
     </div></>
   );
 }

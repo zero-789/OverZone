@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { BoardState } from "@/lib/board";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { Plan, isEmpty, listPlans, onMap, removePlan, samePlan, savePlan, shareLink, unpackPlan } from "@/lib/plans";
 import { maps } from "@/lib/maps";
 import { LAST, listSections, saveSection, sectionFor, withRef } from "@/lib/sections";
@@ -17,7 +17,7 @@ export type PlanWindow = "save" | "open" | "share" | null;
 export const HANDOFF = "zxfps.openPlan"; // a shared link waits here while the visitor logs in
 type MapInfo = { id: string; name: string; metres: number; url?: string };
 
-const item = "flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-bold hover:bg-line focus-visible:bg-line disabled:opacity-40";
+const item = "flex w-full items-center gap-3 px-3 py-2.5 text-start text-sm font-bold hover:bg-line focus-visible:bg-line disabled:opacity-40";
 const sameWork = (a: BoardState, b: BoardState) => JSON.stringify(a) === JSON.stringify(b);
 
 // Save, open, download and share what is on this map. Top left on Maps.
@@ -52,7 +52,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
     setWin(null);
     setNamed((o) => ({ ...o, [p.map]: p.name }));
     onOpen(p);
-    setSaid(t.plans.opened.replace("{name}", p.name));
+    setSaid(t.plans.opened.replace("{name}", () => p.name));
   };
   const ask = (p: Plan) => {
     const now = onMap(board, p.map);
@@ -93,7 +93,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
     if (next) sessionStorage.setItem(LAST, next.id); else sessionStorage.removeItem(LAST);
     setNamed((o) => ({ ...o, [map.id]: name.trim() }));
     setWin(null);
-    setSaid(t.plans.saved.replace("{name}", name.trim()));
+    setSaid(t.plans.saved.replace("{name}", () => name.trim()));
     return true;
   };
   const pick = (w: PlanWindow) => { setMenu(false); setWin(w); };
@@ -130,10 +130,10 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
                 <li key={p.id} className="group relative flex items-center gap-3 rounded-lg border border-line p-2 hover:border-accent">
                   <span className="relative size-20 shrink-0 overflow-hidden rounded-md bg-[#123a4d]"><BoardPreview data={p.data} map={p.map} metres={m?.metres} art={mapArt[p.map] ?? m?.url} /></span>
                   <span className="min-w-0 flex-1">
-                    <button onClick={() => ask(p)} className="block w-full truncate text-left font-bold after:absolute after:inset-0 after:rounded-lg group-hover:text-accent">{p.name}</button>
-                    <span className="mt-0.5 block text-sm text-muted">{[nameOf(p.map), ...listSections().filter((s) => s.refs.includes(`plan:${p.id}`)).map((s) => s.name)].join(", ")}{p.at && `, ${new Date(p.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`}</span>
+                    <button onClick={() => ask(p)} className="block w-full truncate text-start font-bold after:absolute after:inset-0 after:rounded-lg group-hover:text-accent">{p.name}</button>
+                    <span className="mt-0.5 block text-sm text-muted">{[nameOf(p.map), ...listSections().filter((s) => s.refs.includes(`plan:${p.id}`)).map((s) => s.name)].join(", ")}{p.at && `, ${new Date(p.at).toLocaleString(locale(undefined), { dateStyle: "medium", timeStyle: "short" })}`}</span>
                   </span>
-                  <button aria-label={`${t.saved.delete} ${p.name}`} className="relative grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-red-500 hover:text-bg"
+                  <button aria-label={t.saved.deleteName.replace("{name}", () => p.name)} className="relative grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-red-500 hover:text-bg"
                     onClick={async () => {
                       if (!confirm(`${t.saved.confirmDelete} ${p.name}`)) return;
                       if (!(await removePlan(p.id))) setSaid(t.plans.failed);
@@ -146,11 +146,11 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
         </Dialog>
       )}
       {asking && (
-        <Dialog title={t.plans.openOne.replace("{name}", asking.name)} onClose={() => setAsking(null)}>
-          <p>{t.plans.replace.replace("{map}", nameOf(asking.map))}</p>
+        <Dialog title={t.plans.openOne.replace("{name}", () => asking.name)} onClose={() => setAsking(null)}>
+          <p>{t.plans.replace.replace("{map}", () => nameOf(asking.map))}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="cta min-h-11! px-5! text-xl!" onClick={() => {
-              const name = `${nameOf(asking.map)} ${new Date().toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+              const name = `${nameOf(asking.map)} ${new Date().toLocaleString(locale(undefined), { dateStyle: "medium", timeStyle: "short" })}`;
               if (savePlan({ name, map: asking.map, data: onMap(board, asking.map) })) open(asking);
               else setSaid(t.plans.failed);
             }}>{t.plans.keepFirst}</button>
@@ -179,11 +179,11 @@ function SaveWindow({ start, map, empty, onSave, onClose }: { start: string; map
   const known = !!name.trim() && !!samePlan(name, map.id);
   return (
     <Dialog title={t.plans.save} onClose={onClose}>
-      {empty ? <p className="text-muted">{t.plans.empty.replace("{map}", map.name)}</p> : (
+      {empty ? <p className="text-muted">{t.plans.empty.replace("{map}", () => map.name)}</p> : (
         <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) setFailed(!onSave(name, from, to === NEW ? fresh.trim() : to)); }}>
           <label className="block text-sm font-bold" htmlFor="plan-name">{t.plans.name}</label>
           <input id="plan-name" data-focus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.plans.nameHint} className={`mt-2 ${field}`} />
-          <p role="status" className="mt-2 min-h-5 text-sm text-muted">{failed ? t.plans.failed : known ? t.plans.update.replace("{map}", map.name) : t.plans.saveHelp.replace("{map}", map.name)}</p>
+          <p role="status" className="mt-2 min-h-5 text-sm text-muted">{failed ? t.plans.failed : known ? t.plans.update.replace("{map}", () => map.name) : t.plans.saveHelp.replace("{map}", () => map.name)}</p>
           <label className="mt-4 block text-sm font-bold" htmlFor="plan-section">{t.sections.one}</label>
           <select id="plan-section" value={to} onChange={(e) => setTo(e.target.value)} className={`mt-2 ${field}`}>
             <option value="">{t.sections.none}</option>
@@ -203,7 +203,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own?: { name: string;
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLInputElement>(null);
   const [failed, setFailed] = useState(false);
-  const off = failed ? t.plans.shareFailed : isEmpty(plan.data) ? t.plans.empty.replace("{map}", plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
+  const off = failed ? t.plans.shareFailed : isEmpty(plan.data) ? t.plans.empty.replace("{map}", () => plan.name) : typeof CompressionStream === "undefined" ? t.plans.oldBrowser : "";
   useEffect(() => {
     if (!off) void shareLink(plan, own).then((s) => setLink(`${location.origin}/plan#${s}`), () => setFailed(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the map cannot change while this window is in front
@@ -221,7 +221,7 @@ function ShareWindow({ plan, own, onClose }: { plan: Plan; own?: { name: string;
             <input ref={box} readOnly value={link} aria-label={t.plans.share} placeholder={t.auth.wait} onFocus={(e) => e.target.select()} className={field} />
             <button className="cta shrink-0 min-h-11! px-5! text-xl!" data-focus disabled={!link} onClick={() => void copy()}>{copied ? t.plans.copied : t.plans.copy}</button>
           </div>
-          <p className="mt-3 text-sm text-muted">{link.length > 1900 ? t.plans.long.replace("{n}", link.length.toLocaleString()) : t.plans.shareNote}</p>
+          <p className="mt-3 text-sm text-muted">{link.length > 1900 ? t.plans.long.replace("{n}", () => link.length.toLocaleString(locale(undefined))) : t.plans.shareNote}</p>
         </>
       )}
     </Dialog>

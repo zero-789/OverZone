@@ -4,7 +4,7 @@ import Image from "next/image";
 import { memo, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import faces from "@/data/faces.json";
-import { t } from "@/lib/i18n";
+import { lang, t } from "@/lib/i18n";
 import { embed, type Embed } from "@/lib/embeds";
 import { after, auto, byId, lap, look, one, PHOTOS, remember, timing, topics, type Quote, type Scene, type TopicId } from "@/lib/journey";
 import { beatNow, pause, play, playTrack, setMood, setNet, setOpen, setVolume, speedNow, step, tracks, useMix, warm, type Mood, type Pages, type Track } from "@/lib/mix";
@@ -174,7 +174,7 @@ export default function Hype() {
   const letGo = (e: React.MouseEvent) => { if (e.detail && (e.target as Element).closest("button") && !(e.target as Element).closest("dialog")) (document.activeElement as HTMLElement | null)?.blur(); };
 
   const speed = mix.on ? speedNow() : 120, goes = run && !held && !panel;
-  const title = player ? h.yours.replace("{name}", h.players[player.by]) : !run ? h.paused : !music ? h.off : mix.into ? h.mixing.replace("{name}", mix.into.t) : (mix.now ?? mix.next)?.t ?? h.getting;
+  const title = player ? h.yours.replace("{name}", () => h.players[player.by]) : !run ? h.paused : !music ? h.off : mix.into ? h.mixing.replace("{name}", () => mix.into!.t) : (mix.now ?? mix.next)?.t ?? h.getting;
   return (
     <div className="hype" onClick={letGo} style={{ "--c": tint[0], "--b": tint[1] } as React.CSSProperties}>
       <div className="hype-mid">
@@ -195,8 +195,8 @@ export default function Hype() {
         </div>
       </div>
       {player && (
-        <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", h.players[player.by])}>
-          <div className="flex items-center gap-2 pl-3"><b className="flex-1 truncate">{h.yours.replace("{name}", h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
+        <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", () => h.players[player.by])}>
+          <div className="flex items-center gap-2 ps-3"><b className="flex-1 truncate">{h.yours.replace("{name}", () => h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
           {player.by === "youtube" ? <YouTube key={player.key} id={player.id} list={player.list} play={run} volume={sound} title={h.players.youtube} className="hype-frame" />
             : <iframe key={player.key} src={player.src} title={h.players[player.by]} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="hype-frame" />}
           <p className="px-3 py-2 text-sm text-muted max-sm:hidden">{player.by === "youtube" ? h.listNote : h.playNote}</p>
@@ -209,17 +209,19 @@ export default function Hype() {
       <HypeTopics topic={scene.auto ? "auto" : scene.topic} colors={colors} photos={PHOTOS} run={goes ? `${(timing(scene, speed).bars * 240) / speed}s` : null} round={i} onPick={toTopic} />
 
       <div className="hype-bar">
-        <span className="contents max-sm:hidden"><Round icon="prev" label={h.before} run={() => song(-1)} k="B" /></span>
-        <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
-        <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
+        <span dir="ltr" className="flex items-center gap-[inherit]">
+          <span className="contents max-sm:hidden"><Round icon="prev" label={h.before} run={() => song(-1)} k="B" /></span>
+          <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
+          <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
+        </span>
         <Round icon={silent ? "mute" : "volume"} label={silent ? h.unmute : h.mute} run={mute} k="M" on={silent && asked} />
-        <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="mr-2 w-24 accent-[var(--c)] max-lg:hidden" />
+        <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="me-2 w-24 accent-[var(--c)] max-lg:hidden" />
         <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose relative">
           <Icon name="music" className="size-5 shrink-0 text-[var(--c)]" />
           <span className="min-w-0 flex-1"><b className="block truncate leading-tight">{h.choose}</b><span className="block truncate text-sm leading-tight text-muted">{title}</span></span>
           <Icon name="up" className="size-4 shrink-0 max-sm:hidden" /><kbd aria-hidden>P</kbd>
         </button>
-        <span className="ml-auto max-sm:hidden" />
+        <span className="ms-auto max-sm:hidden" />
         <button onClick={() => setPanel("search")} aria-label={h.find} title={`${h.find} (/)`} className="glow relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg font-bold lg:px-3"><Icon name="search" className="size-5" /><span className="max-lg:hidden">{h.find}</span><kbd aria-hidden>/</kbd></button>
       </div>
       {/* in the empty middle of the top bar, so it covers nothing */}
@@ -235,14 +237,15 @@ function Step({ icon, turn = "", label, text, k, run, on, off, small, last }: { 
 }
 
 function Round({ icon, label, run, k, main, on }: { icon: IconName; label: string; run: () => void; k: string; main?: boolean; on?: boolean }) {
-  return <button onClick={run} aria-label={label} title={`${label} (${k})`} aria-keyshortcuts={k} className={`glow relative grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : on ? "bg-red-600 text-white" : "text-text"}`}><Icon name={icon} className="size-5" /><kbd aria-hidden>{k}</kbd></button>;
+  const seen = k === "Space" ? t.keys.words.space : k;
+  return <button onClick={run} aria-label={label} title={`${label} (${seen})`} aria-keyshortcuts={k} className={`glow relative grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : on ? "bg-red-600 text-white" : "text-text"}`}><Icon name={icon} className="size-5" /><kbd aria-hidden>{seen}</kbd></button>;
 }
 
 const moment = ([id, from]: NonNullable<Quote["v"]>) => `https://www.youtube.com/watch?v=${id}&t=${Math.floor(from)}s`; // where the player says it. No YouTube player on this page: it showed other videos, and nothing may cover that
 const names = Object.fromEntries(topics.map(([id]) => [id, [h.topics[id].name]])) as Record<TopicId, string[]>;
 const poster = Object.fromEntries(topics.map(([id]) => [id, { ...voices[id], max: "18rem" }])) as typeof voices; // the name of a section stands as large as it can
 const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: number; on: boolean; shown: number }) {
-  const q = s.q, list = moves[s.topic], move = q ? list[n % list.length] : list[0], letters = byLetter.has(move);
+  const q = s.q, list = moves[s.topic], move = q ? list[n % list.length] : list[0], letters = byLetter.has(move) && (!!q || lang() !== "ar"); // Arabic letters hold on to each other: words move whole
   if (!q) {
     const c = h.topics[s.topic];
     return (
@@ -253,12 +256,12 @@ const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: nu
     );
   }
   const p = PHOTOS && q.pic ? photo[q.pic] : null, side = !!p, tallScreen = innerHeight > innerWidth;
-  const role = (q.r ? h.coach : h.player).replace("{team}", q.team || h.games[q.g || "fgc"]).trim();
+  const role = (q.r ? h.coach : h.player).replace("{team}", () => q.team || h.games[q.g || "fgc"]).trim();
   return (
     <figure data-flip={n % 2 === 0 || undefined} data-v={s.topic} data-m={move} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
       {p && <div className="hype-shot" style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
       <div className="hype-words">
-        <blockquote><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" voice={voices[s.topic]} letters={letters} at={shown - 1} hot="hype-hot" /></blockquote>
+        <blockquote dir="ltr" lang="en"><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" voice={voices[s.topic]} letters={letters} at={shown - 1} hot="hype-hot" /></blockquote>
         <div className="hype-foot">
           <figcaption className="hype-who">
             <p className="display hype-tag">{q.who}</p>
@@ -266,12 +269,12 @@ const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: nu
               <p className="font-semibold leading-tight max-sm:text-sm max-sm:leading-tight md:text-lg md:leading-tight short:text-sm">{[...new Set([role, q.team && q.g && h.games[q.g]])].filter(Boolean).join(", ")}</p>
               {q.n && <p className="font-semibold leading-tight text-[var(--c)] max-sm:text-sm max-sm:leading-tight short:text-sm">{q.n}</p>}
               <p className="flex flex-wrap gap-x-4 text-sm text-text/75">
-                <a href={q.u} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{q.fan ? `${h.fan}: ${q.s}` : h.source.replace("{s}", q.s)}</a>
-                {p && <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{h.photo.replace("{by}", p.by)}</a>}
+                <a href={q.u} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{q.fan ? `${h.fan}: ${q.s}` : h.source.replace("{s}", () => q.s)}</a>
+                {p && <a href={p.url} target="_blank" rel="noopener noreferrer" className="underline decoration-white/30 underline-offset-4 hover:text-text">{h.photo.replace("{by}", () => p.by)}</a>}
               </p>
             </div>
           </figcaption>
-          {q.v && <a href={moment(q.v)} target="_blank" rel="noopener noreferrer" title={`${h.hearNote} (H)`} className="hype-hear"><Icon name="voice" className="size-5" />{h.hear.replace("{name}", q.who)}</a>}
+          {q.v && <a href={moment(q.v)} target="_blank" rel="noopener noreferrer" title={`${h.hearNote} (H)`} className="hype-hear"><Icon name="voice" className="size-5" />{h.hear.replace("{name}", () => q.who)}</a>}
         </div>
       </div>
     </figure>

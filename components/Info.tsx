@@ -14,7 +14,7 @@ export default function Info({ about, text, right }: { about: string; text: stri
       onKeyDown={(e) => { if (e.key === "Escape" && open) { e.stopPropagation(); setOver(false); setKept(false); } }}>
       <button type="button" aria-label={fill(t.stats.explain, { name: about })} aria-expanded={open} aria-describedby={open ? id : undefined} onClick={() => setKept(!kept)} onBlur={() => setKept(false)}
         className={`relative grid size-6 place-items-center rounded-full transition-colors before:absolute before:-inset-2.5 hover:text-accent ${open ? "text-accent" : "text-muted"}`}><Icon name="info" className="size-5" /></button>
-      {open && <span className={`absolute top-full z-30 w-[min(21rem,calc(100vw-2.5rem))] pt-2 ${right ? "right-0" : "left-0"}`}><span id={id} role="tooltip" className="view-in block whitespace-pre-line rounded-lg border border-edge bg-panel p-4 text-left text-base font-normal leading-snug tracking-normal text-text shadow-xl shadow-black/50">{text}</span></span>}
+      {open && <span className={`absolute top-full z-30 w-[min(21rem,calc(100vw-2.5rem))] pt-2 ${right ? "end-0" : "start-0"}`}><span id={id} role="tooltip" className="view-in block whitespace-pre-line rounded-lg border border-edge bg-panel p-4 text-start text-base font-normal leading-snug tracking-normal text-text shadow-xl shadow-black/50">{text}</span></span>}
     </span>
   );
 }

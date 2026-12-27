@@ -4,9 +4,9 @@ import Link from "@/components/Link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import feed from "@/data/feed.json";
-import { t } from "@/lib/i18n";
+import { say, t } from "@/lib/i18n";
 import { useOverrides } from "@/lib/overrides";
-import { FeedEvent, digitsToTime, toSeconds, tournaments, validTime, youtubeId } from "@/lib/tournaments";
+import { customEvent, FeedEvent, digitsToTime, toSeconds, tournaments, validTime, youtubeId } from "@/lib/tournaments";
 import type { UnitKind } from "@/lib/units";
 import Icon from "./Icons";
 import { useKeyText, useTip } from "./Keymap";
@@ -56,7 +56,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
     ? `https://www.youtube-nocookie.com/embed/${id}?start=${seek}${endQ}&autoplay=1&rel=0&playsinline=1&controls=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`
     : null;
   const tn = tournaments.find((x) => x.id === event.tournament)!;
-  const info = event.info;
+  const info = event.info, title = event.id === customEvent.id ? t.feed.custom : event.name;
   const shownTab: Tab = tab === "info" && !info ? "games" : tab;
   const tabs: { id: Tab; label: string }[] = [
     { id: "games", label: t.feed.tabGames }, { id: "crew", label: t.crew.tab }, { id: "rivals", label: t.rivals.tab },
@@ -106,8 +106,8 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
           {/* ponytail: native select, so phones get their own picker and the keyboard works for free */}
           <label className="relative flex min-w-0 flex-1 items-center">
             <select aria-label={t.feed.eventsWord} value={event.id} onChange={(e) => router.push(`/feed/${e.target.value}`)}
-              className="w-full min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-1 pl-1 pr-6 text-sm font-bold text-text outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&_optgroup]:bg-panel [&_option]:bg-panel">
-              {!inFeed && <option value={event.id}>{event.name}</option>}
+              className="w-full min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent py-1 ps-1 pe-6 text-sm font-bold text-text outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent [&_optgroup]:bg-panel [&_option]:bg-panel">
+              {!inFeed && <option value={event.id}>{title}</option>}
               {groups.map(({ x, list }) => (
                 <optgroup key={x.id} label={x.label}>
                   {list.map((e) => (
@@ -118,7 +118,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
                 </optgroup>
               ))}
             </select>
-            <Icon name="chevron" className="pointer-events-none absolute right-1 size-4 text-muted" />
+            <Icon name="chevron" className="pointer-events-none absolute end-1 size-4 text-muted" />
           </label>
         </>
       }
@@ -164,11 +164,11 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
 
               {shownTab === "info" && info && (
                 <div className="space-y-3 text-xs">
-                  {info.venue && <p className="font-bold">{info.venue}</p>}
+                  {info.venue && <p className="font-bold">{say(info.venue)}</p>}
                   {info.format && (
                     <section>
                       <h2 className="mb-1 font-bold text-muted">{t.feed.format}</h2>
-                      <ul className="list-disc space-y-0.5 pl-4">{info.format.map((f) => <li key={f}>{f}</li>)}</ul>
+                      <ul className="list-disc space-y-0.5 ps-4">{info.format.map((f) => <li key={f}>{say(f)}</li>)}</ul>
                     </section>
                   )}
                   {info.standings && (
@@ -189,11 +189,11 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
                     <section>
                       <h2 className="mb-1 font-bold text-muted">{t.feed.teams} · {info.teams.length}</h2>
                       <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                        {info.teams.map((x) => <li key={x.name} className="truncate" title={x.via}>{x.name}</li>)}
+                        {info.teams.map((x) => <li key={x.name} className="truncate" title={x.via && say(x.via)}>{x.name}</li>)}
                       </ul>
                     </section>
                   )}
-                  {info.note && <p className="text-muted">{info.note}</p>}
+                  {info.note && <p className="text-muted">{say(info.note)}</p>}
                 </div>
               )}
     </FloatWin>
@@ -202,9 +202,9 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
   // key = game: every game gets its own drawings and its video restarts when you pick it
   return (
     <div className="h-full">
-      <h1 className="sr-only">{event.name}</h1>
+      <h1 className="sr-only">{title}</h1>
       <StreamBoard key={gameKey} src={src} frameKey={`${id}-${seek}-${stop}-${jump}`} board={`stream:${gameKey}`}
-        title={`${event.name} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} empty={<FirstLink onSave={(video) => save({ video, start: "0:00", end: "" })} />} onPanel={aside.flip} onBusy={setBusy} onPlay={watch} overlay={overlay}
+        title={`${title} ${t.feed.day} ${day.day} ${t.feed.game} ${match.n}`} videoOn={videoOn} onVideo={() => setVideoOn(!videoOn)} empty={<FirstLink onSave={(video) => save({ video, start: "0:00", end: "" })} />} onPanel={aside.flip} onBusy={setBusy} onPlay={watch} overlay={overlay}
         clip={{ start: seek, end: stop > seek ? stop : 0 }} onPrev={goPrev} onNext={goNext} />
     </div>
   );
@@ -215,10 +215,10 @@ function FirstLink({ onSave }: { onSave: (link: string) => string }) {
   const [link, setLink] = useState(""), [err, setErr] = useState("");
   return (
     <form onSubmit={(e) => { e.preventDefault(); setErr(link.trim() ? onSave(link) : t.feed.badLink); }}
-      className="float pointer-events-auto w-full max-w-lg rounded-xl p-5 text-left">
+      className="float pointer-events-auto w-full max-w-lg rounded-xl p-5 text-start">
       <label htmlFor="first-link" className="display block text-3xl leading-none">{t.feed.firstLink}</label>
       <div className="mt-4 flex gap-2 max-sm:flex-col">
-        <input id="first-link" autoFocus value={link} inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://www.youtube.com/watch?v=..."
+        <input id="first-link" autoFocus value={link} inputMode="url" autoComplete="off" spellCheck={false} dir="ltr" placeholder="https://www.youtube.com/watch?v=..."
           onChange={(e) => { setLink(e.target.value); setErr(""); }}
           onPaste={(e) => { const v = e.clipboardData.getData("text").trim(); if (youtubeId(v)) { e.preventDefault(); onSave(v); } }}
           className="h-11 min-w-0 rounded-lg border border-edge bg-bg px-3 text-text outline-none focus:border-accent sm:flex-1" />
@@ -238,7 +238,7 @@ function LinkForm({ initial, onSave, onReset }: { initial: Draft; onSave: (d: Dr
       <p className="text-xs text-muted">{t.feed.editHelp}</p>
       <label className="block text-xs font-bold">{t.feed.videoLink}
         <input className={`${field} mt-1`} value={d.video} inputMode="url" autoComplete="off" spellCheck={false}
-          placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => setD({ ...d, video: e.target.value })} />
+          dir="ltr" placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => setD({ ...d, video: e.target.value })} />
       </label>
       <div className="flex gap-2">
         <label className="block flex-1 text-xs font-bold">{t.feed.startAt}

@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { useEffect, useRef, useState } from "react";
 import Link from "@/components/Link";
 import { t } from "@/lib/i18n";
@@ -10,7 +11,8 @@ import { slowNet } from "@/lib/net";
 import { useSwipe } from "@/lib/swipe";
 import Icon, { type IconName } from "./Icons";
 
-const links = [
+const pages = ["/maps", "/feed", "/stats", "/saved", "/motivation"];
+const linksOf = () => [
   { href: "/maps", label: t.nav.maps, icon: "pin", about: t.nav.about.maps, pic: "" },
   { href: "/feed", label: t.nav.feed, icon: "video", about: t.nav.about.feed, pic: "feed" },
   { href: "/stats", label: t.nav.stats, icon: "chart", about: t.nav.about.stats, pic: "stats" },
@@ -20,16 +22,16 @@ const links = [
 
 // The menu lives under the site's name: the arrow opens it, a mouse by pointing. On a phone and a standing tablet it slides in from the left,
 // also with a swipe to the right (not where that finger moves a map, a slider or a row). The keys 1 to 5 pick a page while it is open.
-// A new page goes in `links`, with its picture in public/menu (520 x 320)
+// A new page goes in `pages` and `linksOf`, with its picture in public/menu (520 x 320)
 export default function NavBar() {
-  const pathname = usePathname(), router = useRouter();
+  const pathname = usePath(), router = useRouter(), links = linksOf();
   // Somebody with an account is on one of these pages: fetch the others and their tools while nothing else happens,
   // so the next click opens at once. Not for visitors: they would only get the login, and Home stays light
-  const inside = links.some((l) => pathname.startsWith(l.href) && l.href !== "/motivation") || pathname === "/start";
+  const inside = pages.some((p) => pathname.startsWith(p) && p !== "/motivation") || pathname === "/start";
   useEffect(() => {
     if (!inside || slowNet()) return;
     const id = setTimeout(() => {
-      links.forEach((l) => router.prefetch(l.href));
+      pages.forEach((p) => router.prefetch(p));
       void import("./MapViewer").catch(() => {});
       void import("./MatchReview").catch(() => {});
     }, 1500);
@@ -45,8 +47,8 @@ export default function NavBar() {
     if (!open) return;
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
     const key = (e: KeyboardEvent) => {
-      const l = e.ctrlKey || e.metaKey || e.altKey ? undefined : links[+e.key - 1];
-      if (e.key === "Escape") { setOpen(false); button.current?.focus(); } else if (l) box.current?.querySelector<HTMLElement>(`[data-go="${l.href}"]`)?.click(); else return;
+      const l = e.ctrlKey || e.metaKey || e.altKey ? undefined : pages[+e.key - 1];
+      if (e.key === "Escape") { setOpen(false); button.current?.focus(); } else if (l) box.current?.querySelector<HTMLElement>(`[data-go="${l}"]`)?.click(); else return;
       e.preventDefault(); e.stopPropagation();
     };
     window.addEventListener("pointerdown", away, true); window.addEventListener("keydown", key, true);

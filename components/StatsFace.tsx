@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { cloudFlush } from "@/lib/cloud";
 import { cutOut, open } from "@/lib/cutout";
-import { type Face, LANDS, REGIONS, faceOf, landName, saveFace, smaller, teamFace, teamsOf } from "@/lib/faces";
+import { type Face, LANDS, regions, faceOf, landName, saveFace, smaller, teamFace, teamsOf } from "@/lib/faces";
 import { t } from "@/lib/i18n";
 import { uid } from "@/lib/plans";
 import { type Game, fill, findPlayer, listMeets, listPlayers, saveMeet, savePlayers } from "@/lib/stats";
@@ -16,7 +16,7 @@ const small = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg
 const ROWS = Math.ceil(LANDS.length / 16);
 export function Flag({ land, className = "w-7" }: { land?: string; className?: string }) {
   const i = LANDS.indexOf(land ?? "");
-  if (REGIONS.includes(land ?? "")) return <span title={landName(land!)} className="shrink-0 rounded border border-edge bg-bg/80 px-1.5 font-sans text-sm font-bold leading-6 text-text">{land}</span>;
+  if (regions().includes(land ?? "")) return <span title={landName(land!)} className="shrink-0 rounded border border-edge bg-bg/80 px-1.5 font-sans text-sm font-bold leading-6 text-text">{land}</span>;
   if (i < 0) return null;
   return <span role="img" aria-label={landName(land!)} title={landName(land!)} className={`inline-block aspect-3/2 shrink-0 rounded-[2px] ${className}`}
     style={{ backgroundImage: "url(/flags.webp)", backgroundSize: `1600% ${ROWS * 100}%`, backgroundPosition: `${((i % 16) / 15) * 100}% ${(Math.floor(i / 16) / (ROWS - 1)) * 100}%` }} />;
@@ -113,13 +113,13 @@ export function FaceWindow({ id, name: start, team, fresh, onDone, onClose }: { 
       // with its background a photo starts filling the frame, with the top in sight
       const z = team || person ? 1 : Math.max(0.8 / shape, shape / 0.8), whole = team ? {} : person ? { cut: true as const } : { z, y: shape < 0.8 ? (z - 1) * 100 : 0 };
       if (me === turn.current) setFace(({ land, logo, own }) => ({ land, logo, own, img, ...whole }));
-    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", f.name)); }
+    } catch { if (me === turn.current) setErr(t.stats.notImage.replace("{name}", () => f.name)); }
     if (me === turn.current) setBusy(false);
   };
   const take = (f: File[]) => void load(f[0], cut);
   const takeLogo = async (f: File[]) => {
     setErr("");
-    try { const { url: logo } = smaller(await open(f[0], 512), 256, 256, true); setFace((x) => ({ ...x, logo })); } catch { setErr(t.stats.notImage.replace("{name}", f[0].name)); }
+    try { const { url: logo } = smaller(await open(f[0], 512), 256, 256, true); setFace((x) => ({ ...x, logo })); } catch { setErr(t.stats.notImage.replace("{name}", () => f[0].name)); }
   };
   const dropping = useFiles(take);
   const save = () => {
@@ -190,7 +190,7 @@ export function FaceWindow({ id, name: start, team, fresh, onDone, onClose }: { 
               <div className="mt-1.5 flex items-center gap-3">
                 <select id="face-land" value={face.land ?? ""} onChange={(e) => setFace({ ...face, land: e.target.value || undefined })} className="h-11 min-w-0 flex-1 rounded-lg border border-edge bg-bg px-3 outline-none hover:border-accent focus:border-accent">
                   <option value="">{team ? t.stats.landTeamNone : t.stats.landNone}</option>
-                  {team && <optgroup label={t.stats.region}>{REGIONS.map((r) => <option key={r} value={r}>{landName(r) === r ? r : `${r}, ${landName(r)}`}</option>)}</optgroup>}
+                  {team && <optgroup label={t.stats.region}>{regions().map((r) => <option key={r} value={r}>{landName(r) === r ? r : `${r}, ${landName(r)}`}</option>)}</optgroup>}
                   {[...LANDS].sort((a, b) => landName(a).localeCompare(landName(b))).map((c) => <option key={c} value={c}>{landName(c)}</option>)}
                 </select>
                 {face.land && <Flag land={face.land} className="w-12" />}

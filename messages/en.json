@@ -24,6 +24,7 @@
       "hype": "Champions on losing, working and winning, with music"
     },
     "startAbout": "Everything of yours on one page",
+    "language": "Language",
     "keys": "Keys 1 to 5 open a page",
     "open": "Open {name}"
   },
@@ -338,7 +339,7 @@
     "pinHint": "Pick a marker in Tools, then tap the map. Tap a marker to remove it.",
     "circleHint": "Pick a circle, then tap the map. Drag a circle's centre to move it. Inner circles move with it and stay inside.",
     "markerLayer": "Markers",
-    "removeCircle": "Remove",
+    "removeCircle": "Remove C{n}",
     "placed": "Placed",
     "style": "Style",
     "layerNames": {
@@ -482,7 +483,7 @@
       "rect": "Drag, or tap one corner and then the opposite corner.",
       "circle": "Drag from the centre outwards, or tap the centre then the edge.",
       "text": "Tap the map, type, press Enter. Double-tap a text to edit it.",
-      "rings": "Tap to drop range rings (spacing under Range & sight).",
+      "rings": "Tap to drop range rings.",
       "cone": "Drag from a position toward where it is watching, or use two taps.",
       "erase": "Hover to highlight, click or drag to remove. In Rub out part mode pen strokes are cut.",
       "select": "Click to pick. Shift+click adds or removes. Drag a box to select, Shift+box adds, Alt+box removes. Drag inside the frame to move everything.",
@@ -579,6 +580,7 @@
     "timesPending": "Times and map are not set for this game yet. Use the link button to set them.",
     "own": "Use your own video",
     "ownText": "Paste any YouTube link and draw right on top of it.",
+    "custom": "My own video",
     "infoNote": "Event info comes from press coverage. Check the official page before relying on it.",
     "endAt": "End at (optional)",
     "badEnd": "End time must be after the start time.",
@@ -609,8 +611,8 @@
     "route": "Route",
     "done": "Done",
     "finish": "Finish route",
-    "stop": "stop",
-    "stops": "stops",
+    "stop": "{n} stop",
+    "stops": "{n} stops",
     "noRoute": "No route yet",
     "travel": "Travel mode",
     "foot": "On foot",
@@ -695,6 +697,8 @@
     "onlineHint": "People with OverZone open right now. Only you see this."
   },
   "saved": {
+    "openName": "Open {name}",
+    "deleteName": "Delete {name}",
     "title": "Saved work",
     "updated": "Saved",
     "open": "Open",
@@ -745,6 +749,7 @@
     "taken": "{key} was used for \"{name}\". That one has no key now, so pick one for it.",
     "reserved": "Enter and Tab can't be changed. Pick another key.",
     "oneUse": "Use each tool only once",
+    "words": { "space": "Space", "left": "Left click", "middle": "Middle click", "right": "Right click", "mouse4": "Mouse 4", "mouse5": "Mouse 5" },
     "groups": {
       "tools": "Tools",
       "place": "Crew and circles",
@@ -893,7 +898,7 @@
     "saved": "Maps and strategies you kept",
     "none": "Nothing here yet",
     "yourMaps": "Your maps",
-    "lately": "{elims} elims and {damage} damage a game"
+    "lately": "{elims} finishes and {damage} damage a game"
   },
   "account": {
     "title": "Your account",
@@ -947,7 +952,7 @@
     "drop": "Drop screenshots here, paste them, or choose files",
     "choose": "Choose screenshots",
     "try": "Try it with this card",
-    "exampleAlt": "Example result card with made-up names: first of 25 teams on Erangel, four players with their eliminations, assists, damage, survival time, health restored, rescues, recalls and rating",
+    "exampleAlt": "Example result card with made-up names: first of 25 teams on Erangel, four players with their finishes, assists, damage, survival time, health restored, rescues, recalls and rating",
     "exampleNote": "Example card. The names are made up.",
     "exampleName": "Example",
     "expect": "What you get",
@@ -1022,7 +1027,7 @@
     "onMaps": "On each map",
     "onMapsNote": "The line is the average of all games, {n}.",
     "needMore": "Add at least 3 games to see this.",
-    "elimsGame": "Elims a game",
+    "elimsGame": "Finishes a game",
     "damageGame": "Damage a game",
     "csvHelp": "For Excel, Google Sheets and Power BI",
     "prevGame": "Previous game",
@@ -1091,7 +1096,7 @@
     "team": "Whole team",
     "player": "Player",
     "fields": {
-      "elims": "Elims",
+      "elims": "Finishes",
       "assists": "Assists",
       "damage": "Damage",
       "survived": "Survived",
@@ -1237,6 +1242,8 @@
   "legal": {
     "nav": "Rules",
     "agree": "By continuing you agree to the",
+    "agreeEnd": "",
+    "translated": "",
     "and": "and the",
     "updated": "Last changed: 27 December 2026",
     "contact": "Contact",
@@ -1285,7 +1292,7 @@
         [
           "On your device",
           [
-            "A cookie that keeps you logged in, and two short ones that remember which page to open after login and that the login has its own window.",
+            "A cookie that keeps you logged in, one that remembers your language, and two short ones that remember which page to open after login and that the login has its own window.",
             "Your settings and window positions, and any map picture or song you add yourself.",
             "None of these follow you around other websites."
           ]
@@ -1383,5 +1390,28 @@
         ]
       ]
     }
+  },
+  "units": { "s": "{s} s", "min": "{m} min", "both": "{m} min {s} s", "player": "Player {n}", "team": "Team {n}" },
+  "data": {
+    "Africa": "Africa",
+    "EECA": "EECA",
+    "Global": "Global",
+    "Host invite": "Host invite",
+    "Indonesia": "Indonesia",
+    "MENA": "MENA",
+    "Malaysia": "Malaysia",
+    "South America": "South America",
+    "South Asia": "South Asia",
+    "Southeast Asia": "Southeast Asia",
+    "Thailand": "Thailand",
+    "Türkiye": "Türkiye",
+    "Vietnam": "Vietnam",
+    "Istanbul, Türkiye · 11–13 Dec 2026": "Istanbul, Türkiye · 11–13 Dec 2026",
+    "16 teams": "16 teams",
+    "Games 1–12 on Days 1–2 (6 per day), then Smash Rule on Day 3": "Games 1–12 on Days 1–2 (6 per day), then Smash Rule on Day 3",
+    "Day 3 ran to Match 19 because no team had won the title after Match 18": "Day 3 ran to Match 19 because no team had won the title after Match 18",
+    "Smash Rule point threshold: confirm in the official rulebook": "Smash Rule point threshold: confirm in the official rulebook",
+    "Vehicle": "Vehicle",
+    "Community glider spot": "Community glider spot"
   }
 }

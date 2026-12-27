@@ -47,7 +47,7 @@ function Drawn({ size, lines, wide, children }: { size: string; lines: Line[]; w
 
 // The picture beside the login form: what waits behind it, so every page has its own
 export default function AuthShow({ next }: { next: string }) {
-  const page = pageOf(next), place = "absolute inset-x-0 top-0 h-[36dvh] overflow-hidden md:left-[28rem] md:h-full";
+  const page = pageOf(next), place = "absolute inset-x-0 top-0 h-[36dvh] overflow-hidden md:start-[28rem] md:h-full";
   if (page === "feed") return (
     <div key={page} role="img" aria-label={t.auth.feedAlt} className={`page-in ${place}`}>
       <Image src={pochinki} alt="" fill sizes="(min-width: 768px) 75vw, 100vw" loading="eager" className="object-cover" />

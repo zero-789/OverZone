@@ -11,7 +11,7 @@ import Scroller from "./Scroller";
 import type { Board } from "./useBoard";
 
 // The same tools, keys, style panel and dock on Maps and Map Feed.
-const coneNames = t.map.coneNames as Record<number, string>; // Map Feed shows no angles
+const coneName = (v: number) => (t.map.coneNames as Record<number, string>)[v]; // Map Feed shows no angles
 export const toolList: { id: string; icon: IconName }[] = [
   { id: "select", icon: "select" }, { id: "pen", icon: "pen" }, { id: "highlight", icon: "highlight" },
   { id: "line", icon: "line" }, { id: "arrow", icon: "arrow" }, { id: "rect", icon: "rect" }, { id: "circle", icon: "circle" },
@@ -58,7 +58,7 @@ export function StylePanel({ b }: { b: Board }) {
               <button onClick={() => draw.setErasePart(false)} className={chip(!draw.erasePart)}>{t.map.eraseObject}</button>
               <button onClick={() => draw.setErasePart(true)} className={chip(draw.erasePart)}>{t.map.erasePart}</button>
             </div>
-            <label className="flex items-center gap-2 border-l border-line pl-3 text-xs text-muted">
+            <label className="flex items-center gap-2 border-s border-line ps-3 text-xs text-muted">
               {t.map.eraserSize}
               <input type="range" min={6} max={60} value={draw.eraseSize} onChange={(e) => draw.setEraseSize(Number(e.target.value))}
                 className="w-24 accent-[#ffb020]" />
@@ -85,7 +85,7 @@ export function StylePanel({ b }: { b: Board }) {
             </div>
             <div className={palette ? "contents thumb:hidden" : "contents"}>
             {kind !== "laser" && kind !== "text" && (
-              <div className="flex items-center gap-0.5 border-l border-line pl-3">
+              <div className="flex items-center gap-0.5 border-s border-line ps-3">
                 {widths.map(([label, w]) => (
                   <button key={label} onClick={() => draw.setWidth(w)} className={chip(shownFill.width === w)}>{label}</button>
                 ))}
@@ -93,7 +93,7 @@ export function StylePanel({ b }: { b: Board }) {
               </div>
             )}
             {kind === "text" && (
-              <label className="flex items-center gap-2 border-l border-line pl-3 text-xs text-muted">
+              <label className="flex items-center gap-2 border-s border-line ps-3 text-xs text-muted">
                 {t.map.textSize}
                 <input type="range" min={10} max={80} value={shownFill.size}
                   onChange={(e) => draw.setSize(Number(e.target.value))} className="w-20 accent-[#ffb020]" />
@@ -101,7 +101,7 @@ export function StylePanel({ b }: { b: Board }) {
               </label>
             )}
             {fillable && (
-              <div className="flex items-center gap-0.5 border-l border-line pl-3">
+              <div className="flex items-center gap-0.5 border-s border-line ps-3">
                 <button aria-pressed={shownFill.fill} onClick={() => draw.setFill(!shownFill.fill)} data-tip={t.map.fill}
                   className={`${chip(shownFill.fill)} flex items-center gap-1`}>
                   <Icon name="fill" className="size-3.5" /> {t.map.fill}
@@ -114,7 +114,7 @@ export function StylePanel({ b }: { b: Board }) {
                       </button>
                     ))}
                     <label data-tip={t.map.fillColour}
-                      className="glow relative ml-1 grid size-6 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-white/60"
+                      className="glow relative ms-1 grid size-6 cursor-pointer place-items-center overflow-hidden rounded-full border-2 border-white/60"
                       style={{ background: shownFill.fillColor || draw.color }}>
                       <input type="color" value={shownFill.fillColor || draw.color} onChange={(e) => draw.setFillColor(e.target.value)}
                         className="absolute inset-0 cursor-pointer opacity-0" aria-label={t.map.fillColour} />
@@ -127,17 +127,17 @@ export function StylePanel({ b }: { b: Board }) {
               </div>
             )}
             {kind === "rings" && b.metric && (
-              <div className="flex items-center gap-0.5 border-l border-line pl-3">
+              <div className="flex items-center gap-0.5 border-s border-line ps-3">
                 {ringSteps.map((v) => (
-                  <button key={v} onClick={() => draw.setRing(v)} className={chip(shownFill.step_m === v)}>{v} m</button>
+                  <button key={v} onClick={() => draw.setRing(v)} className={chip(shownFill.step_m === v)}><bdi>{v} m</bdi></button>
                 ))}
                 <NumBox value={shownFill.step_m} min={5} max={1000} label={t.map.customSize} onChange={draw.setRing} />
               </div>
             )}
             {kind === "cone" && (
-              <div className="flex items-center gap-0.5 border-l border-line pl-3">
+              <div className="flex items-center gap-0.5 border-s border-line ps-3">
                 {coneAngles.map((v) => (
-                  <button key={v} onClick={() => draw.setAngle(v)} className={chip(shownFill.angle === v)}>{b.metric ? `${v}°` : coneNames[v]}</button>
+                  <button key={v} onClick={() => draw.setAngle(v)} className={chip(shownFill.angle === v)}>{b.metric ? `${v}°` : coneName(v)}</button>
                 ))}
                 {b.metric && <NumBox value={shownFill.angle} min={5} max={350} label={t.map.customSize} onChange={draw.setAngle} />}
               </div>
@@ -208,13 +208,13 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
           </div>
         )}
         <div className="hidden items-center justify-between rounded-2xl float p-1.5 thumb:flex">
-          <span className="mr-0.5 border-r border-line pr-0.5">{clear}</span>
+          <span className="me-0.5 border-e border-line pe-0.5">{clear}</span>
           {select}
           {tools.filter((x) => quick.includes(x.id)).map(({ id, icon }) => (
             <span key={id} className={id === quick.at(-1) ? "max-[389px]:hidden" : id === quick.at(-2) ? "max-[349px]:hidden" : ""}><IconBtn icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={toolLabel(id)} /></span>
           ))}
           <IconBtn icon={inHand?.icon ?? "more"} active={!!inHand || sheet} label={t.map.allTools} onClick={() => setSheet(!sheet)} />
-          <span className="flex border-l border-line pl-0.5">{undo}<span className="max-[429px]:hidden">{redo}</span></span>
+          <span className="flex border-s border-line ps-0.5">{undo}<span className="max-[429px]:hidden">{redo}</span></span>
         </div>
         <div className="flex max-w-full items-center gap-0.5 rounded-2xl float p-1.5 thumb:hidden">
           <Scroller>
@@ -234,7 +234,7 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
             label={tip(pinned ? t.map.foldTools : t.map.pinTools, "dock")} onClick={fold} />
           </Scroller>
           {/* fingers have no Ctrl+Z: undo and redo never scroll away */}
-          <span className="hidden shrink-0 border-l border-line pl-0.5 pointer-coarse:flex">{undo}{redo}</span>
+          <span className="hidden shrink-0 border-s border-line ps-0.5 pointer-coarse:flex">{undo}{redo}</span>
         </div>
         </>
       ) : (

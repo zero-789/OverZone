@@ -82,7 +82,7 @@ export default function HypeTopics({ topic, colors, photos, run, round, onPick }
   return (
     <div role="group" aria-label={h.topicsLabel} className="hype-dock">
       {chip("auto", "A")}
-      <div ref={box} data-swipe className="hype-belt" onPointerDown={drag} onDragStart={(e) => e.preventDefault()} onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}
+      <div dir="ltr" ref={box} data-swipe className="hype-belt" onPointerDown={drag} onDragStart={(e) => e.preventDefault()} onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); } }}
         onPointerEnter={(e) => { if (e.pointerType === "mouse") hold(true); }} onPointerLeave={(e) => { if (!e.buttons) hold(false); }} onFocus={(e) => { if (!e.target.matches(":focus-visible")) return; hold(true); e.target.scrollIntoView({ block: "nearest", inline: "nearest" }); }} onBlur={() => hold(false)}>
         <div ref={row} className="hype-belt-row">{topics.map(([id], n) => chip(id, KEYS[n]))}</div>
       </div>

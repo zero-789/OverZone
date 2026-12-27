@@ -16,7 +16,7 @@ export default function HypeSearch({ saved, seen, onSave, onPick, onTopic, onClo
     <ul>
       {l.map((q) => { const on = saved.includes(q); return (
         <li key={q.id} className="long-row flex items-center gap-1 border-t border-line">
-          <button onClick={() => onPick(q)} className="glow block min-w-0 flex-1 rounded-lg px-2 py-3 text-left"><span className="block text-lg leading-snug">{q.l.join(" ")}</span><b className="text-sm text-accent">{q.who}</b> <span className="text-sm text-muted">{h.chapters[q.c].name}</span></button>
+          <button onClick={() => onPick(q)} className="glow block min-w-0 flex-1 rounded-lg px-2 py-3 text-start"><span className="block text-lg leading-snug">{q.l.join(" ")}</span><b className="text-sm text-accent">{q.who}</b> <span className="text-sm text-muted">{h.chapters[q.c].name}</span></button>
           <button onClick={() => onSave(q.id)} aria-pressed={on} aria-label={on ? h.unsave : h.save} title={on ? h.unsave : h.save} className={`glow grid size-11 shrink-0 place-items-center rounded-full ${on ? "text-accent" : "text-muted"}`}><Icon name="heart" className={`size-5 ${on ? "fill-current" : ""}`} /></button>
         </li>); })}
     </ul>
@@ -28,7 +28,7 @@ export default function HypeSearch({ saved, seen, onSave, onPick, onTopic, onClo
       </form>
       {text.trim() ? (
         <>
-          <p role="status" className="my-3 text-sm text-muted">{hits.length ? h.found.replace("{n}", String(hits.length)) : h.none.replace("{q}", text.trim())}</p>
+          <p role="status" className="my-3 text-sm text-muted">{hits.length ? h.found.replace("{n}", String(hits.length)) : h.none.replace("{q}", () => text.trim())}</p>
           {list(hits.slice(0, 30))}
         </>
       ) : (

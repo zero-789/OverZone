@@ -64,9 +64,11 @@ export function timing(s: Scene, bpm: number) {
 }
 
 export const byId = new Map(quotes.map((q) => [q.id, q]));
-const flat = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, "");
-const book = quotes.map((q) => ({ q, who: flat(`${q.who} ${q.team}`), text: flat(`${q.who} ${q.team} ${q.g && `${t.hype.games[q.g]} ${t.hype.gamesAlso[q.g]}`} ${t.hype.chapters[q.c].name} ${t.hype.chapters[q.c].also} ${(q.k ?? []).map((k) => `${t.hype.topics[k].name} ${"also" in t.hype.topics[k] ? t.hype.topics[k].also : ""}`).join(" ")} ${q.l.join(" ")}`).split(" ") }));
+const flat = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N} ]/gu, "");
+let book: { q: Quote; who: string; text: string[] }[] | undefined; // made with the first search
+const makeBook = () => quotes.map((q) => ({ q, who: flat(`${q.who} ${q.team}`), text: flat(`${q.who} ${q.team} ${q.g && `${t.hype.games[q.g]} ${t.hype.gamesAlso[q.g]}`} ${t.hype.chapters[q.c].name} ${t.hype.chapters[q.c].also} ${(q.k ?? []).map((k) => `${t.hype.topics[k].name} ${"also" in t.hype.topics[k] ? t.hype.topics[k].also : ""}`).join(" ")} ${q.l.join(" ")}`).split(" ") }));
 export function find(text: string) {
+  book ??= makeBook();
   const w = flat(text).split(" ").filter(Boolean);
   return w.length ? book.filter((b) => w.every((x) => b.text.some((y) => y.startsWith(x)))).sort((a, b) => +b.who.includes(w[0]) - +a.who.includes(w[0])).map((b) => b.q) : [];
 }

@@ -164,9 +164,9 @@ export default function HomeBoard({ side }: { side: HTMLElement | null }) {
           {toolList.filter((x) => tools.includes(x.id)).map(({ id }) => (
             <li key={id} className="relative border-b border-line">
               <button aria-pressed={active === id} onClick={() => pick(id)}
-                className={`tool-row display flex h-9 [@media(max-height:700px)]:h-8 w-full items-center gap-3 text-left text-2xl leading-none transition-colors duration-150 hover:bg-panel ${active === id ? "bg-panel text-accent" : "text-text"}`}>
+                className={`tool-row display flex h-9 [@media(max-height:700px)]:h-8 w-full items-center gap-3 text-start text-2xl leading-none transition-colors duration-150 hover:bg-panel ${active === id ? "bg-panel text-accent" : "text-text"}`}>
                 <span className="w-7 shrink-0 text-center font-sans text-base"><Kbd>{keyFor(id)}</Kbd></span> {toolLabel(id)}
-                <svg viewBox="0 0 56 20" aria-hidden className="tool-stroke ml-auto mr-1 h-5 w-14 shrink-0" fill={looks[id].color} fillOpacity={looks[id].fill ?? 0}
+                <svg viewBox="0 0 56 20" aria-hidden className="tool-stroke ms-auto me-1 h-5 w-14 shrink-0" fill={looks[id].color} fillOpacity={looks[id].fill ?? 0}
                   stroke={looks[id].color} strokeWidth={looks[id].width ?? 2} strokeOpacity={looks[id].width ? 0.6 : 1} strokeDasharray={looks[id].dash} strokeLinecap="round" strokeLinejoin="round">
                   <path d={looks[id].d} />
                 </svg>

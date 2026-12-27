@@ -63,7 +63,7 @@ export function GoogleButton({ next }: { next: string }) {
   };
   return (
     <>
-      {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", location.host)}</p>}
+      {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", () => location.host)}</p>}
       <button type="button" onClick={() => void go().catch(() => { setBusy(false); setFailed(true); })} disabled={busy}
         className={primary}>
         {busy ? t.auth.wait : t.auth.google}
@@ -75,7 +75,7 @@ export function GoogleButton({ next }: { next: string }) {
 
 export const Rules = () => (
   <p className="mt-4 text-center text-sm text-muted">
-    {t.legal.agree} <Link href="/terms" className="inline-block py-1 text-link">{t.legal.terms.title}</Link> {t.legal.and} <Link href="/privacy" className="inline-block py-1 text-link">{t.legal.privacy.title}</Link>
+    {t.legal.agree} <Link href="/terms" className="inline-block py-1 text-link">{t.legal.terms.title}</Link> {t.legal.and} <Link href="/privacy" className="inline-block py-1 text-link">{t.legal.privacy.title}</Link>{t.legal.agreeEnd}
   </p>
 );
 

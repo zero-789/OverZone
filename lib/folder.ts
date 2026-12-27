@@ -3,7 +3,6 @@ import { useSyncExternalStore } from "react";
 import type { Saved } from "@/components/BoardPreview";
 import type { BoardState } from "./board";
 import { cloudGet, cloudUser, watchSaves } from "./cloud";
-import { t } from "./i18n";
 import { maps } from "./maps";
 import { cleanPlan, isEmpty, listPlans, none, onMap, samePlan, savePlan } from "./plans";
 import { type Played, listMeets, listPlayers, mapName, playedOf } from "./stats";
@@ -55,6 +54,7 @@ function boards(): Plan[] {
   const now = { ...none, ...(cloudGet("maps:history") as { h?: Saved } | undefined)?.h } as BoardState;
   return maps.map((m) => ({ name: m.name, map: m.id, data: onMap(now, m.id) })).filter((p) => !isEmpty(p.data));
 }
+const kinds = { scrim: "Scrims", tournament: "Tournaments" }; // English in every language, so a change of language makes no second folder
 function files() {
   const out = new Map<string, string>();
   const put = (path: string, end: string, text: string) => { let p = `${path}.${end}`; for (let n = 2; [...out.keys()].some((k) => k.toLowerCase() === p.toLowerCase()); n++) p = `${path} (${n}).${end}`; out.set(p, text); };
@@ -62,10 +62,10 @@ function files() {
   for (const p of listPlans()) put(`Maps/${safe(mapName(p.map))}/${safe(p.name)}`, "json", planText(p));
   const meets = listMeets(), names = people();
   // the same scrim on many days is one folder: a file with all games, and one for each map
-  const groups = Map.groupBy(meets.filter((m) => m.games.length), (m) => `Stats/${t.stats.pages[m.kind]}/${safe(m.name)}`.toLowerCase());
+  const groups = Map.groupBy(meets.filter((m) => m.games.length), (m) => `Stats/${kinds[m.kind]}/${safe(m.name)}`.toLowerCase());
   for (const of of groups.values()) {
-    const at = `Stats/${t.stats.pages[of[0].kind]}/${safe(of[0].name)}`, played = playedOf(of);
-    put(`${at}/${t.stats.allGames}`, "csv", statsCsv(played, names));
+    const at = `Stats/${kinds[of[0].kind]}/${safe(of[0].name)}`, played = playedOf(of);
+    put(`${at}/All games`, "csv", statsCsv(played, names));
     for (const [map, list] of Map.groupBy(played.filter((p) => p.game.map), (p) => p.game.map)) put(`${at}/${safe(mapName(map))}`, "csv", statsCsv(list, names));
   }
   return out;
