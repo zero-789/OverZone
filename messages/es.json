@@ -245,7 +245,7 @@
       },
       "mind": {
         "name": "Mentalidad",
-        "line": "Tu puntería está bien. Ahora cuida tu cabeza.",
+        "line": "Tu aim está bien. Ahora cuida tu mente.",
         "also": "mental mentalidad psicología calma nervios tilt saludable"
       }
     },
@@ -302,7 +302,7 @@
     "title": "Planea tus rotations de PUBG Mobile",
     "subtitle": "Elige una herramienta y dibuja en Pochinki.",
     "openMaps": "Abrir mapas",
-    "mapAlt": "Erangel desde arriba con un plan de ejemplo: cinco squads hacen rotation mientras se cierra la zona",
+    "mapAlt": "Erangel desde arriba con un plan de ejemplo: cinco squads hacen rotation mientras se cierra la zone",
     "example": "Plan de ejemplo",
     "pause": "Pausar el ejemplo",
     "play": "Reproducir el ejemplo",
@@ -324,7 +324,7 @@
     "hypePick": "Tema",
     "chance": "El número es la probabilidad de spawn en porcentaje.",
     "hints": {
-      "rings": "Toca para colocar anillos de distancia.",
+      "rings": "Toca para colocar círculos de distancia.",
       "line": "Arrastra entre dos puntos para medir.",
       "erase": "Haz clic en un dibujo para quitarlo."
     }
@@ -365,21 +365,21 @@
     "placed": "Colocados",
     "style": "Estilo",
     "layerNames": {
-      "vehicles": "Vehículos",
-      "boats": "Botes",
-      "garages": "Garajes",
-      "gas": "Gasolineras",
-      "gliders": "Puntos de glider",
+      "vehicles": "Vehicles",
+      "boats": "Boats",
+      "garages": "Garages",
+      "gas": "Gas stations",
+      "gliders": "Glider spots",
       "recall": "Recall towers"
     },
     "fold": "Plegar el panel",
     "info": {
       "fixed": "Datos de mapas de la comunidad: 100% de probabilidad en estos {spots} puntos",
-      "chance": "Cerca de {chance}% cada uno: {count} vehículos por partida en {spots} puntos",
-      "garages": "Garaje: los vehículos hacen spawn dentro. Marcado según el mapa de la comunidad.",
-      "gas": "Gasolinera: recarga aquí el combustible de un vehículo.",
+      "chance": "Cerca de {chance}% cada uno: {count} vehicles por partida en {spots} puntos",
+      "garages": "Garage: los vehicles hacen spawn dentro. Marcado según el mapa de la comunidad.",
+      "gas": "Gas station: aquí puedes poner gasolina al vehicle.",
       "gliders": "Spawn de motor glider (mapa de la comunidad).",
-      "recall": "Recall tower: trae de vuelta a un compañero caído."
+      "recall": "Recall tower: trae de vuelta a un compañero eliminado."
     },
     "lineWidth": "Grosor de línea",
     "textSize": "Tamaño del texto",
@@ -387,10 +387,10 @@
     "simulateBtn": "Simular",
     "noSim": "Para simular hacen falta tamaños de circle verificados de este mapa.",
     "tabMap": "Mapa",
-    "tabReplay": "Repetición",
+    "tabReplay": "Replay",
     "measure": "Medir",
     "onFoot": "a pie",
-    "byVehicle": "en vehículo",
+    "byVehicle": "en vehicle",
     "approx": "aprox.",
     "showDrawings": "Dibujos",
     "showCircles": "Circles",
@@ -456,8 +456,8 @@
     "zoneUndo": "Deshacer circle",
     "zoneRedo": "Rehacer circle",
     "only": "Solo",
-    "spawnHelp": "Un punto de vehículo se muestra cuando su grupo puede tener un tipo activado. Los puntos no indican qué vehículo aparece.",
-    "types": "Tipos de vehículo",
+    "spawnHelp": "Un punto de vehicle se muestra cuando su grupo puede tener un tipo activado. Los puntos no indican qué vehicle aparece.",
+    "types": "Tipos de vehicles",
     "group": "Agrupar",
     "ungroup": "Desagrupar",
     "lockedNote": "El mapa está bloqueado",
@@ -470,18 +470,18 @@
     }
   },
   "markers": {
-    "enemy": "Enemigo",
-    "ally": "Aliado",
-    "danger": "Peligro",
-    "hold": "Mantener",
-    "scout": "Explorar",
-    "smoke": "Humo",
+    "enemy": "Enemy",
+    "ally": "Ally",
+    "danger": "Danger",
+    "hold": "Hold",
+    "scout": "Scout",
+    "smoke": "Smoke",
     "airdrop": "Airdrop",
-    "vehicle": "Vehículo",
-    "boat": "Bote",
+    "vehicle": "Vehicle",
+    "boat": "Boat",
     "loot": "Loot",
-    "objective": "Objetivo",
-    "death": "Muerte"
+    "objective": "Objective",
+    "death": "Death"
   },
   "draw": {
     "move": "Mover",
@@ -496,8 +496,8 @@
     "highlight": "Resaltador",
     "rect": "Rectángulo",
     "circle": "Círculo",
-    "rings": "Anillos de distancia",
-    "cone": "Cono de visión",
+    "rings": "Círculos de distancia",
+    "cone": "Campo de visión",
     "hints": {
       "pen": "Arrastra sobre el mapa para dibujar.",
       "highlight": "Arrastra para resaltar una zona.",
@@ -505,18 +505,18 @@
       "rect": "Arrastra, o toca una esquina y luego la opuesta.",
       "circle": "Arrastra desde el centro hacia afuera, o toca el centro y luego el borde.",
       "text": "Toca el mapa, escribe y pulsa Enter. Toca dos veces un texto para editarlo.",
-      "rings": "Toca para colocar anillos de distancia (la separación está en Distancia y visión).",
+      "rings": "Toca para colocar círculos de distancia.",
       "cone": "Arrastra desde una posición hacia donde vigila, o usa dos toques.",
       "erase": "Pasa el cursor para resaltar; haz clic o arrastra para quitar. En el modo Borrar una parte se cortan los trazos del lápiz.",
       "select": "Haz clic para elegir. Shift+clic añade o quita. Arrastra un recuadro para seleccionar; con Shift añade y con Alt quita. Arrastra dentro del marco para mover todo.",
       "laser": "Mantén pulsado y mueve para señalar un punto. Se desvanece tras un momento.",
       "line": "Toca un punto tras otro para conectarlos, también jugadores, marcadores y otras líneas. Toca otra vez el último punto para terminar. O arrastra para hacer una sola línea.",
-      "flight": "Arrastra o toca dos puntos para fijar la ruta del avión. Va de borde a borde."
+      "flight": "Arrastra o toca dos puntos para fijar la flight path. Va de borde a borde."
     },
     "select": "Seleccionar",
     "laser": "Láser",
     "line": "Línea",
-    "flight": "Ruta del avión"
+    "flight": "Flight path"
   },
   "squad": {
     "photo": "Añadir una foto",
@@ -530,15 +530,15 @@
     "addHint": "Toca el mapa para {name} y vuelve a tocar para el siguiente. Pulsa Enter o Esc cuando termines."
   },
   "replay": {
-    "title": "Repetición",
+    "title": "Replay",
     "play": "Reproducir",
     "pause": "Pausar",
     "reset": "Volver al inicio",
-    "close": "Cerrar la repetición",
-    "empty": "Todavía no hay nada que repetir en este mapa. Dibuja un plan, coloca marcadores, circles o jugadores y pulsa reproducir.",
+    "close": "Cerrar el replay",
+    "empty": "Todavía no hay replay en este mapa. Dibuja un plan, coloca marcadores, circles o jugadores y pulsa reproducir.",
     "note": "Todo se reproduce en el orden en que lo hiciste. Las rutas y los circles que hiciste seguidos se reproducen juntos. No cambia nada en tu mapa. Las velocidades son provisionales, así que los tiempos son aproximados.",
-    "show": "Mostrar en la repetición",
-    "flight": "Ruta del avión",
+    "show": "Mostrar en el replay",
+    "flight": "Flight path",
     "drawings": "Dibujos",
     "markers": "Marcadores",
     "circles": "Circles",
@@ -553,11 +553,11 @@
     "partMove": "Movimientos",
     "each": "Elegir uno por uno",
     "some": "{n} de {all}",
-    "hide": "Ocultar en la repetición: {name}",
-    "unhide": "Mostrar en la repetición: {name}",
+    "hide": "Ocultar en el replay: {name}",
+    "unhide": "Mostrar en el replay: {name}",
     "find": "Mostrar en el mapa",
-    "hideSel": "Ocultar en la repetición",
-    "showSel": "Mostrar en la repetición"
+    "hideSel": "Ocultar en el replay",
+    "showSel": "Mostrar en el replay"
   },
   "feed": {
     "watchTip": "Ver: sin herramienta. La rueda acerca o aleja, un clic en el video lo pausa o reproduce y un clic en algo que dibujaste lo selecciona",
@@ -629,31 +629,31 @@
     "tab": "Equipo",
     "title": "Equipo",
     "add": "Añadir jugador",
-    "help": "Añade un jugador y toca el mapa una vez por cada uno. Toca una insignia redonda para poner una foto. Arrastra un jugador colocado para mover el inicio, arrastra un punto numerado para mover una parada y tócalo dos veces para cambiar su número.",
+    "help": "Añade un jugador y toca el mapa una vez por cada uno. Toca una insignia redonda para poner una foto. Arrastra un jugador colocado para mover el inicio, arrastra un punto numerado para mover un checkpoint y tócalo dos veces para cambiar su número.",
     "route": "Ruta",
     "done": "Listo",
     "finish": "Terminar ruta",
-    "stop": "{n} parada",
-    "stops": "{n} paradas",
+    "stop": "{n} checkpoint",
+    "stops": "{n} checkpoints",
     "noRoute": "Aún sin ruta",
     "travel": "Modo de viaje",
     "foot": "A pie",
-    "vehicle": "Vehículo",
+    "vehicle": "Vehicle",
     "save": "Guardar en la biblioteca",
     "saved": "Guardado",
     "library": "Guardado en este dispositivo",
     "libraryEmpty": "Guarda un nombre, un color y un logo con el marcador y vuelve a añadirlos con un toque en cualquier visita.",
     "addSaved": "Añadir al mapa",
     "forget": "Quitar de la biblioteca",
-    "routeHint": "Toca el mapa para añadir paradas. Mantén Shift para conservar el mismo número. Para terminar, toca otra vez la última, pulsa Enter o Terminar.",
+    "routeHint": "Toca el mapa para añadir checkpoints. Mantén Shift para conservar el mismo número. Para terminar, toca otra vez el último, pulsa Enter o Terminar.",
     "addDone": "Terminar de colocar",
-    "number": "Número de parada"
+    "number": "Número de checkpoint"
   },
   "rivals": {
     "tab": "Rivales",
     "title": "Equipos rivales",
     "add": "Añadir equipo",
-    "help": "Añade un equipo y toca el mapa una vez por cada uno. Ponle un logo y un color, y luego dibuja su ruta parada por parada."
+    "help": "Añade un equipo y toca el mapa una vez por cada uno. Ponle un logo y un color, y luego dibuja su ruta checkpoint por checkpoint."
   },
   "auth": {
     "logIn": "Iniciar sesión",
@@ -788,7 +788,7 @@
       "plan": "Estrategia"
     },
     "names": {
-      "away": "Guardar la herramienta",
+      "away": "Soltar la herramienta",
       "last": "Activar o desactivar la última herramienta",
       "undo": "Deshacer",
       "redo": "Rehacer",
@@ -829,7 +829,7 @@
       "save": "Descargar imagen",
       "prevMap": "Mapa anterior",
       "nextMap": "Mapa siguiente",
-      "replay": "Reproducir la repetición",
+      "replay": "Reproducir el replay",
       "play": "Reproducir o pausar",
       "back10": "Retroceder 10 segundos",
       "fwd10": "Avanzar 10 segundos",
@@ -856,7 +856,7 @@
     "image": "Descargar imagen",
     "share": "Compartir enlace",
     "name": "Nombre",
-    "nameHint": "Por ejemplo: mantener Pochinki",
+    "nameHint": "Por ejemplo: Pochinki hold",
     "saveHelp": "Guarda en tu cuenta todo lo que hay en {map}.",
     "update": "Ya tienes este nombre en {map}. Al guardar, se actualiza.",
     "saveIt": "Guardar",
@@ -881,8 +881,8 @@
     "badLink": "Este enlace de estrategia no funciona",
     "badLinkHelp": "Puede que esté cortado o que su dueño haya eliminado la cuenta. Pide el enlace otra vez.",
     "sharedTitle": "Estrategia compartida",
-    "sharedHelp": "Cámbiala, repítela o guárdala. Para eso necesitas una cuenta gratuita.",
-    "sharedMine": "Recibes tu propia copia para cambiarla, repetirla o guardarla.",
+    "sharedHelp": "Cámbiala, mira el replay o guárdala. Para eso necesitas una cuenta gratuita.",
+    "sharedMine": "Recibes tu propia copia para cambiarla, ver el replay o guardarla.",
     "opening": "Abriendo la estrategia",
     "drawings": "Dibujos",
     "players": "Jugadores",
@@ -1050,7 +1050,7 @@
     "shapeName": "la figura",
     "shapeInfo": "¿En qué es bueno este jugador?\n\nCuanto más se acerca la figura a una esquina, mejor es en eso. El borde exterior es el mejor jugador de aquí.",
     "shapeInfoTwo": "¿Quién es mejor en qué?\n\nCuanto más se acerca una figura a una esquina, mejor. El borde exterior es el mejor de los dos.",
-    "fieldsInfo": "Healed: salud recuperada.\nRescues: compañeros derribados que levantaste.\nRecalls: compañeros muertos que trajiste de vuelta.\nSurvived: minutos con vida.\nRating: la puntuación que da el propio juego en la pantalla de resultados.",
+    "fieldsInfo": "Healed: salud recuperada.\nRescues: compañeros knocked que levantaste.\nRecalls: compañeros muertos que trajiste de vuelta.\nSurvived: minutos con vida.\nRating: la puntuación que da el propio juego en la pantalla de resultados.",
     "won": "Ganadas",
     "places": "En qué puesto terminaron las partidas",
     "onMaps": "En cada mapa",
@@ -1446,7 +1446,7 @@
     "Games 1–12 on Days 1–2 (6 per day), then Smash Rule on Day 3": "Partidas 1–12 en los días 1 y 2 (6 por día), luego Smash Rule el día 3",
     "Day 3 ran to Match 19 because no team had won the title after Match 18": "El día 3 llegó hasta la partida 19 porque ningún equipo había ganado el título tras la partida 18",
     "Smash Rule point threshold: confirm in the official rulebook": "Umbral de puntos de Smash Rule: confírmalo en el reglamento oficial",
-    "Vehicle": "Vehículo",
+    "Vehicle": "Vehicle",
     "Community glider spot": "Punto de glider de la comunidad"
   }
 }

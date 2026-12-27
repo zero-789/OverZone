@@ -245,7 +245,7 @@
       },
       "mind": {
         "name": "Zihniyet",
-        "line": "Nişanın iyi. Şimdi kafana iyi bak.",
+        "line": "Aim'in iyi. Şimdi sıra kafanda.",
         "also": "zihinsel zihniyet psikoloji sakin sinir tilt sağlıklı"
       }
     },
@@ -302,7 +302,7 @@
     "title": "PUBG Mobile rotation'larını planla",
     "subtitle": "Bir araç seç ve Pochinki üzerine çiz.",
     "openMaps": "Haritaları aç",
-    "mapAlt": "Örnek planla birlikte yukarıdan Erangel: Bölge kapanırken beş squad rotation yapıyor",
+    "mapAlt": "Örnek planla birlikte yukarıdan Erangel: Zone kapanırken beş squad rotation yapıyor",
     "example": "Örnek plan",
     "pause": "Örneği duraklat",
     "play": "Örneği oynat",
@@ -324,7 +324,7 @@
     "hypePick": "Konu",
     "chance": "Sayılar, yüzde olarak spawn ihtimalidir.",
     "hints": {
-      "rings": "Menzil halkası koymak için dokun.",
+      "rings": "Mesafe halkası koymak için dokun.",
       "line": "Ölçmek için iki nokta arasında sürükle.",
       "erase": "Kaldırmak için bir çizime tıkla."
     }
@@ -365,19 +365,19 @@
     "placed": "Yerleştirilenler",
     "style": "Stil",
     "layerNames": {
-      "vehicles": "Araçlar",
-      "boats": "Tekneler",
-      "garages": "Garajlar",
-      "gas": "Benzin istasyonları",
-      "gliders": "Glider noktaları",
+      "vehicles": "Vehicles",
+      "boats": "Boats",
+      "garages": "Garages",
+      "gas": "Gas stations",
+      "gliders": "Glider spots",
       "recall": "Recall towers"
     },
     "fold": "Paneli katla",
     "info": {
       "fixed": "Topluluk harita verisi: Bu {spots} noktada ihtimal %100",
-      "chance": "Her biri yaklaşık %{chance}: {spots} noktada maç başına {count} araç",
-      "garages": "Garaj: Araçlar içinde spawn olur. Topluluk haritasından işaretlendi.",
-      "gas": "Benzin istasyonu: Araca burada yakıt doldur.",
+      "chance": "Her biri yaklaşık %{chance}: {spots} noktada maç başına {count} vehicle",
+      "garages": "Garage: Vehicle'lar içinde spawn olur. Topluluk haritasından işaretlendi.",
+      "gas": "Gas station: Vehicle'ına burada yakıt al.",
       "gliders": "Motor glider spawn noktası (topluluk haritası).",
       "recall": "Recall tower: Elenen takım arkadaşını geri getir."
     },
@@ -387,10 +387,10 @@
     "simulateBtn": "Simüle et",
     "noSim": "Simülasyon için bu haritanın doğrulanmış circle boyutları gerekir.",
     "tabMap": "Harita",
-    "tabReplay": "Tekrar",
+    "tabReplay": "Replay",
     "measure": "Ölç",
     "onFoot": "yürüyerek",
-    "byVehicle": "araçla",
+    "byVehicle": "vehicle ile",
     "approx": "yaklaşık",
     "showDrawings": "Çizimler",
     "showCircles": "Circles",
@@ -456,8 +456,8 @@
     "zoneUndo": "Circle'ı geri al",
     "zoneRedo": "Circle'ı yinele",
     "only": "Yalnızca",
-    "spawnHelp": "Bir araç noktası, grubunda açık olan bir tür bulunabiliyorsa gösterilir. Noktalar hangi aracın çıkacağını belirtmez.",
-    "types": "Araç türleri",
+    "spawnHelp": "Bir vehicle noktası, grubunda açık olan bir tür bulunabiliyorsa gösterilir. Noktalar hangi vehicle'ın çıkacağını belirtmez.",
+    "types": "Vehicle türleri",
     "group": "Grupla",
     "ungroup": "Grubu çöz",
     "lockedNote": "Harita kilitli",
@@ -470,18 +470,18 @@
     }
   },
   "markers": {
-    "enemy": "Düşman",
-    "ally": "Müttefik",
-    "danger": "Tehlike",
-    "hold": "Bekle",
-    "scout": "Keşif",
-    "smoke": "Duman",
+    "enemy": "Enemy",
+    "ally": "Ally",
+    "danger": "Danger",
+    "hold": "Hold",
+    "scout": "Scout",
+    "smoke": "Smoke",
     "airdrop": "Airdrop",
-    "vehicle": "Araç",
-    "boat": "Tekne",
+    "vehicle": "Vehicle",
+    "boat": "Boat",
     "loot": "Loot",
-    "objective": "Hedef",
-    "death": "Ölüm"
+    "objective": "Objective",
+    "death": "Death"
   },
   "draw": {
     "move": "Taşı",
@@ -496,8 +496,8 @@
     "highlight": "Fosforlu kalem",
     "rect": "Dikdörtgen",
     "circle": "Daire",
-    "rings": "Menzil halkaları",
-    "cone": "Görüş konisi",
+    "rings": "Mesafe halkaları",
+    "cone": "Görüş açısı",
     "hints": {
       "pen": "Çizmek için haritada sürükle.",
       "highlight": "Bir alanı vurgulamak için sürükle.",
@@ -505,18 +505,18 @@
       "rect": "Sürükle ya da bir köşeye, sonra karşı köşeye dokun.",
       "circle": "Merkezden dışarı doğru sürükle ya da önce merkeze, sonra kenara dokun.",
       "text": "Haritaya dokun, yaz, Enter'a bas. Düzenlemek için metne çift dokun.",
-      "rings": "Menzil halkası koymak için dokun (aralık, Menzil ve görüş altında).",
+      "rings": "Mesafe halkası koymak için dokun.",
       "cone": "Bir konumdan baktığı yöne doğru sürükle ya da iki kez dokun.",
       "erase": "Vurgulamak için üzerine gel, kaldırmak için tıkla veya sürükle. \"Bir kısmını sil\" modunda kalem çizgileri kesilir.",
       "select": "Seçmek için tıkla. Shift+tıklama ekler veya çıkarır. Seçmek için kutu çiz; Shift ile kutu ekler, Alt ile kutu çıkarır. Her şeyi taşımak için çerçevenin içinde sürükle.",
       "laser": "Bir noktayı göstermek için basılı tutup hareket ettir. Biraz sonra kaybolur.",
       "line": "Bağlamak için noktalara sırayla dokun; oyuncular, işaretler ve diğer çizgiler de olur. Durmak için son noktaya tekrar dokun. Ya da tek bir çizgi için sürükle.",
-      "flight": "Uçağın rotasını belirlemek için sürükle veya iki noktaya dokun. Kenardan kenara uzanır."
+      "flight": "Flight path'i belirlemek için sürükle veya iki noktaya dokun. Kenardan kenara uzanır."
     },
     "select": "Seç",
     "laser": "Lazer",
     "line": "Çizgi",
-    "flight": "Uçuş rotası"
+    "flight": "Flight path"
   },
   "squad": {
     "photo": "Fotoğraf ekle",
@@ -530,15 +530,15 @@
     "addHint": "{name} için haritaya dokun, sonraki için tekrar dokun. Bitince Enter veya Esc'ye bas."
   },
   "replay": {
-    "title": "Tekrar",
+    "title": "Replay",
     "play": "Oynat",
     "pause": "Duraklat",
     "reset": "Başa dön",
-    "close": "Tekrarı kapat",
-    "empty": "Bu haritada henüz tekrar oynatılacak bir şey yok. Bir plan çiz; işaret, circle veya oyuncu yerleştir, sonra oynat'a bas.",
+    "close": "Replay'i kapat",
+    "empty": "Bu haritada henüz replay yok. Bir plan çiz; işaret, circle veya oyuncu yerleştir, sonra oynat'a bas.",
     "note": "Her şey, yaptığın sırayla oynatılır. Art arda yaptığın rotalar ve circle'lar birlikte oynar. Haritandaki hiçbir şey değişmez. Hareket hızları geçici değerlerdir, bu yüzden süreler yaklaşıktır.",
-    "show": "Tekrarda göster",
-    "flight": "Uçuş rotası",
+    "show": "Replay'de göster",
+    "flight": "Flight path",
     "drawings": "Çizimler",
     "markers": "İşaretler",
     "circles": "Circles",
@@ -553,11 +553,11 @@
     "partMove": "Hareketler",
     "each": "Tek tek seç",
     "some": "{n} / {all}",
-    "hide": "Tekrarda gizle: {name}",
-    "unhide": "Tekrarda göster: {name}",
+    "hide": "Replay'de gizle: {name}",
+    "unhide": "Replay'de göster: {name}",
     "find": "Haritada göster",
-    "hideSel": "Tekrarda gizle",
-    "showSel": "Tekrarda göster"
+    "hideSel": "Replay'de gizle",
+    "showSel": "Replay'de göster"
   },
   "feed": {
     "watchTip": "İzle: Araç yok. Tekerlek yakınlaştırır; videoya tıklamak duraklatır veya oynatır; çizdiğin bir şeye tıklamak onu seçer",
@@ -629,31 +629,31 @@
     "tab": "Ekip",
     "title": "Ekip",
     "add": "Oyuncu ekle",
-    "help": "Oyuncu ekle, sonra her oyuncu için haritaya bir kez dokun. Fotoğraf eklemek için yuvarlak rozete dokun. Başlangıcı taşımak için yerleştirilmiş oyuncuyu, bir kontrol noktasını taşımak için numaralı noktayı sürükle; numarasını değiştirmek için ona çift dokun.",
+    "help": "Oyuncu ekle, sonra her oyuncu için haritaya bir kez dokun. Fotoğraf eklemek için yuvarlak rozete dokun. Başlangıcı taşımak için yerleştirilmiş oyuncuyu, bir checkpoint'i taşımak için numaralı noktayı sürükle; numarasını değiştirmek için ona çift dokun.",
     "route": "Rota",
     "done": "Bitti",
     "finish": "Rotayı bitir",
-    "stop": "{n} durak",
-    "stops": "{n} durak",
+    "stop": "{n} checkpoint",
+    "stops": "{n} checkpoint",
     "noRoute": "Henüz rota yok",
     "travel": "Ulaşım şekli",
     "foot": "Yürüyerek",
-    "vehicle": "Araç",
+    "vehicle": "Vehicle",
     "save": "Kitaplığa kaydet",
     "saved": "Kaydedildi",
     "library": "Bu cihaza kaydedildi",
     "libraryEmpty": "Yer imi düğmesiyle bir ad, renk ve logo kaydet; sonraki ziyaretlerinde tek dokunuşla yeniden ekle.",
     "addSaved": "Haritaya ekle",
     "forget": "Kitaplıktan kaldır",
-    "routeHint": "Kontrol noktası eklemek için haritaya dokun. Aynı numarayı korumak için Shift'i basılı tut. Bitirmek için sonuncuya tekrar dokun, Enter'a ya da Bitir'e bas.",
+    "routeHint": "Checkpoint eklemek için haritaya dokun. Aynı numarayı korumak için Shift'i basılı tut. Bitirmek için sonuncuya tekrar dokun, Enter'a ya da Bitir'e bas.",
     "addDone": "Yerleştirmeyi bitir",
-    "number": "Kontrol noktası numarası"
+    "number": "Checkpoint numarası"
   },
   "rivals": {
     "tab": "Rakipler",
     "title": "Rakip takımlar",
     "add": "Takım ekle",
-    "help": "Takım ekle, sonra her takım için haritaya bir kez dokun. Ona bir logo ve renk ver, sonra rotasını nokta nokta çiz."
+    "help": "Takım ekle, sonra her takım için haritaya bir kez dokun. Ona bir logo ve renk ver, sonra rotasını checkpoint checkpoint çiz."
   },
   "auth": {
     "logIn": "Giriş yap",
@@ -829,7 +829,7 @@
       "save": "Görseli indir",
       "prevMap": "Önceki harita",
       "nextMap": "Sonraki harita",
-      "replay": "Tekrarı oynat",
+      "replay": "Replay'i oynat",
       "play": "Oynat veya duraklat",
       "back10": "10 saniye geri",
       "fwd10": "10 saniye ileri",
@@ -856,7 +856,7 @@
     "image": "Görseli indir",
     "share": "Bağlantıyı paylaş",
     "name": "Ad",
-    "nameHint": "Örneğin: Pochinki savunması",
+    "nameHint": "Örneğin: Pochinki hold",
     "saveHelp": "{map} üzerindeki her şeyi hesabına kaydeder.",
     "update": "{map} üzerinde bu ad zaten var. Kaydedersen güncellenir.",
     "saveIt": "Kaydet",
@@ -881,8 +881,8 @@
     "badLink": "Bu strateji bağlantısı çalışmıyor",
     "badLinkHelp": "Yarım kopyalanmış ya da sahibi hesabını silmiş olabilir. Bağlantıyı yeniden iste.",
     "sharedTitle": "Paylaşılan strateji",
-    "sharedHelp": "Değiştir, tekrar oynat veya kaydet. Bunun için ücretsiz bir hesap gerekir.",
-    "sharedMine": "Değiştirmek, tekrar oynatmak veya kaydetmek için kendi kopyanı alırsın.",
+    "sharedHelp": "Değiştir, replay'ini izle veya kaydet. Bunun için ücretsiz bir hesap gerekir.",
+    "sharedMine": "Değiştirmek, replay'ini izlemek veya kaydetmek için kendi kopyanı alırsın.",
     "opening": "Strateji açılıyor",
     "drawings": "Çizimler",
     "players": "Oyuncular",
@@ -1050,7 +1050,7 @@
     "shapeName": "şekil",
     "shapeInfo": "Bu oyuncu neyde iyi?\n\nŞekil bir köşeye ne kadar yaklaşırsa oyuncu o konuda o kadar iyidir. Dış kenar buradaki en iyi oyuncuyu gösterir.",
     "shapeInfoTwo": "Kim neyde daha iyi?\n\nBir şekil köşeye ne kadar yaklaşırsa o kadar iyi. Dış kenar, ikisinden daha iyi olanı gösterir.",
-    "fieldsInfo": "Healed: yenilenen can.\nRescues: yere düşen takım arkadaşlarını kaldırma.\nRecalls: ölen takım arkadaşlarını geri getirme.\nSurvived: hayatta kalınan dakika.\nRating: oyunun sonuç ekranında verdiği puan.",
+    "fieldsInfo": "Healed: yenilenen can.\nRescues: knocked olan takım arkadaşlarını kaldırma.\nRecalls: ölen takım arkadaşlarını geri getirme.\nSurvived: hayatta kalınan dakika.\nRating: oyunun sonuç ekranında verdiği puan.",
     "won": "Kazanıldı",
     "places": "Maçların bittiği sıralar",
     "onMaps": "Her haritada",
@@ -1446,7 +1446,7 @@
     "Games 1–12 on Days 1–2 (6 per day), then Smash Rule on Day 3": "1. ve 2. günlerde 1–12. maçlar (günde 6), ardından 3. günde Smash Rule",
     "Day 3 ran to Match 19 because no team had won the title after Match 18": "18. maçtan sonra hiçbir takım şampiyonluğu kazanmadığı için 3. gün 19. maça kadar sürdü",
     "Smash Rule point threshold: confirm in the official rulebook": "Smash Rule puan eşiği: resmî kural kitabından doğrula",
-    "Vehicle": "Araç",
+    "Vehicle": "Vehicle",
     "Community glider spot": "Topluluk glider noktası"
   }
 }

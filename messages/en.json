@@ -483,7 +483,7 @@
       "rect": "Drag, or tap one corner and then the opposite corner.",
       "circle": "Drag from the centre outwards, or tap the centre then the edge.",
       "text": "Tap the map, type, press Enter. Double-tap a text to edit it.",
-      "rings": "Tap to drop range rings (spacing under Range & sight).",
+      "rings": "Tap to drop range rings.",
       "cone": "Drag from a position toward where it is watching, or use two taps.",
       "erase": "Hover to highlight, click or drag to remove. In Rub out part mode pen strokes are cut.",
       "select": "Click to pick. Shift+click adds or removes. Drag a box to select, Shift+box adds, Alt+box removes. Drag inside the frame to move everything.",
