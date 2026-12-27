@@ -527,7 +527,10 @@
     "place": "Colocar",
     "remove": "Quitar",
     "placeHint": "Toca el mapa para poner ahí: {name}.",
-    "addHint": "Toca el mapa para {name} y vuelve a tocar para el siguiente. Pulsa Enter o Esc cuando termines."
+    "addHint": "Toca el mapa para {name} y vuelve a tocar para el siguiente. Pulsa Enter o Esc cuando termines.",
+    "logo": "Logo del equipo",
+    "face": "Foto del jugador",
+    "camera": "Tomar foto"
   },
   "replay": {
     "title": "Replay",
@@ -639,21 +642,26 @@
     "travel": "Modo de viaje",
     "foot": "A pie",
     "vehicle": "Vehicle",
-    "save": "Guardar en la biblioteca",
+    "save": "Guardar en mi cuenta",
     "saved": "Guardado",
-    "library": "Guardado en este dispositivo",
-    "libraryEmpty": "Guarda un nombre, un color y un logo con el marcador y vuelve a añadirlos con un toque en cualquier visita.",
-    "addSaved": "Añadir al mapa",
-    "forget": "Quitar de la biblioteca",
+    "addSaved": "Añadir {name} al mapa",
+    "forget": "Borrar {name} de mi lista",
     "routeHint": "Toca el mapa para añadir checkpoints. Mantén Shift para conservar el mismo número. Para terminar, toca otra vez el último, pulsa Enter o Terminar.",
     "addDone": "Terminar de colocar",
-    "number": "Número de checkpoint"
+    "number": "Número de checkpoint",
+    "mine": "Mis jugadores",
+    "mineEmpty": "Ponle un nombre o una foto a un jugador y se guarda en tu cuenta. La próxima vez, tócalo aquí y luego toca el mapa.",
+    "edit": "Editar",
+    "showAll": "Ver todos ({n})",
+    "onMap": "{name} está en el mapa. Seleccionar"
   },
   "rivals": {
     "tab": "Rivales",
     "title": "Equipos rivales",
     "add": "Añadir equipo",
-    "help": "Añade un equipo y toca el mapa una vez por cada uno. Ponle un logo y un color, y luego dibuja su ruta checkpoint por checkpoint."
+    "help": "Añade un equipo y toca el mapa una vez por cada uno. Ponle un logo y un color, y luego dibuja su ruta checkpoint por checkpoint.",
+    "mine": "Mis equipos",
+    "mineEmpty": "Ponle un nombre o un logo a un equipo y se guarda en tu cuenta. La próxima vez, tócalo aquí y luego toca el mapa."
   },
   "auth": {
     "logIn": "Iniciar sesión",
@@ -954,24 +962,26 @@
   },
   "folder": {
     "title": "Copia de seguridad",
-    "text": "Guarda una copia de tus mapas, estrategias y estadísticas en una carpeta de esta computadora. Se actualiza sola.",
+    "text": "Guarda una copia de tus mapas, estrategias, equipos, jugadores y estadísticas en una carpeta de esta computadora. Se actualiza sola.",
     "on": "Última copia: {time}. Los archivos que elimines en el sitio se quedan en la carpeta.",
     "saving": "Haciendo una copia de tu trabajo",
     "ask": "Tu navegador necesita permiso para volver a usar esta carpeta.",
-    "noFolder": "Descarga tus mapas, estrategias y estadísticas en un archivo ZIP. Para la copia automática, usa Chrome o Edge en una computadora.",
+    "noFolder": "Descarga tus mapas, estrategias, equipos, jugadores y estadísticas en un archivo ZIP. Para la copia automática, usa Chrome o Edge en una computadora.",
     "choose": "Elegir carpeta",
     "allow": "Permitir",
     "now": "Hacer copia ahora",
     "change": "Cambiar carpeta",
     "stop": "Desactivar",
-    "download": "Descargar copia",
+    "download": "Descargar ZIP",
     "open": "Abrir archivo",
-    "openHelp": "Elige un archivo de estrategia. Se abre en su propio mapa y queda en Guardado.",
-    "opened": "Se añadieron {n} estrategias.",
-    "badFile": "Eso no es un archivo de estrategia de OverZone.",
+    "openHelp": "Elige un archivo de estrategia o una copia en ZIP. La estrategia se abre en su propio mapa y queda en Guardado.",
+    "badFile": "Eso no es un archivo de estrategia ni una copia ZIP de OverZone.",
     "empty": "Aún no hay nada que copiar.",
     "failed": "No se pudo escribir en la carpeta. Comprueba que siga existiendo e inténtalo de nuevo.",
-    "image": "Guardado en tu carpeta: Maps\\{name}"
+    "image": "Guardado en tu carpeta: Maps\\{name}",
+    "upload": "Importar ZIP",
+    "imported": "Listo. Estrategias: {plans}. Equipos y jugadores: {people}.",
+    "nothingNew": "Ya tienes todo lo que hay en este archivo."
   },
   "stats": {
     "title": "Estadísticas",

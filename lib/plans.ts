@@ -62,7 +62,7 @@ export function thin(p: number[], eps = 0.7): number[] {
   return [...keep].sort((a, b) => a - b).flatMap((i) => [p[i * 2], p[i * 2 + 1]]);
 }
 
-const pipe = async (data: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream, max: number) => {
+export const pipe = async (data: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream, max: number) => {
   const reader = new Blob([data]).stream().pipeThrough(by).getReader();
   const parts: Uint8Array<ArrayBuffer>[] = [];
   let size = 0;
@@ -118,7 +118,7 @@ export async function packPlan(p: Plan, own?: { name: string; km: number }) {
       pins: p.data.pins.map((m) => ({ ...m, map: undefined, id: id(m.id), g: m.g && id(m.g), x: r(m.x, 1e4), y: r(m.y, 1e4) })),
       circles: p.data.circles.map((c) => ({ ...c, map: undefined, m: made(c.m), g: c.g && id(c.g), x: r(c.x, 1e4), y: r(c.y, 1e4), d: Math.round(c.d) })),
       // pictures would make the link far too long
-      units: p.data.units.map((u) => ({ ...u, map: undefined, photo: undefined, m: made(u.m), id: id(u.id), g: u.g && id(u.g), path: u.path.map((q) => ({ x: r(q.x, 1e4), y: r(q.y, 1e4) })) })),
+      units: p.data.units.map((u) => ({ ...u, map: undefined, photo: undefined, lib: undefined, m: made(u.m), id: id(u.id), g: u.g && id(u.g), path: u.path.map((q) => ({ x: r(q.x, 1e4), y: r(q.y, 1e4) })) })),
     },
   };
   const z = await pipe(new TextEncoder().encode(JSON.stringify(small)), new CompressionStream("deflate-raw"), MAX);
@@ -143,6 +143,9 @@ export async function unpackPlan(all: string, maps: string[]): Promise<SharedPla
 
 const itemTypes = ["pen", "highlight", "line", "arrow", "rect", "circle", "text", "rings", "cone", "flight"];
 type Loose = Record<string, unknown>;
+// a small picture inside a file: only a real picture, never an address
+export const cleanPhoto = (v: unknown) => (typeof v === "string" && v.length < 80_000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
+export const cleanColour = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#ffb020");
 export function cleanPlan(raw: unknown, maps: string[]): Plan | null {
   const o = raw as { name?: unknown; map?: unknown; data?: Loose } | null;
   if (!o || typeof o !== "object" || !maps.includes(o.map as string) || !o.data) return null;
@@ -151,13 +154,14 @@ export function cleanPlan(raw: unknown, maps: string[]): Plan | null {
   const list = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max).filter((x): x is Loose => !!x && typeof x === "object") : []);
   const num = (v: unknown, lo: number, hi: number, or: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or);
   const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
-  const colour = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v) ? v : "#ffb020");
+  const colour = cleanColour;
   const id = (v: unknown) => `${str(v, 12) || uid()}-${salt}`; // new ids: opening it twice can't clash
   const extra = (x: Loose) => ({ ...(typeof x.o === "number" && Number.isFinite(x.o) ? { o: x.o } : {}), ...(typeof x.g === "string" ? { g: id(x.g) } : {}), ...(x.h === true ? { h: true } : {}), ...(typeof x.m === "number" ? { m: num(x.m, 0, 1e15, 0) } : {}) });
   const units = list(o.data.units, 100).map((u) => {
     const path = list(u.path, 200).map((q) => ({ x: num(q.x, 0, 1, 0.5), y: num(q.y, 0, 1, 0.5) }));
+    const photo = cleanPhoto(u.photo);
     return {
-      id: id(u.id), map, kind: u.kind === "team" ? "team" as const : "player" as const, name: str(u.name, 40), color: colour(u.color),
+      ...(photo ? { photo } : {}), id: id(u.id), map, kind: u.kind === "team" ? "team" as const : "player" as const, name: str(u.name, 40), color: colour(u.color),
       mode: u.mode === "vehicle" ? "vehicle" as const : "foot" as const, path,
       ...(Array.isArray(u.cp) ? { cp: path.map((_, i) => Math.round(num((u.cp as unknown[])[i], 0, 999, i))) } : {}), ...extra(u),
     };

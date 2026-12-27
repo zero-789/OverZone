@@ -218,7 +218,7 @@ export default function SavedPage() {
           )}
         </>
       )}
-      {ready && !section && <FolderBox />}
+      {ready && !section && <FolderBox onOpened={() => setPlans(listPlans())} />}
     </div>
   );
 }

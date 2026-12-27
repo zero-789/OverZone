@@ -91,6 +91,7 @@ export const paths: Record<string, string[]> = {
   chart: ["M4 20V11", "M10 20V4", "M16 20v-7", "M22 20H2"],
   more: ["M4 4h6v6H4z", "M14 4h6v6h-6z", "M4 14h6v6H4z", "M14 14h6v6h-6z"],
   dots: ["M4 12h2", "M11 12h2", "M18 12h2"],
+  camera: ["M4 8h3l2-3h6l2 3h3v11H4z", "M12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7"],
   image: ["M3 5h18v14H3z", "M8.5 10.5h.01", "m3 17 5-4 4 3 4-5 5 5"],
   keyboard: ["M2 6h20v12H2z", "M6 10h.01", "M10 10h.01", "M14 10h.01", "M18 10h.01", "M7 14h10"],
   volume: ["M4 9v6h4l5 4V5L8 9Z", "M16.5 8.5a5 5 0 0 1 0 7", "M19 6a8.5 8.5 0 0 1 0 12"],

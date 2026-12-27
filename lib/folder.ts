@@ -4,10 +4,12 @@ import type { Saved } from "@/components/BoardPreview";
 import type { BoardState } from "./board";
 import { cloudGet, cloudUser, watchSaves } from "./cloud";
 import { maps } from "./maps";
-import { cleanPlan, isEmpty, listPlans, none, onMap, samePlan, savePlan } from "./plans";
+import { cleanColour, cleanPhoto, cleanPlan, isEmpty, listPlans, none, onMap, samePlan, savePlan, uid } from "./plans";
 import { type Played, listMeets, listPlayers, mapName, playedOf } from "./stats";
 import { gameRows } from "./statsSheets";
 import { type Cell, zip } from "./excel";
+import { type Preset, isNamed, listPresets, putPresets } from "./units";
+import { unzip } from "./unzip";
 
 // A copy of the user's work in a folder they picked on their computer: OverZone/Maps/<map> and OverZone/Stats/<Scrims or Tournaments>/<name>.
 // Chrome and Edge on a computer can do this (File System Access). Other browsers get a download instead.
@@ -60,6 +62,8 @@ function files() {
   const put = (path: string, end: string, text: string) => { let p = `${path}.${end}`; for (let n = 2; [...out.keys()].some((k) => k.toLowerCase() === p.toLowerCase()); n++) p = `${path} (${n}).${end}`; out.set(p, text); };
   for (const p of boards()) put(`Maps/${safe(p.name)}/My drawings`, "json", planText(p));
   for (const p of listPlans()) put(`Maps/${safe(mapName(p.map))}/${safe(p.name)}`, "json", planText(p));
+  const crew = listPresets();
+  if (crew.length) put("Teams and players", "json", JSON.stringify({ people: crew.map(({ kind, name, color, photo }) => ({ kind, name, color, photo })) }, null, 1));
   const meets = listMeets(), names = people();
   // the same scrim on many days is one folder: a file with all games, and one for each map
   const groups = Map.groupBy(meets.filter((m) => m.games.length), (m) => `Stats/${kinds[m.kind]}/${safe(m.name)}`.toLowerCase());
@@ -120,32 +124,58 @@ export async function folderResume() {
   set({ status: "on" });
   await folderSync();
 }
-// Shows the folder in the file window of the computer. A website can't start Explorer itself. A strategy picked there opens on its map
-export async function folderOpen(): Promise<string[]> {
+// Shows the folder in the file window of the computer. A website can't start Explorer itself. A strategy picked there opens on its map. null = nothing to import
+const isZip = (f: File) => /\.zip$/i.test(f.name) || /zip/.test(f.type);
+export async function folderOpen(): Promise<Got | null> {
   if (state.status === "ask") await folderResume();
-  if (state.status !== "on") return [];
+  if (state.status !== "on") return null;
   const picked = await (window as unknown as { showOpenFilePicker(o: object): Promise<FileSystemFileHandle[]> }).showOpenFilePicker({ startIn: dir!, multiple: true });
-  const files = await Promise.all(picked.map((f) => f.getFile())), plans = files.filter((f) => /\.json$/i.test(f.name));
+  const files = await Promise.all(picked.map((f) => f.getFile())), plans = files.filter((f) => /\.json$/i.test(f.name) || isZip(f));
   for (const f of files) if (!plans.includes(f)) window.open(URL.createObjectURL(f), "_blank"); // a picture or a CSV
-  return importPlans(plans);
+  return plans.length ? importFiles(plans) : null;
 }
-// strategies from files, never over one you have
-export async function importPlans(files: File[]) {
-  const got: string[] = []; // their ids
+// Strategies, teams and players from files or from the ZIP of downloadAll. Never over one you have; what is here already is left out
+export type Got = { ids: string[]; people: number; ours: boolean; zip: boolean }; // ours = something of OverZone was in it
+export async function importFiles(files: File[]): Promise<Got> {
+  const got: Got = { ids: [], people: 0, ours: false, zip: false }, known = maps.map((m) => m.id);
+  const bare = (p: Plan) => p.map + JSON.stringify(cleanPlan(p, [p.map])?.data, (k, v) => (["id", "g", "ends"].includes(k) ? undefined : v)); // ids are new every time
+  const here = new Map([...boards().map((p) => ({ ...p, id: "" })), ...listPlans()].map((p) => [bare(p), p.id]));
+  const texts: string[] = [];
   for (const file of files) {
-    if (file.size > 5_000_000) continue;
+    try {
+      if (!isZip(file)) { if (file.size < 5_000_000) texts.push(await file.text()); continue; }
+      got.zip = true;
+      texts.push(...(await unzip(file, (n) => /\.json$/i.test(n) && !/(^|\/)(__MACOSX|\._)/.test(n))).map(([, text]) => text));
+    } catch { /* broken: the others still count */ }
+  }
+  for (const text of texts) {
     let raw: unknown;
-    try { raw = JSON.parse(await file.text()); } catch { continue; }
+    try { raw = JSON.parse(text); } catch { continue; }
+    const team = (raw as { people?: unknown })?.people;
+    if (Array.isArray(team)) { got.ours = true; got.people += importPeople(team); continue; }
     for (const one of Array.isArray((raw as { plans?: unknown })?.plans) ? (raw as { plans: unknown[] }).plans.slice(0, 200) : [raw]) {
-      const plan = cleanPlan(one, maps.map((m) => m.id));
+      const plan = cleanPlan(one, known);
       if (!plan) continue;
+      got.ours = true;
+      const key = bare(plan), old = here.get(key);
+      if (old !== undefined && (got.zip || old)) { if (!got.zip) got.ids.push(old); continue; }
       let name = plan.name;
       for (let k = 2; samePlan(name, plan.map); k++) name = `${plan.name} (${k})`;
       const kept = savePlan({ ...plan, name });
-      if (kept) got.push(kept);
+      if (kept) { got.ids.push(kept); here.set(key, kept); }
     }
   }
   return got;
+}
+function importPeople(raw: unknown[]) {
+  const list = listPresets(), start = list.length;
+  for (const p of raw.slice(0, 500) as Partial<Preset>[]) {
+    if (!p || typeof p !== "object" || typeof p.name !== "string" || !p.name.trim()) continue;
+    const one: Preset = { id: uid(), kind: p.kind === "team" ? "team" : "player", name: p.name.trim().slice(0, 24), color: cleanColour(p.color), photo: cleanPhoto(p.photo) };
+    if (!list.some((x) => x.kind === one.kind && x.name.toLowerCase() === one.name.toLowerCase() && (isNamed(one) || x.photo === one.photo))) list.push(one);
+  }
+  if (list.length > start) putPresets(list);
+  return list.length - start;
 }
 export async function folderStop() {
   await store("readwrite", (s) => s.delete(cloudUser()!)).catch(() => {});

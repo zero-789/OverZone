@@ -505,7 +505,10 @@
     "place": "Place",
     "remove": "Remove",
     "placeHint": "Tap the map to put {name} there.",
-    "addHint": "Tap the map for {name}, then tap again for the next one. Enter or Esc when you are done."
+    "addHint": "Tap the map for {name}, then tap again for the next one. Enter or Esc when you are done.",
+    "logo": "Team logo",
+    "face": "Player photo",
+    "camera": "Take photo"
   },
   "replay": {
     "title": "Replay",
@@ -617,21 +620,26 @@
     "travel": "Travel mode",
     "foot": "On foot",
     "vehicle": "Vehicle",
-    "save": "Save to library",
+    "save": "Save to my account",
     "saved": "Saved",
-    "library": "Saved on this device",
-    "libraryEmpty": "Save a name, colour and logo with the bookmark and add it again in one tap, in any chat or visit.",
-    "addSaved": "Add to the map",
-    "forget": "Remove from library",
+    "addSaved": "Add {name} to the map",
+    "forget": "Delete {name} from my list",
     "routeHint": "Tap the map to add checkpoints. Hold Shift to keep the same number. Tap the last one again, press Enter or hit Finish.",
     "addDone": "Done placing",
-    "number": "Checkpoint number"
+    "number": "Checkpoint number",
+    "mine": "My players",
+    "mineEmpty": "Give a player a name or a photo and it is saved in your account. Next time, tap it here and then tap the map.",
+    "edit": "Edit",
+    "showAll": "Show all {n}",
+    "onMap": "{name} is on the map. Select it"
   },
   "rivals": {
     "tab": "Rivals",
     "title": "Rival teams",
     "add": "Add team",
-    "help": "Add team, then tap the map once for each team. Give it a logo and colour, then draw its route checkpoint by checkpoint."
+    "help": "Add team, then tap the map once for each team. Give it a logo and colour, then draw its route checkpoint by checkpoint.",
+    "mine": "My teams",
+    "mineEmpty": "Give a team a name or a logo and it is saved in your account. Next time, tap it here and then tap the map."
   },
   "auth": {
     "logIn": "Log in",
@@ -925,24 +933,26 @@
   },
   "folder": {
     "title": "Backup",
-    "text": "Keep a copy of your maps, strategies and stats in a folder on this computer. It updates by itself.",
+    "text": "Keep a copy of your maps, strategies, teams, players and stats in a folder on this computer. It updates by itself.",
     "on": "Last backup at {time}. Files you delete on the site stay in the folder.",
     "saving": "Backing up your work",
     "ask": "Your browser needs permission to use this folder again.",
-    "noFolder": "Download your maps, strategies and stats as one ZIP file. For automatic backup, use Chrome or Edge on a computer.",
+    "noFolder": "Download your maps, strategies, teams, players and stats as one ZIP file. For automatic backup, use Chrome or Edge on a computer.",
     "choose": "Choose folder",
     "allow": "Allow",
     "now": "Back up now",
     "change": "Change folder",
     "stop": "Turn off",
-    "download": "Download backup",
+    "download": "Download ZIP",
     "open": "Open file",
-    "openHelp": "Pick a strategy file. It opens on its own map and is kept in Saved.",
-    "opened": "{n} strategies were added.",
-    "badFile": "That is not a strategy file from OverZone.",
+    "openHelp": "Pick a strategy file or a backup ZIP. A strategy opens on its own map and is kept in Saved.",
+    "badFile": "That is not a strategy file or backup ZIP from OverZone.",
     "empty": "There is nothing to back up yet.",
     "failed": "The folder could not be written. Check that it still exists, then try again.",
-    "image": "Saved in your folder: Maps\\{name}"
+    "image": "Saved in your folder: Maps\\{name}",
+    "upload": "Import ZIP",
+    "imported": "Added. Strategies: {plans}. Teams and players: {people}.",
+    "nothingNew": "You already have everything in this file."
   },
   "stats": {
     "title": "Stats",

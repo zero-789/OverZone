@@ -527,7 +527,10 @@
     "place": "Yerleştir",
     "remove": "Kaldır",
     "placeHint": "Oraya koymak için haritaya dokun: {name}.",
-    "addHint": "{name} için haritaya dokun, sonraki için tekrar dokun. Bitince Enter veya Esc'ye bas."
+    "addHint": "{name} için haritaya dokun, sonraki için tekrar dokun. Bitince Enter veya Esc'ye bas.",
+    "logo": "Takım logosu",
+    "face": "Oyuncu fotoğrafı",
+    "camera": "Fotoğraf çek"
   },
   "replay": {
     "title": "Replay",
@@ -639,21 +642,26 @@
     "travel": "Ulaşım şekli",
     "foot": "Yürüyerek",
     "vehicle": "Vehicle",
-    "save": "Kitaplığa kaydet",
+    "save": "Hesabıma kaydet",
     "saved": "Kaydedildi",
-    "library": "Bu cihaza kaydedildi",
-    "libraryEmpty": "Yer imi düğmesiyle bir ad, renk ve logo kaydet; sonraki ziyaretlerinde tek dokunuşla yeniden ekle.",
-    "addSaved": "Haritaya ekle",
-    "forget": "Kitaplıktan kaldır",
+    "addSaved": "Haritaya ekle: {name}",
+    "forget": "Listemden sil: {name}",
     "routeHint": "Checkpoint eklemek için haritaya dokun. Aynı numarayı korumak için Shift'i basılı tut. Bitirmek için sonuncuya tekrar dokun, Enter'a ya da Bitir'e bas.",
     "addDone": "Yerleştirmeyi bitir",
-    "number": "Checkpoint numarası"
+    "number": "Checkpoint numarası",
+    "mine": "Oyuncularım",
+    "mineEmpty": "Bir oyuncuya ad veya fotoğraf ver, hesabına kaydedilsin. Bir dahaki sefere burada ona, sonra haritaya dokun.",
+    "edit": "Düzenle",
+    "showAll": "Tümünü göster ({n})",
+    "onMap": "{name} haritada. Seçmek için dokun"
   },
   "rivals": {
     "tab": "Rakipler",
     "title": "Rakip takımlar",
     "add": "Takım ekle",
-    "help": "Takım ekle, sonra her takım için haritaya bir kez dokun. Ona bir logo ve renk ver, sonra rotasını checkpoint checkpoint çiz."
+    "help": "Takım ekle, sonra her takım için haritaya bir kez dokun. Ona bir logo ve renk ver, sonra rotasını checkpoint checkpoint çiz.",
+    "mine": "Takımlarım",
+    "mineEmpty": "Bir takıma ad veya logo ver, hesabına kaydedilsin. Bir dahaki sefere burada ona, sonra haritaya dokun."
   },
   "auth": {
     "logIn": "Giriş yap",
@@ -954,24 +962,26 @@
   },
   "folder": {
     "title": "Yedekleme",
-    "text": "Haritalarının, stratejilerinin ve istatistiklerinin bir kopyasını bu bilgisayardaki bir klasörde tut. Kendiliğinden güncellenir.",
+    "text": "Haritalarının, stratejilerinin, takımlarının, oyuncularının ve istatistiklerinin bir kopyasını bu bilgisayardaki bir klasörde tut. Kendiliğinden güncellenir.",
     "on": "Son yedekleme: {time}. Sitede sildiğin dosyalar klasörde kalır.",
     "saving": "Çalışman yedekleniyor",
     "ask": "Tarayıcının bu klasörü yeniden kullanmak için izne ihtiyacı var.",
-    "noFolder": "Haritalarını, stratejilerini ve istatistiklerini tek bir ZIP dosyası olarak indir. Otomatik yedekleme için bilgisayarda Chrome veya Edge kullan.",
+    "noFolder": "Haritalarını, stratejilerini, takımlarını, oyuncularını ve istatistiklerini tek bir ZIP dosyası olarak indir. Otomatik yedekleme için bilgisayarda Chrome veya Edge kullan.",
     "choose": "Klasör seç",
     "allow": "İzin ver",
     "now": "Şimdi yedekle",
     "change": "Klasörü değiştir",
     "stop": "Kapat",
-    "download": "Yedeği indir",
+    "download": "ZIP indir",
     "open": "Dosya aç",
-    "openHelp": "Bir strateji dosyası seç. Kendi haritasında açılır ve Kaydedilenler'de saklanır.",
-    "opened": "{n} strateji eklendi.",
-    "badFile": "Bu bir OverZone strateji dosyası değil.",
+    "openHelp": "Bir strateji dosyası veya yedek ZIP seç. Strateji kendi haritasında açılır ve Kaydedilenler'de saklanır.",
+    "badFile": "Bu bir OverZone strateji dosyası veya yedek ZIP değil.",
     "empty": "Henüz yedeklenecek bir şey yok.",
     "failed": "Klasöre yazılamadı. Hâlâ var olduğunu kontrol edip tekrar dene.",
-    "image": "Klasörüne kaydedildi: Maps\\{name}"
+    "image": "Klasörüne kaydedildi: Maps\\{name}",
+    "upload": "ZIP içe aktar",
+    "imported": "Eklendi. Strateji: {plans}. Takım ve oyuncu: {people}.",
+    "nothingNew": "Bu dosyadaki her şey sende zaten var."
   },
   "stats": {
     "title": "İstatistikler",

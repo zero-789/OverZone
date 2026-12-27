@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { t } from "./i18n";
+import { onNews } from "./cloud";
 import { readLocal, writeLocal } from "./store";
 import { speeds } from "./speeds";
 
@@ -15,6 +16,7 @@ export type Unit = {
   name: string;
   color: string;
   photo?: string;
+  lib?: string; // the saved team or player it is (Preset)
   mode: Mode; // how it travels in the replay
   path: Point[]; // [0] = where it starts, the rest are checkpoints. x,y are 0..1 across the map
   o?: number; g?: string; h?: boolean; // see lib/board.ts
@@ -28,32 +30,6 @@ export const unitColors = [
 ];
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-
-// Shrink a picked photo to a small square so it is cheap to keep
-export function readPhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/") || file.size > 12_000_000) return reject(new Error("photo"));
-    const url = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      const size = 128;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const side = Math.min(img.width, img.height);
-      canvas
-        .getContext("2d")!
-        .drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.88));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("photo"));
-    };
-    img.src = url;
-  });
-}
 
 // metres of one leg, speeds in metres per second
 export const legMetres = (a: Point, b: Point, metres: number) => Math.hypot(a.x - b.x, a.y - b.y) * metres;
@@ -190,7 +166,7 @@ export function useUnits(mapId: string, metres: number, units: Unit[], setUnits:
         id: uid(), map: mapId, kind, mode: "foot", path: at ? [at] : [],
         name: preset?.name ?? nextName(kind),
         color: preset?.color ?? unitColors[mine.length % unitColors.length],
-        photo: preset?.photo,
+        photo: preset?.photo, lib: preset?.id,
       };
       setUnits((list) => [...list, unit]);
       return unit.id;
@@ -227,23 +203,44 @@ export function useUnits(mapId: string, metres: number, units: Unit[], setUnits:
 }
 export type Units = ReturnType<typeof useUnits>;
 
-// Crew and team identities the user chose to keep on this device (name, colour, logo)
+// Teams and players of your own (name, colour, logo). They follow the account
 const LIB = "zxfps.library.v1";
+export const listPresets = () => readLocal<Preset[]>(LIB, []).filter((p) => p && typeof p.name === "string");
+const readers = new Set<() => void>();
+// shortcut: one row with all of them, about 5 KB each; give each its own row if people keep hundreds
+export function putPresets(list: Preset[]) {
+  writeLocal(LIB, list);
+  readers.forEach((f) => f());
+}
 export function useLibrary() {
   // client-only component tree (the map tool is loaded without server rendering), so storage is readable here
-  const [list, setList] = useState<Preset[]>(() =>
-    readLocal<Preset[]>(LIB, []).filter((p) => p && typeof p.name === "string")
-  );
-  const commit = (next: Preset[]) => {
-    setList(next);
-    writeLocal(LIB, next);
-  };
-  return {
-    list,
-    save(u: Unit) {
-      const rest = list.filter((p) => !(p.kind === u.kind && p.name === u.name));
-      commit([...rest, { id: uid(), kind: u.kind, name: u.name, color: u.color, photo: u.photo }]);
-    },
-    remove: (id: string) => commit(list.filter((p) => p.id !== id)),
-  };
+  const [list, setList] = useState(listPresets);
+  useEffect(() => {
+    const read = () => setList(listPresets());
+    readers.add(read);
+    const off = onNews((key) => { if (key === `local:${LIB}`) read(); }); // changed in another tab or on another device
+    return () => { readers.delete(read); off(); };
+  }, []);
+  return list;
+}
+export const removePreset = (id: string) => putPresets(listPresets().filter((p) => p.id !== id));
+
+// "Team 1" is only a number, not a name: two of them are not the same team
+export const isNamed = ({ kind, name }: { kind: UnitKind; name: string }) =>
+  !!name.trim() && ![t.units[kind], kind === "team" ? "Team {n}" : "Player {n}"].some((x) => { const [a, b] = x.split("{n}"); return name.startsWith(a) && name.endsWith(b) && /^\d+$/.test(name.slice(a.length, name.length - b.length)); });
+const alike = (a: { kind: UnitKind; name: string }, b: { kind: UnitKind; name: string }) => a.kind === b.kind && a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+export const presetOf = (list: Preset[], u: Unit) => list.find((p) => p.id === u.lib) ?? (isNamed(u) ? list.find((p) => alike(p, u)) : undefined);
+
+// A team or player on the map was changed: keep it in the account too. `was` = the saved one it had before the change.
+// Gives what the one on the map has to take over
+export function keepUnit(u: Unit, was?: Preset): Partial<Unit> {
+  const list = listPresets(), mine = was && list.find((p) => p.id === was.id);
+  const same = isNamed(u) ? list.find((p) => p.id !== mine?.id && alike(p, u)) : undefined;
+  // the name of another saved one: from now on it is that one, with its logo
+  if (same && (mine || !u.photo)) return { lib: same.id, name: same.name, color: same.color, photo: same.photo };
+  const old = same ?? mine;
+  if (!old && !u.photo && !isNamed(u)) return {};
+  const next: Preset = { id: old?.id ?? uid(), kind: u.kind, name: u.name.trim() || old?.name || u.name, color: u.color, photo: u.photo };
+  if (!old || JSON.stringify({ ...old }) !== JSON.stringify(next)) putPresets(old ? list.map((p) => (p.id === old.id ? next : p)) : [...list, next]);
+  return { lib: next.id };
 }
