@@ -47,7 +47,7 @@ export default function SavedPage() {
 
   useEffect(() => {
     // the last strokes may still be on their way to the account
-    void loadCloud().catch(() => {}).then(cloudFlush).then(() => supabase().from("boards").select("key, updated_at, data").eq("user_id", cloudUser() ?? "").order("updated_at", { ascending: false })).then(({ data, error }) => {
+    void loadCloud().catch(() => {}).then(cloudFlush).catch(() => {}).then(() => supabase().from("boards").select("key, updated_at, data").eq("user_id", cloudUser() ?? "").order("updated_at", { ascending: false })).then(({ data, error }) => {
       if (error) return setErr(t.saved.failed);
       const rows = (data ?? []) as Row[], now = sort(rows);
       rows.forEach((r) => times.set(r.key, r.updated_at));

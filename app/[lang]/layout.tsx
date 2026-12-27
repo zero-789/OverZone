@@ -30,7 +30,7 @@ const cairo = Cairo({ subsets: ["arabic"], variable: "--font-arabic", preload: f
 
 // the picture of a shared link needs the full address: your own domain, else the one Vercel gives
 const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? (vercel ? `https://${vercel}` : "http://localhost:3000");
+const site = process.env.NEXT_PUBLIC_SITE_URL || (vercel ? `https://${vercel}` : "http://localhost:3000");
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
