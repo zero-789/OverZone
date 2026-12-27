@@ -298,7 +298,7 @@
     "unsave": "إزالة من المحفوظات"
   },
   "home": {
-    "space": "Space",
+    "space": "مسافة",
     "title": "خطّط لـ rotations في PUBG Mobile",
     "subtitle": "اختر أداة وارسم على Pochinki.",
     "openMaps": "فتح الخرائط",
@@ -361,7 +361,7 @@
     "pinHint": "اختر علامة من الأدوات ثم انقر على الخريطة. انقر على علامة لإزالتها.",
     "circleHint": "اختر circle ثم انقر على الخريطة. اسحب مركز الـ circle لتحريكه. تتحرك الـ circles الداخلية معه وتبقى في داخله.",
     "markerLayer": "العلامات",
-    "removeCircle": "إزالة",
+    "removeCircle": "إزالة C{n}",
     "placed": "موضوعة",
     "style": "النمط",
     "layerNames": {
@@ -387,7 +387,7 @@
     "simulateBtn": "محاكاة",
     "noSim": "تحتاج المحاكاة إلى أحجام circle مؤكدة لهذه الخريطة.",
     "tabMap": "الخريطة",
-    "tabReplay": "إعادة العرض",
+    "tabReplay": "العرض",
     "measure": "قياس",
     "onFoot": "سيرًا",
     "byVehicle": "بالمركبة",
@@ -719,6 +719,8 @@
     "onlineHint": "الأشخاص الذين يفتحون OverZone الآن. أنت فقط ترى هذا."
   },
   "saved": {
+    "openName": "فتح {name}",
+    "deleteName": "حذف {name}",
     "title": "العمل المحفوظ",
     "updated": "حُفظ في",
     "open": "فتح",
@@ -770,7 +772,7 @@
     "reserved": "لا يمكن تغيير Enter وTab. اختر مفتاحًا آخر.",
     "oneUse": "استخدام كل أداة مرة واحدة فقط",
     "words": {
-      "space": "Space",
+      "space": "مسافة",
       "left": "نقرة يسرى",
       "middle": "نقرة وسطى",
       "right": "نقرة يمنى",
@@ -925,7 +927,7 @@
     "saved": "الخرائط والاستراتيجيات التي احتفظت بها",
     "none": "لا شيء هنا بعد",
     "yourMaps": "خرائطك",
-    "lately": "{elims} finishes و{damage} damage في المباراة"
+    "lately": "⁨{elims} finishes⁩ و⁨{damage} damage⁩ في المباراة"
   },
   "account": {
     "title": "حسابك",
@@ -1062,9 +1064,9 @@
     "wholeSet": "كل المباريات: {n}",
     "pickGame": "اختر مباراة",
     "views": {
-      "overview": "نظرة عامة",
+      "overview": "ملخص",
       "games": "المباريات",
-      "charts": "الرسوم البيانية",
+      "charts": "الرسوم",
       "players": "اللاعبون",
       "compare": "المقارنة"
     },
@@ -1429,6 +1431,7 @@
     "Africa": "أفريقيا",
     "EECA": "EECA",
     "Global": "عالمي",
+    "Host invite": "دعوة البلد المضيف",
     "Indonesia": "إندونيسيا",
     "MENA": "MENA",
     "Malaysia": "ماليزيا",

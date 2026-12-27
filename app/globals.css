@@ -120,6 +120,25 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 :dir(rtl) > svg.\-rotate-90 { rotate: 90deg; }
 input:is([type="range"], [type="email"], [type="url"]) { direction: ltr; }
 
+/* maps, drawings and charts keep left and right, and "8 km" its order */
+canvas, svg { direction: ltr; }
+
+/* Letters of other languages. Arabic has marks above and below, Korean and Japanese fill the whole line; words break at a good place */
+html[lang="ar"] .display:not([lang="en"]) { line-height: 1.35; }
+html[lang="ar"] .display:is(.truncate, :has(.truncate)) { line-height: 1.7; }
+html:is([lang="ko"], [lang="ja"]) .display:not([lang="en"]) { line-height: 1.2; }
+html:not([lang="en"]) :is(h1, h2) { text-wrap: balance; }
+html[lang="ko"] { word-break: keep-all; }
+html[lang="ja"] { word-break: auto-phrase; overflow-wrap: anywhere; }
+html:not([lang="en"]) .side-by-side h2 { font-size: 2.1rem; }
+html:not([lang="en"]) .tool-row { font-size: 1.15rem; white-space: nowrap; }
+html:not([lang="en"]) .pick-row { font-size: 1.15rem; line-height: 1.15; white-space: normal; }
+html[lang="ja"] .pick-row { font-size: 1rem; }
+/* longer words in the home headline */
+@media (min-width: 40rem) and (min-height: 32.01rem) {
+  html:not([lang="en"]) .hero { max-width: 6.2em; font-size: clamp(2.75rem, min(6vw, 11.5vh), 6.25rem); }
+}
+
 /* The one main action of a page */
 .cta {
   display: inline-flex;
@@ -127,6 +146,7 @@ input:is([type="range"], [type="email"], [type="url"]) { direction: ltr; }
   justify-content: center;
   min-height: 3.5rem;
   padding: 0 2rem;
+  text-align: center;
   background: var(--color-accent);
   color: var(--color-bg);
   font-family: var(--font-condensed), var(--font-arabic, var(--font-barlow)), system-ui, sans-serif;
@@ -459,7 +479,7 @@ html[dir="rtl"] { --way: -1; }
 
 /* the visitor's own playlist, in the player of Spotify, Apple Music or YouTube: beside the picture, below it on a phone */
 .hype-note { position: fixed; z-index: 60; top: calc(0.45rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 99px; font-weight: 700; font-size: 0.95rem; white-space: nowrap; background: var(--c); color: #080a10; animation: say-in 0.25s ease-out; }
-@media (max-width: 639px) { .hype-note { left: 57%; } }
+@media (max-width: 639px) { .hype-note { top: calc(3.5rem + env(safe-area-inset-top)); } } /* under the top bar: that one is full on a phone */
 .hype-note::after { content: ""; position: absolute; inset: -0.4rem; }
 .hype-player { flex: none; width: 25rem; display: flex; flex-direction: column; border-left: 1px solid var(--color-line); background: var(--color-panel); }
 .hype-frame { color-scheme: light; width: 100%; flex: 1; min-height: 0; border: 0; }

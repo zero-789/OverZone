@@ -24,7 +24,7 @@ export function Transport({ player, tl, onPlay, slim = false }: { player: Player
   const tip = useTip();
   const now = s.t ?? 0;
   const at = s.t === null ? undefined : tl.parts.find((x) => now < x.to) ?? tl.parts[tl.parts.length - 1];
-  const time = <>{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</>, low = slim ? "max-sm:hidden short:hidden" : "";
+  const time = <bdi dir="ltr">{fmtClock(now * 1000)} / {fmtClock(Math.ceil(tl.end) * 1000)}</bdi>, low = slim ? "max-sm:hidden short:hidden" : "";
   return (
     <div className="flex items-center gap-2">
       <button onClick={s.playing ? player.pause : onPlay} disabled={tl.end <= 0} aria-label={s.playing ? t.replay.pause : t.replay.play}

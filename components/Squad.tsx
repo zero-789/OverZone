@@ -138,7 +138,7 @@ const routeLine = (u: Unit, metres: number, metric: boolean) => {
   if (!n) return t.crew.noRoute;
   const stops = (n === 1 ? t.crew.stop : t.crew.stops).replace("{n}", String(n));
   if (!metric) return stops;
-  return `${stops} · ${m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m"} · ${fmtTime(m / speedOf(u))}`;
+  return `${stops} · \u2068${m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m"}\u2069 · ${fmtTime(m / speedOf(u))}`; // the two signs keep "5 km" together in Arabic
 };
 
 function Row({ units, unit, label, active, routing, selected, onPlace, onRoute, onPick, onSave, lib, metric }: {

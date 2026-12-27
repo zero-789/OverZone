@@ -62,7 +62,7 @@ export function PlanCard({ plan: p, wide, children }: { plan: SavedPlan; wide?: 
       </div>
       <div className="flex flex-1 flex-col p-4 max-md:p-3 max-md:pb-1.5">
         <h3 className="display break-words text-2xl leading-none group-hover:text-accent max-md:text-xl">
-          <Link href={`/maps?plan=${encodeURIComponent(p.id)}`} aria-label={`${t.saved.open} ${p.name}`}>{p.name}<span className={cover} /></Link>
+          <Link href={`/maps?plan=${encodeURIComponent(p.id)}`} aria-label={t.saved.openName.replace("{name}", () => p.name)}>{p.name}<span className={cover} /></Link>
         </h3>
         {/* narrow cards: the buttons go on a line of their own */}
         <div className="mt-auto flex flex-wrap items-end justify-end pt-2">

@@ -100,7 +100,7 @@ export function SectionView({ section: s, plans, board, onChange, onDelete, onCo
                 {here.map((p) => (
                   <PlanCard key={p.id} plan={p} wide>
                     {out(`plan:${p.id}`, p.name)}
-                    <CardButton icon="trash" danger label={`${t.saved.delete} ${p.name}`} onClick={() => removePlan(p)} />
+                    <CardButton icon="trash" danger label={t.saved.deleteName.replace("{name}", () => p.name)} onClick={() => removePlan(p)} />
                   </PlanCard>
                 ))}
               </ul>

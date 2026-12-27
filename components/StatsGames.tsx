@@ -36,7 +36,7 @@ export function GameCards({ list, pool, players, who, solo, picked }: { list: Pl
               <div className="min-w-0 flex-1 py-3">
                 <h3 className="text-lg font-bold leading-snug sm:truncate group-hover:text-accent"><button aria-expanded={on} className="max-w-full text-start sm:truncate" onClick={() => setOpen(on ? "" : g.id)}>{p.meet.name}, {fill(t.stats.gameN, { n: p.n })}<span className="absolute inset-0" /></button></h3>
                 <p className="text-sm text-muted sm:truncate">{[dayName(g.date), mapName(g.map)].filter(Boolean).join(", ")}</p>
-                <p className="text-sm sm:hidden">{BIG.slice(0, 2).map((f) => <span key={f} className="me-4"><b className="tabular-nums">{show(numberOf(g, f, who), f, true)}</b> <span className="text-muted">{t.stats.fields[f]}</span></span>)}</p>
+                <p className="text-sm sm:hidden">{BIG.slice(0, 2).map((f) => <span key={f} dir="ltr" className="me-4 inline-block"><b className="tabular-nums">{show(numberOf(g, f, who), f, true)}</b> <span className="text-muted">{t.stats.fields[f]}</span></span>)}</p>
               </div>
               <dl className="flex shrink-0 max-sm:hidden">
                 {BIG.map((f, i) => <div key={f} className={`flex w-20 flex-col-reverse text-end ${i > 1 ? "max-xl:hidden" : ""}`}><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="text-xl font-bold leading-tight tabular-nums">{show(numberOf(g, f, who), f)}</dd></div>)}

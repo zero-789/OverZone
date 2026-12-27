@@ -38,7 +38,7 @@ const shade = "absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/55 to-transp
 
 function Name({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <h2 className="display text-4xl leading-none group-hover:text-accent xl:text-5xl">
+    <h2 className="display text-4xl leading-none group-hover:text-accent xl:text-5xl max-sm:[html:not([lang=en])_&]:text-[1.65rem]">
       <Link href={doors[n]} aria-keyshortcuts={String(n + 1)}>{children}<span className="absolute inset-0 rounded-xl" /></Link>
       <kbd aria-hidden className="absolute end-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
     </h2>
@@ -122,7 +122,7 @@ export default function Start() {
         <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
           {mine.meet ? (
             // the damage of your last games
-            <div aria-hidden className="absolute bottom-0 start-[55%] end-5 top-16 max-md:start-4 max-md:end-4 max-md:opacity-25 -z-20 flex items-end gap-1 md:end-6 md:gap-1.5">
+            <div aria-hidden className="absolute bottom-0 start-[55%] [html:not([lang=en])_&]:md:start-[66%] end-5 top-16 max-md:start-4 max-md:end-4 max-md:opacity-25 -z-20 flex items-end gap-1 md:end-6 md:gap-1.5">
               {mine.meet.bars.map((v, i) => <span key={i} className="bar-up min-w-0 flex-1 bg-link/80" style={{ height: `${(v / Math.max(1, ...mine.meet!.bars)) * 100}%` }} />)}
             </div>
           ) : <Image src={card} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105" />}

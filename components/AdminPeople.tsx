@@ -50,7 +50,7 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
       {p.admin ? <span className="px-3 text-sm font-bold text-accent">{t.admin.you}</span> : (
         <div className="flex">
           <button disabled={!!busy} aria-label={`${p.blocked ? t.admin.unblock : t.admin.block} ${p.name || p.email}`} onClick={() => void act(p, p.blocked ? "unblock" : "block")} className={`${button} hover:bg-line hover:text-accent`}>{p.blocked ? t.admin.unblock : t.admin.block}</button>
-          <button disabled={!!busy} aria-label={`${t.admin.delete} ${p.name || p.email}`} onClick={() => void act(p, "delete")} className={`${button} hover:bg-red-500 hover:text-bg`}>{t.admin.delete}</button>
+          <button disabled={!!busy} aria-label={t.saved.deleteName.replace("{name}", () => p.name || p.email)} onClick={() => void act(p, "delete")} className={`${button} hover:bg-red-500 hover:text-bg`}>{t.admin.delete}</button>
         </div>
       )}
     </li>

@@ -339,7 +339,7 @@
     "pinHint": "Pick a marker in Tools, then tap the map. Tap a marker to remove it.",
     "circleHint": "Pick a circle, then tap the map. Drag a circle's centre to move it. Inner circles move with it and stay inside.",
     "markerLayer": "Markers",
-    "removeCircle": "Remove",
+    "removeCircle": "Remove C{n}",
     "placed": "Placed",
     "style": "Style",
     "layerNames": {
@@ -697,6 +697,8 @@
     "onlineHint": "People with OverZone open right now. Only you see this."
   },
   "saved": {
+    "openName": "Open {name}",
+    "deleteName": "Delete {name}",
     "title": "Saved work",
     "updated": "Saved",
     "open": "Open",
@@ -1394,6 +1396,7 @@
     "Africa": "Africa",
     "EECA": "EECA",
     "Global": "Global",
+    "Host invite": "Host invite",
     "Indonesia": "Indonesia",
     "MENA": "MENA",
     "Malaysia": "Malaysia",

@@ -10,7 +10,7 @@ const typed = Courier_Prime({ subsets: ["latin"], weight: "700", preload: false 
 
 // gap = air between two lines, in em. even = all lines the same size, for the quiet ones. max = the greatest size
 export type Voice = { font: string; weight: number; italic?: true; gap: number; even?: true; max: string };
-const site: Voice = { font: "var(--font-condensed), sans-serif", weight: 700, gap: 0.17, max: "12rem" };
+const site: Voice = { font: "var(--font-condensed)", weight: 700, gap: 0.17, max: "12rem" };
 const loud: Voice = { font: anton.style.fontFamily, weight: 400, gap: 0.2, max: "11rem" };
 const big: Voice = { font: wide.style.fontFamily, weight: 400, gap: 0.22, max: "9rem" };
 const quiet: Voice = { font: book.style.fontFamily, weight: 500, gap: 0.14, even: true, max: "6.5rem" };

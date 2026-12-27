@@ -361,7 +361,7 @@
     "pinHint": "「ツール」でマーカーを選び、マップをタップします。マーカーをタップすると消えます。",
     "circleHint": "Circleを選んでマップをタップします。中心をドラッグすると動かせます。内側のcircleも一緒に動き、外にはみ出しません。",
     "markerLayer": "マーカー",
-    "removeCircle": "削除",
+    "removeCircle": "C{n}を削除",
     "placed": "配置済み",
     "style": "スタイル",
     "layerNames": {
@@ -391,7 +391,7 @@
     "measure": "測る",
     "onFoot": "徒歩",
     "byVehicle": "車両",
-    "approx": "約",
+    "approx": "概算",
     "showDrawings": "描いたもの",
     "showCircles": "Circles",
     "switchMap": "マップを変更",
@@ -719,6 +719,8 @@
     "onlineHint": "今OverZoneを開いている人です。これはあなたにだけ表示されます。"
   },
   "saved": {
+    "openName": "{name}を開く",
+    "deleteName": "{name}を削除",
     "title": "保存した作業",
     "updated": "保存日:",
     "open": "開く",
@@ -1429,6 +1431,7 @@
     "Africa": "アフリカ",
     "EECA": "EECA",
     "Global": "グローバル",
+    "Host invite": "開催国枠",
     "Indonesia": "インドネシア",
     "MENA": "MENA",
     "Malaysia": "マレーシア",

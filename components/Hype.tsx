@@ -4,7 +4,7 @@ import Image from "next/image";
 import { memo, startTransition, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import faces from "@/data/faces.json";
-import { t } from "@/lib/i18n";
+import { lang, t } from "@/lib/i18n";
 import { embed, type Embed } from "@/lib/embeds";
 import { after, auto, byId, lap, look, one, PHOTOS, remember, timing, topics, type Quote, type Scene, type TopicId } from "@/lib/journey";
 import { beatNow, pause, play, playTrack, setMood, setNet, setOpen, setVolume, speedNow, step, tracks, useMix, warm, type Mood, type Pages, type Track } from "@/lib/mix";
@@ -235,14 +235,15 @@ function Step({ icon, turn = "", label, text, k, run, on, off, small, last }: { 
 }
 
 function Round({ icon, label, run, k, main, on }: { icon: IconName; label: string; run: () => void; k: string; main?: boolean; on?: boolean }) {
-  return <button onClick={run} aria-label={label} title={`${label} (${k})`} aria-keyshortcuts={k} className={`glow relative grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : on ? "bg-red-600 text-white" : "text-text"}`}><Icon name={icon} className="size-5" /><kbd aria-hidden>{k}</kbd></button>;
+  const seen = k === "Space" ? t.keys.words.space : k;
+  return <button onClick={run} aria-label={label} title={`${label} (${seen})`} aria-keyshortcuts={k} className={`glow relative grid size-11 shrink-0 place-items-center rounded-full ${main ? "bg-text text-bg" : on ? "bg-red-600 text-white" : "text-text"}`}><Icon name={icon} className="size-5" /><kbd aria-hidden>{seen}</kbd></button>;
 }
 
 const moment = ([id, from]: NonNullable<Quote["v"]>) => `https://www.youtube.com/watch?v=${id}&t=${Math.floor(from)}s`; // where the player says it. No YouTube player on this page: it showed other videos, and nothing may cover that
 const names = Object.fromEntries(topics.map(([id]) => [id, [h.topics[id].name]])) as Record<TopicId, string[]>;
 const poster = Object.fromEntries(topics.map(([id]) => [id, { ...voices[id], max: "18rem" }])) as typeof voices; // the name of a section stands as large as it can
 const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: number; on: boolean; shown: number }) {
-  const q = s.q, list = moves[s.topic], move = q ? list[n % list.length] : list[0], letters = byLetter.has(move);
+  const q = s.q, list = moves[s.topic], move = q ? list[n % list.length] : list[0], letters = byLetter.has(move) && (!!q || lang() !== "ar"); // Arabic letters hold on to each other: words move whole
   if (!q) {
     const c = h.topics[s.topic];
     return (
@@ -258,7 +259,7 @@ const SceneView = memo(function SceneView({ s, n, on, shown }: { s: Scene; n: nu
     <figure data-flip={n % 2 === 0 || undefined} data-v={s.topic} data-m={move} className={`hype-in ${side ? "hype-pic" : "hype-big"}`} data-on={on || undefined}>
       {p && <div className="hype-shot" style={{ "--r": p.r } as React.CSSProperties}><Image src={`/faces/${q.pic}.webp`} alt={p.cap} width={640} height={640} unoptimized priority={on} loading="eager" draggable={false} /></div>}
       <div className="hype-words">
-        <blockquote><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" voice={voices[s.topic]} letters={letters} at={shown - 1} hot="hype-hot" /></blockquote>
+        <blockquote dir="ltr" lang="en"><FitText parts={q.l} tall={tallScreen ? (side ? 0.5 : 1) : side ? 0.42 : 0.3} room="var(--room)" voice={voices[s.topic]} letters={letters} at={shown - 1} hot="hype-hot" /></blockquote>
         <div className="hype-foot">
           <figcaption className="hype-who">
             <p className="display hype-tag">{q.who}</p>

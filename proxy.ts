@@ -8,6 +8,9 @@ const PROTECTED = ["/maps", "/feed", "/saved", "/start", "/stats"];
 // The admin page's real folder. It is never reachable by this name, only through ADMIN_PATH.
 const ADMIN_ROUTE = "/sys-panel";
 
+// The first part of every page in app/[lang]. Anything else gets our "not found" page. A new page goes in here too
+const PAGES = ["", "feed", "login", "maps", "motivation", "plan", "privacy", "saved", "start", "stats", "terms"];
+
 const notFound = () => new NextResponse("Not found", { status: 404 });
 
 export async function proxy(req: NextRequest) {
@@ -26,8 +29,8 @@ export async function proxy(req: NextRequest) {
     res.cookies.set(LANG_COOKIE, wanted, { path: "/", maxAge: 31536000, sameSite: "lax", secure: to.protocol === "https:" });
     return res;
   }
-  const inLang = (path: string) => NextResponse.rewrite(new URL(`/${lang}${path === "/" ? "" : path}${search}`, req.url), { request: req });
-  const go = () => (/^\/(auth|_vercel)\//.test(pathname) ? NextResponse.next({ request: req }) : inLang(pathname));
+  const inLang = (path: string, status = 200) => NextResponse.rewrite(new URL(`/${lang}${path === "/" ? "" : path}${search}`, req.url), { request: req, status });
+  const go = () => (/^\/(auth|_vercel)\//.test(pathname) ? NextResponse.next({ request: req }) : inLang(pathname, PAGES.includes(first) ? 200 : 404));
   let res = go();
 
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

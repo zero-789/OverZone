@@ -361,7 +361,7 @@
     "pinHint": "도구에서 마커를 고른 뒤 맵을 탭하세요. 마커를 탭하면 지워져요.",
     "circleHint": "Circle을 고른 뒤 맵을 탭하세요. 가운데를 드래그하면 움직여요. 안쪽 circle도 함께 움직이고 밖으로 나가지 않아요.",
     "markerLayer": "마커",
-    "removeCircle": "삭제",
+    "removeCircle": "C{n} 삭제",
     "placed": "배치됨",
     "style": "스타일",
     "layerNames": {
@@ -391,7 +391,7 @@
     "measure": "거리 재기",
     "onFoot": "도보",
     "byVehicle": "차량",
-    "approx": "약",
+    "approx": "대략",
     "showDrawings": "그림",
     "showCircles": "Circles",
     "switchMap": "맵 바꾸기",
@@ -719,6 +719,8 @@
     "onlineHint": "지금 OverZone을 열어 둔 사용자예요. 나에게만 보여요."
   },
   "saved": {
+    "openName": "{name} 열기",
+    "deleteName": "{name} 삭제",
     "title": "저장한 작업",
     "updated": "저장:",
     "open": "열기",
@@ -1429,6 +1431,7 @@
     "Africa": "아프리카",
     "EECA": "EECA",
     "Global": "글로벌",
+    "Host invite": "개최국 초청",
     "Indonesia": "인도네시아",
     "MENA": "MENA",
     "Malaysia": "말레이시아",

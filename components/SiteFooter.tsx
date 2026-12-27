@@ -15,7 +15,7 @@ export default async function SiteFooter() {
   ];
   return (
     <footer className="relative mt-12 bg-panel px-4 pb-8 pt-10 md:mt-24 md:px-10 md:pt-20 short:mt-12 short:pt-10">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-4 h-8 overflow-hidden text-link">
+      <div dir="ltr" aria-hidden className="pointer-events-none absolute inset-x-0 -top-4 h-8 overflow-hidden text-link">
         <div className="flight-line absolute -inset-x-10 inset-y-0 flex items-center">
           <span className="flex-1 border-t-2 border-dashed" />
           <Icon name="flight" className="size-8 rotate-45" />

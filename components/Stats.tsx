@@ -229,7 +229,7 @@ export default function Stats({ kind }: { kind: Kind }) {
 
       <div role="group" data-keys="tabs" aria-label={t.stats.view} className="mt-3 flex items-center gap-6 border-b border-line max-sm:justify-between max-sm:gap-2 max-[359px]:gap-1 lg:[@media(max-height:700px)]:mt-2">
         <Key k="Q" />
-        {VIEWS.map((v, i) => <button key={v} aria-pressed={view === v} aria-keyshortcuts={String(i + 1)} title={`${t.stats.views[v]} (${i + 1})`} onClick={() => setView(v)} className={`display relative min-h-11 -outline-offset-2 text-xl max-[359px]:text-lg transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-accent after:transition-transform after:duration-200 md:text-2xl ${view === v ? "text-accent" : "text-muted after:scale-x-0 hover:text-text"}`}>{t.stats.views[v]}</button>)}
+        {VIEWS.map((v, i) => <button key={v} aria-pressed={view === v} aria-keyshortcuts={String(i + 1)} title={`${t.stats.views[v]} (${i + 1})`} onClick={() => setView(v)} className={`display relative min-h-11 whitespace-nowrap -outline-offset-2 text-xl max-[359px]:text-lg max-sm:[html:not([lang=en])_&]:text-[1.05rem] transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-accent after:transition-transform after:duration-200 md:text-2xl ${view === v ? "text-accent" : "text-muted after:scale-x-0 hover:text-text"}`}>{t.stats.views[v]}</button>)}
         <Key k="E" />
       </div>
       <div className="min-w-0">

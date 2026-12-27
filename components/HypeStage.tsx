@@ -31,7 +31,7 @@ export default function HypeStage({ said }: { said: Said[] }) {
             {q.photo && <Image src={`/faces/${q.photo.pic}.webp`} alt={q.photo.alt} width={640} height={640} unoptimized className="hype-show-face" />}
             <Link href="/motivation" aria-label={t.home.hypeOpen} tabIndex={-1} className="absolute inset-0" />
             <div className="hype-show-words">
-              <blockquote style={q.font}>{q.lines.map((x, n) => <span key={n} className={n === q.lines.length - 1 ? "text-[color-mix(in_oklab,var(--c)_62%,white)]" : ""}>{x} </span>)}</blockquote>
+              <blockquote dir="ltr" lang="en" style={q.font}>{q.lines.map((x, n) => <span key={n} className={n === q.lines.length - 1 ? "text-[color-mix(in_oklab,var(--c)_62%,white)]" : ""}>{x} </span>)}</blockquote>
               <figcaption>
                 <b className="display text-2xl leading-none text-[var(--c)] md:text-3xl">{q.who}</b>
                 <span className="mt-1 block font-semibold leading-tight">{q.role}</span>

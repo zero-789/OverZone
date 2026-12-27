@@ -189,7 +189,7 @@ export default function MatchReview({ event }: { event: FeedEvent }) {
                     <section>
                       <h2 className="mb-1 font-bold text-muted">{t.feed.teams} · {info.teams.length}</h2>
                       <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                        {info.teams.map((x) => <li key={x.name} className="truncate" title={x.via}>{x.name}</li>)}
+                        {info.teams.map((x) => <li key={x.name} className="truncate" title={x.via && say(x.via)}>{x.name}</li>)}
                       </ul>
                     </section>
                   )}
@@ -218,7 +218,7 @@ function FirstLink({ onSave }: { onSave: (link: string) => string }) {
       className="float pointer-events-auto w-full max-w-lg rounded-xl p-5 text-start">
       <label htmlFor="first-link" className="display block text-3xl leading-none">{t.feed.firstLink}</label>
       <div className="mt-4 flex gap-2 max-sm:flex-col">
-        <input id="first-link" autoFocus value={link} inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://www.youtube.com/watch?v=..."
+        <input id="first-link" autoFocus value={link} inputMode="url" autoComplete="off" spellCheck={false} dir="ltr" placeholder="https://www.youtube.com/watch?v=..."
           onChange={(e) => { setLink(e.target.value); setErr(""); }}
           onPaste={(e) => { const v = e.clipboardData.getData("text").trim(); if (youtubeId(v)) { e.preventDefault(); onSave(v); } }}
           className="h-11 min-w-0 rounded-lg border border-edge bg-bg px-3 text-text outline-none focus:border-accent sm:flex-1" />
@@ -238,7 +238,7 @@ function LinkForm({ initial, onSave, onReset }: { initial: Draft; onSave: (d: Dr
       <p className="text-xs text-muted">{t.feed.editHelp}</p>
       <label className="block text-xs font-bold">{t.feed.videoLink}
         <input className={`${field} mt-1`} value={d.video} inputMode="url" autoComplete="off" spellCheck={false}
-          placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => setD({ ...d, video: e.target.value })} />
+          dir="ltr" placeholder="https://www.youtube.com/watch?v=..." onChange={(e) => setD({ ...d, video: e.target.value })} />
       </label>
       <div className="flex gap-2">
         <label className="block flex-1 text-xs font-bold">{t.feed.startAt}

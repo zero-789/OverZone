@@ -155,7 +155,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
             <div role="tablist" className="flex shrink-0 border-y border-line">
               {tabs.map((x) => (
                 <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => onTab(x.id)}
-                  className={`display flex-1 px-1 py-2 text-base transition-colors duration-150 ${
+                  className={`display flex-auto whitespace-nowrap px-1 py-2 text-base [html:is([lang=ar],[lang=ja])_&]:text-[0.8125rem] transition-colors duration-150 ${
                     tab === x.id ? "bg-accent text-bg" : "text-muted hover:bg-line hover:text-text"
                   }`}>
                   {x.label}

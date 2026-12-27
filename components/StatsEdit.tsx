@@ -78,7 +78,7 @@ export default function StatsEdit() {
 
   const every = playedOf(meets), { own, others } = teamsOf(every.map((p) => p.game.team ?? "")), teams = [...own, ...others];
   const last = (m: Meet) => m.games.map((g) => g.date).sort().at(-1) ?? "", list = [...meets].sort((a, b) => last(b).localeCompare(last(a)));
-  const person = (p: Player) => <li key={p.id} className="flex items-center gap-1"><button onClick={() => setFace({ id: p.id, name: p.name })} className={card}><Badge id={p.id} className="h-14 w-12" /><span className="flex min-w-0 flex-1 items-center gap-3 text-lg font-bold"><Flag land={faceOf(p.id).land} className="w-6" /><span className="truncate">{p.name}</span></span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={`${t.stats.delete} ${p.name}`} onClick={() => void deletePlayer(p)} /></li>;
+  const person = (p: Player) => <li key={p.id} className="flex items-center gap-1"><button onClick={() => setFace({ id: p.id, name: p.name })} className={card}><Badge id={p.id} className="h-14 w-12" /><span className="flex min-w-0 flex-1 items-center gap-3 text-lg font-bold"><Flag land={faceOf(p.id).land} className="w-6" /><span className="truncate">{p.name}</span></span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={fill(t.saved.deleteName, { name: p.name })} onClick={() => void deletePlayer(p)} /></li>;
   return (
     <div className="px-4 pb-24 pt-6 md:px-10">
       <button onClick={() => { if (history.length > 1) router.back(); else router.push("/stats"); }} className="-ms-1.5 -mt-2 inline-flex min-h-9 items-center gap-1 pe-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
@@ -95,7 +95,7 @@ export default function StatsEdit() {
             const here = players.filter((p) => every.some((x) => (x.game.team ?? "") === n && x.game.rows.some((r) => r.p === p.id))), id = teamFace(n), name = n || t.stats.myTeam;
             return (
               <div key={n} className="mt-2 not-last:mb-5">
-                <div className="flex items-center gap-1"><button onClick={() => setFace({ id, name, team: true })} className={card}><span className="display flex min-w-0 flex-1 items-center gap-3 ps-2 text-2xl"><TeamLogo face={faceOf(id)} className="size-10" /><Flag land={faceOf(id).land} /><span className="truncate">{name}</span></span><span className="text-sm text-muted">{own.includes(n) ? t.stats.yourTeam : t.stats.otherTeam}</span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={`${t.stats.delete} ${name}`} onClick={() => void deleteTeam(n, name)} /></div>
+                <div className="flex items-center gap-1"><button onClick={() => setFace({ id, name, team: true })} className={card}><span className="display flex min-w-0 flex-1 items-center gap-3 ps-2 text-2xl"><TeamLogo face={faceOf(id)} className="size-10" /><Flag land={faceOf(id).land} /><span className="truncate">{name}</span></span><span className="text-sm text-muted">{own.includes(n) ? t.stats.yourTeam : t.stats.otherTeam}</span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={fill(t.saved.deleteName, { name })} onClick={() => void deleteTeam(n, name)} /></div>
                 {!here.length && <p className="py-1 ps-5 text-sm text-muted">{t.stats.emptyTeam}</p>}
                 <ul className="mt-2 grid gap-2 ps-5">
                   {here.map(person)}
@@ -116,7 +116,7 @@ export default function StatsEdit() {
                     <span aria-hidden className={`w-1.5 self-stretch ${tint[m.kind]}`} />
                     <span className="min-w-0 flex-1 py-2"><b className="block truncate text-lg">{m.name}</b><span className="block text-sm text-muted">{[t.stats.kind[m.kind], dayName(last(m)), games(m.games.length)].join(", ")}</span></span>
                     <Icon name="chevron" className={`size-5 shrink-0 text-muted transition-transform duration-200 ${on ? "rotate-180" : ""}`} />
-                  </button><CardButton icon="trash" danger label={`${t.stats.delete} ${m.name}`} onClick={() => { if (confirm(fill(t.stats.deleteMeet, { name: m.name, n: m.games.length }))) void without(m); }} /></div>
+                  </button><CardButton icon="trash" danger label={fill(t.saved.deleteName, { name: m.name })} onClick={() => { if (confirm(fill(t.stats.deleteMeet, { name: m.name, n: m.games.length }))) void without(m); }} /></div>
                   {on && (
                     <div className="view-in border-t border-line px-3 pb-3 pt-2">
                       <div className="flex flex-wrap gap-x-6">
@@ -129,7 +129,7 @@ export default function StatsEdit() {
                             <li key={p.game.id} className="flex items-center gap-3 border-t border-line">
                               <button onClick={() => setEditing(p)} className="min-w-0 flex-1 px-2 py-2 text-start hover:text-accent"><b className="block truncate">{name}</b><span className="block truncate text-sm text-muted">{[dayName(p.game.date), mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}</span></button>
                               <CardButton icon="edit" label={`${t.stats.editGame}: ${m.name}, ${name}`} onClick={() => setEditing(p)} />
-                              <CardButton icon="trash" danger label={`${t.stats.delete} ${m.name}, ${name}`} onClick={() => { if (confirm(fill(t.stats.deleteGame, { name: `${m.name}, ${name}` }))) void without(m, p.game.id); }} />
+                              <CardButton icon="trash" danger label={fill(t.saved.deleteName, { name: `${m.name}, ${name}` })} onClick={() => { if (confirm(fill(t.stats.deleteGame, { name: `${m.name}, ${name}` }))) void without(m, p.game.id); }} />
                             </li>
                           );
                         })}

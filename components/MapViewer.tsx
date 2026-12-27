@@ -652,7 +652,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                             <span className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
                             <span className="absolute inset-x-1.5 bottom-1">
                               <span className={`display block truncate text-lg leading-none ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>
-                              <span className="block text-xs text-text">{m.km}×{m.km} km</span>
+                              <span className="block text-xs text-text"><bdi>{m.km}×{m.km} km</bdi></span>
                             </span>
                           </button>
                           {m.url && (
@@ -695,12 +695,12 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                               mode === "circle" && zone === p.z ? "bg-accent font-bold text-bg" : "hover:bg-line"
                             }`}>
                             <span className="ps-1">C{p.z}</span>
-                            <span className="whitespace-nowrap">{p.d.toLocaleString(locale("en-US"))} m</span>
+                            <span className="whitespace-nowrap"><bdi>{p.d.toLocaleString(locale("en-US"))} m</bdi></span>
                             <span>{p.shown}</span>
                             <span className="whitespace-nowrap text-xs">{p.closes}</span>
                             <span className="text-end">
                               {b.zones.some((c) => c.z === p.z) && (
-                                <button aria-label={`${t.map.removeCircle} C${p.z}`}
+                                <button aria-label={t.map.removeCircle.replace("{n}", String(p.z))}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     b.applyCircles((l) => l.filter((c) => !(c.map === mapId && c.z === p.z)));

@@ -133,7 +133,7 @@ export default function StrategyMenu({ board, map, allMaps, win, setWin, named, 
                     <button onClick={() => ask(p)} className="block w-full truncate text-start font-bold after:absolute after:inset-0 after:rounded-lg group-hover:text-accent">{p.name}</button>
                     <span className="mt-0.5 block text-sm text-muted">{[nameOf(p.map), ...listSections().filter((s) => s.refs.includes(`plan:${p.id}`)).map((s) => s.name)].join(", ")}{p.at && `, ${new Date(p.at).toLocaleString(locale(undefined), { dateStyle: "medium", timeStyle: "short" })}`}</span>
                   </span>
-                  <button aria-label={`${t.saved.delete} ${p.name}`} className="relative grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-red-500 hover:text-bg"
+                  <button aria-label={t.saved.deleteName.replace("{name}", () => p.name)} className="relative grid size-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-red-500 hover:text-bg"
                     onClick={async () => {
                       if (!confirm(`${t.saved.confirmDelete} ${p.name}`)) return;
                       if (!(await removePlan(p.id))) setSaid(t.plans.failed);

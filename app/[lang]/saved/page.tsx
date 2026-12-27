@@ -117,7 +117,7 @@ export default function SavedPage() {
   const ids = Object.values(mapBoard?.data ?? {}).flatMap((v) => (Array.isArray(v) ? v.map((x: { map?: string }) => x.map) : [])).filter((x): x is string => !!x);
   const mapCards = [...new Set([...maps.map((m) => m.id), ...ids])].map((id) => ({ ...info(id), counts: countsOf(mapBoard?.data ?? {}, id) })).filter((m) => m.counts.length);
   const section = sections.find((s) => s.id === shown);
-  const bin = (what: string, run: () => void) => <CardButton icon="trash" danger label={`${t.saved.delete} ${what}`} onClick={run} />;
+  const bin = (what: string, run: () => void) => <CardButton icon="trash" danger label={t.saved.deleteName.replace("{name}", () => what)} onClick={run} />;
   const into = (p: Picking) => <CardButton icon="folder" label={t.sections.addTo.replace("{name}", p.name)} onClick={() => setPicking(p)} />;
   const none = (text: string, href: string, link: string) => (
     <p className="mt-5 text-lg text-muted">{text} <Link href={href} className="font-bold text-link hover:underline">{link}</Link></p>
@@ -194,7 +194,7 @@ export default function SavedPage() {
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col p-4 max-lg:pb-2">
                     <h3 className="display break-words text-3xl leading-none group-hover:text-accent">
-                      <Link href={`/maps?map=${encodeURIComponent(m.id)}`} aria-label={`${t.saved.open} ${m.name}`}>{m.name}<span className={cover} /></Link>
+                      <Link href={`/maps?map=${encodeURIComponent(m.id)}`} aria-label={t.saved.openName.replace("{name}", () => m.name)}>{m.name}<span className={cover} /></Link>
                     </h3>
                     <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm lg:mt-4 lg:grid lg:gap-1.5">
                       {m.counts.map((c) => (

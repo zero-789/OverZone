@@ -13,7 +13,7 @@ export default function EventBlock({ event: e, as: H = "h2" }: { event: FeedEven
     <section>
       <div className="mx-4 grid gap-7 rounded-xl bg-accent px-5 py-7 text-bg md:mx-10 md:grid-cols-2 md:gap-20 md:p-14 short:gap-10 short:p-6">
         <div className="flex flex-col items-start">
-          <H className="display text-balance text-[clamp(3rem,8vw,8rem)] leading-[0.93] short:text-5xl">{e.name}</H>
+          <H lang="en" className="display text-balance text-[clamp(3rem,8vw,8rem)] leading-[0.93] short:text-5xl">{e.name}</H>
           <p className="mt-6 max-sm:mt-3 short:mt-3 font-semibold">{e.info?.venue ? say(e.info.venue) : [say(e.region), eventDate(e.date)].filter(Boolean).join(", ")}</p>
           {e.placeholder && <p className="mt-1 text-sm font-bold">{t.feed.placeholder}</p>}
           <Link href={`/feed/${e.id}`} className="cta mt-8 max-sm:mt-5 short:mt-5 bg-bg! text-text! hover:text-accent!">{t.feed.review}</Link>
@@ -49,8 +49,8 @@ export default function EventBlock({ event: e, as: H = "h2" }: { event: FeedEven
         </div>
       </div>
       {teams.length > 0 && (
-        <div className="mt-4 overflow-hidden py-3 text-muted md:mt-10" role="group" aria-label={t.feed.teams}>
-          <div className="ticker display flex w-max text-2xl">
+        <div dir="ltr" className="mt-4 overflow-hidden py-3 text-muted md:mt-10" role="group" aria-label={t.feed.teams}>
+          <div lang="en" className="ticker display flex w-max text-2xl">
             {[0, 1, 2].map((n) => (
               <ul key={n} aria-hidden={n > 0} className="flex shrink-0">
                 {teams.map((x) => <li key={x.name} className="whitespace-nowrap px-7">{x.name}</li>)}

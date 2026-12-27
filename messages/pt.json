@@ -236,7 +236,7 @@
       },
       "back": {
         "name": "Nunca desista",
-        "line": "Você está atrás. Ótimo, agora eles relaxam."
+        "line": "Você está perdendo. Ótimo, agora eles relaxam."
       },
       "trash": {
         "name": "Trash talk",
@@ -361,7 +361,7 @@
     "pinHint": "Escolha um marcador em Ferramentas e toque no mapa. Toque em um marcador para removê-lo.",
     "circleHint": "Escolha um circle e toque no mapa. Arraste o centro de um circle para movê-lo. Os circles internos se movem junto e ficam dentro dele.",
     "markerLayer": "Marcadores",
-    "removeCircle": "Remover",
+    "removeCircle": "Remover C{n}",
     "placed": "Colocados",
     "style": "Estilo",
     "layerNames": {
@@ -719,6 +719,8 @@
     "onlineHint": "Pessoas com o OverZone aberto neste momento. Só você vê isto."
   },
   "saved": {
+    "openName": "Abrir {name}",
+    "deleteName": "Excluir {name}",
     "title": "Trabalho salvo",
     "updated": "Salvo em",
     "open": "Abrir",
@@ -1062,7 +1064,7 @@
     "wholeSet": "Todas as {n} partidas",
     "pickGame": "Escolher uma partida",
     "views": {
-      "overview": "Visão geral",
+      "overview": "Resumo",
       "games": "Partidas",
       "charts": "Gráficos",
       "players": "Jogadores",
@@ -1429,6 +1431,7 @@
     "Africa": "África",
     "EECA": "EECA",
     "Global": "Global",
+    "Host invite": "Convite do país-sede",
     "Indonesia": "Indonésia",
     "MENA": "MENA",
     "Malaysia": "Malásia",

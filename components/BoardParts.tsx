@@ -215,7 +215,7 @@ export function BoardOverlay({ b, view, size, bottom = 140 }: { b: Board; view: 
       )}
       {b.mode === "ruler" && b.points.length > 1 && (
         <p className="pointer-events-none absolute inset-x-4 top-3 z-10 mx-auto w-fit max-w-full rounded-lg border border-edge bg-black/85 px-4 py-1.5 text-sm font-bold text-text shadow-xl">
-          {Math.round(b.total)} m · ~{fmtTime(b.total / speeds.foot)} {t.map.onFoot} · ~{fmtTime(b.total / speeds.vehicle)} {t.map.byVehicle} ({t.map.approx})
+          <bdi>{Math.round(b.total)} m</bdi> · ~{fmtTime(b.total / speeds.foot)} {t.map.onFoot} · ~{fmtTime(b.total / speeds.vehicle)} {t.map.byVehicle} ({t.map.approx})
         </p>
       )}
       {(b.routing || b.mode === "place") && (

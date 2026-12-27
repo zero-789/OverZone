@@ -7,7 +7,7 @@ import type { Voice } from "@/lib/voices";
 // Every line is measured by its real ink, so a g or p never hangs into the line below, in any font.
 // tall = how high the block may be, as a part of its width. room = its greatest height as a CSS length: then the block gets narrower.
 let pen: CanvasRenderingContext2D | null = null;
-const css = (v: Voice) => `${v.italic ? "italic " : ""}${v.weight} 100px ${v.font.replace("var(--font-condensed)", getComputedStyle(document.documentElement).getPropertyValue("--font-condensed"))}`;
+const css = (v: Voice) => `${v.italic ? "italic " : ""}${v.weight} 100px ${`${v.font}, var(--font-arabic, sans-serif)`.replace(/var\((--[\w-]+)[^)]*\)/g, (_, x) => getComputedStyle(document.documentElement).getPropertyValue(x) || "sans-serif")}`;
 function measure(s: string, v: Voice) { pen ??= document.createElement("canvas").getContext("2d")!; pen.font = css(v); return pen.measureText(s); }
 
 // the split with the smallest widest line
@@ -47,7 +47,7 @@ export default function FitText({ parts, tall, room, voice, at = Infinity, hot =
   const luck = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return (x - Math.floor(x)).toFixed(2); }; // the same for the same letter
   return (<>
     {letters && <span className="sr-only">{text}</span>}
-    <span aria-hidden={letters} className="flex flex-col" style={{ containerType: "inline-size", maxWidth: room && `calc(${room} / ${high.toFixed(3)})`, fontFamily: voice.font, fontWeight: voice.weight, fontStyle: voice.italic ? "italic" : "normal" }}>
+    <span aria-hidden={letters} className="flex flex-col" style={{ containerType: "inline-size", maxWidth: room && `calc(${room} / ${high.toFixed(3)})`, fontFamily: `${voice.font}, var(--font-arabic, sans-serif)`, fontWeight: voice.weight, fontStyle: voice.italic ? "italic" : "normal" }}>
       {lines.map((l, row) => (
         <span key={l.from} className="block whitespace-nowrap leading-none" style={{ fontSize: `min(${voice.max}, ${size(l).toFixed(2)}cqw)`, marginTop: `${(voice.gap / 2 - l.top).toFixed(3)}em`, marginBottom: `${(voice.gap / 2 - l.low).toFixed(3)}em`, "--top": `${l.top.toFixed(3)}em`, "--low": `${l.low.toFixed(3)}em` } as React.CSSProperties}>
           {l.text.split(" ").map((x, i, all) => {

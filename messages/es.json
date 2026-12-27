@@ -236,7 +236,7 @@
       },
       "back": {
         "name": "Nunca te rindas",
-        "line": "Vas por detrás. Bien, ahora ellos se relajan."
+        "line": "Vas perdiendo. Bien, ahora ellos se relajan."
       },
       "trash": {
         "name": "Trash talk",
@@ -361,7 +361,7 @@
     "pinHint": "Elige un marcador en Herramientas y toca el mapa. Toca un marcador para quitarlo.",
     "circleHint": "Elige un circle y toca el mapa. Arrastra el centro de un circle para moverlo. Los circles interiores se mueven con él y se quedan dentro.",
     "markerLayer": "Marcadores",
-    "removeCircle": "Quitar",
+    "removeCircle": "Quitar C{n}",
     "placed": "Colocados",
     "style": "Estilo",
     "layerNames": {
@@ -719,6 +719,8 @@
     "onlineHint": "Personas que tienen OverZone abierto en este momento. Solo tú ves esto."
   },
   "saved": {
+    "openName": "Abrir {name}",
+    "deleteName": "Eliminar {name}",
     "title": "Trabajo guardado",
     "updated": "Guardado:",
     "open": "Abrir",
@@ -1429,6 +1431,7 @@
     "Africa": "África",
     "EECA": "EECA",
     "Global": "Global",
+    "Host invite": "Invitación del país anfitrión",
     "Indonesia": "Indonesia",
     "MENA": "MENA",
     "Malaysia": "Malasia",

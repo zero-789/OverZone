@@ -361,7 +361,7 @@
     "pinHint": "Araçlar'dan bir işaret seç, sonra haritaya dokun. Kaldırmak için işarete dokun.",
     "circleHint": "Bir circle seç, sonra haritaya dokun. Taşımak için circle'ın merkezini sürükle. İçteki circle'lar da onunla hareket eder ve içinde kalır.",
     "markerLayer": "İşaretler",
-    "removeCircle": "Kaldır",
+    "removeCircle": "Kaldır: C{n}",
     "placed": "Yerleştirilenler",
     "style": "Stil",
     "layerNames": {
@@ -719,6 +719,8 @@
     "onlineHint": "Şu anda OverZone'u açık olan kişiler. Bunu yalnızca sen görürsün."
   },
   "saved": {
+    "openName": "Aç: {name}",
+    "deleteName": "Sil: {name}",
     "title": "Kayıtlı çalışmalar",
     "updated": "Kaydedildi:",
     "open": "Aç",
@@ -1429,6 +1431,7 @@
     "Africa": "Afrika",
     "EECA": "EECA",
     "Global": "Küresel",
+    "Host invite": "Ev sahibi daveti",
     "Indonesia": "Endonezya",
     "MENA": "MENA",
     "Malaysia": "Malezya",

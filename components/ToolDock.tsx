@@ -129,7 +129,7 @@ export function StylePanel({ b }: { b: Board }) {
             {kind === "rings" && b.metric && (
               <div className="flex items-center gap-0.5 border-s border-line ps-3">
                 {ringSteps.map((v) => (
-                  <button key={v} onClick={() => draw.setRing(v)} className={chip(shownFill.step_m === v)}>{v} m</button>
+                  <button key={v} onClick={() => draw.setRing(v)} className={chip(shownFill.step_m === v)}><bdi>{v} m</bdi></button>
                 ))}
                 <NumBox value={shownFill.step_m} min={5} max={1000} label={t.map.customSize} onChange={draw.setRing} />
               </div>
