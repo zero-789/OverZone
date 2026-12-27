@@ -1020,7 +1020,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   const hint = carrying ? t.map.carryHint
     : draw.armed ? (linkable(draw.tool) && !oneUse ? t.map.chainHint : t.map.armedHint)
       : draw.tool !== "move" && draw.tool !== restTool ? (t.draw.hints as Record<string, string>)[draw.tool]
-        : mode === "place" ? (adding ? t.squad.addHint : t.squad.placeHint).replace("{name}", name)
+        : mode === "place" ? (adding ? t.squad.addHint : t.squad.placeHint).replace("{name}", () => name)
           : mode === "route" ? t.crew.routeHint
             : mode === "pin" ? t.map.pinHint
               : mode === "circle" ? t.map.circleHint

@@ -31,16 +31,16 @@ function lastOf(key: string, at: string): Last | null {
   return null;
 }
 
-const fill = (s: string, v: { elims: string; damage: string }) => s.replace("{elims}", v.elims).replace("{damage}", v.damage);
+const fill = (s: string, v: { elims: string; damage: string }) => s.replace("{elims}", () => v.elims).replace("{damage}", () => v.damage);
 const door = "group relative isolate flex flex-col justify-end overflow-hidden rounded-xl border border-line bg-panel p-5 max-sm:p-4 transition-colors hover:border-accent md:p-6 lg:[@media(max-height:700px)]:p-4";
 const quick = "relative z-10 inline-flex min-h-11 items-center rounded-lg border border-edge bg-bg/85 px-4 max-sm:px-3 font-bold transition-colors hover:border-accent hover:text-accent";
 const shade = "absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/55 to-transparent";
 
 function Name({ n, children }: { n: number; children: React.ReactNode }) {
   return (
-    <h2 className="display text-4xl leading-none group-hover:text-accent xl:text-5xl">
+    <h2 className="display text-4xl leading-none group-hover:text-accent xl:text-5xl max-sm:[html:not([lang=en])_&]:text-[1.65rem]">
       <Link href={doors[n]} aria-keyshortcuts={String(n + 1)}>{children}<span className="absolute inset-0 rounded-xl" /></Link>
-      <kbd aria-hidden className="absolute right-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
+      <kbd aria-hidden className="absolute end-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
     </h2>
   );
 }
@@ -122,7 +122,7 @@ export default function Start() {
         <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
           {mine.meet ? (
             // the damage of your last games
-            <div aria-hidden className="absolute bottom-0 left-[55%] right-5 top-16 max-md:left-4 max-md:right-4 max-md:opacity-25 -z-20 flex items-end gap-1 md:right-6 md:gap-1.5">
+            <div aria-hidden className="absolute bottom-0 start-[55%] [html:not([lang=en])_&]:md:start-[66%] end-5 top-16 max-md:start-4 max-md:end-4 max-md:opacity-25 -z-20 flex items-end gap-1 md:end-6 md:gap-1.5">
               {mine.meet.bars.map((v, i) => <span key={i} className="bar-up min-w-0 flex-1 bg-link/80" style={{ height: `${(v / Math.max(1, ...mine.meet!.bars)) * 100}%` }} />)}
             </div>
           ) : <Image src={card} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105" />}
@@ -135,7 +135,7 @@ export default function Start() {
         <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
           <Image src={mapArt.miramar} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover transition-transform duration-300 group-hover:scale-105" />
           <div className={shade} />
-          <ul className="mb-auto grid grid-cols-1 justify-items-start gap-1 pb-3 md:pr-10 max-md:[&>:nth-child(3)]:hidden short:[&>:nth-child(3)]:hidden">
+          <ul className="mb-auto grid grid-cols-1 justify-items-start gap-1 pb-3 md:pe-10 max-md:[&>:nth-child(3)]:hidden short:[&>:nth-child(3)]:hidden">
             {mine.plans.map((p) => <li key={p.id} className="max-w-full"><Link href={`/maps?plan=${encodeURIComponent(p.id)}`} className="relative z-10 block rounded-lg leading-snug [overflow-wrap:anywhere] border border-edge bg-bg/85 px-3 py-1 font-bold transition-colors hover:border-accent hover:text-accent">{p.name}</Link></li>)}
           </ul>
           <Name n={3}>{t.nav.saved}</Name>

@@ -50,13 +50,13 @@ export default function Lineup({ list, onOpen }: { list: Side[]; onOpen: (s: Sid
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
   return (
-    <ul ref={box} data-keys="slide" aria-label={t.stats.versus.players} onPointerDown={drag} onClickCapture={(e) => { if (dragged.current) { dragged.current = false; e.preventDefault(); e.stopPropagation(); } }}
+    <ul dir="ltr" ref={box} data-keys="slide" aria-label={t.stats.versus.players} onPointerDown={drag} onClickCapture={(e) => { if (dragged.current) { dragged.current = false; e.preventDefault(); e.stopPropagation(); } }}
       onPointerEnter={() => { rest.current = true; }} onPointerLeave={(e) => { if (e.pointerType === "mouse") rest.current = false; }} onFocus={() => { rest.current = true; }} onBlur={() => { rest.current = false; }}
-      className="flex min-w-0 cursor-grab select-none gap-3 overflow-x-auto overscroll-x-contain px-5 pb-5 active:cursor-grabbing md:px-7 md:pb-7 xl:py-6 lg:[@media(max-height:700px)]:py-4 xl:pl-0 [mask-image:linear-gradient(90deg,transparent,#000_1.5rem,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      className="flex min-w-0 cursor-grab select-none gap-3 overflow-x-auto overscroll-x-contain px-5 pb-5 active:cursor-grabbing md:px-7 md:pb-7 xl:py-6 lg:[@media(max-height:700px)]:py-4 xl:ps-0 [mask-image:linear-gradient(90deg,transparent,#000_1.5rem,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {list.map((s, i) => {
         const f = faceOf(s.id);
         return (
-          <li key={s.id} className={`group/card relative isolate flex h-64 max-sm:h-48 w-44 max-sm:w-36 shrink-0 flex-col justify-end overflow-hidden rounded-xl border bg-linear-to-b from-line/70 to-panel transition-colors hover:border-accent lg:[@media(max-height:700px)]:h-52 short:h-48 lg:[@media(max-height:700px)]:w-40 ${i ? "border-line" : "border-accent/70"} ${i || list.length < 4 ? "" : "xl:ml-4"}`}>
+          <li key={s.id} className={`group/card relative isolate flex h-64 max-sm:h-48 w-44 max-sm:w-36 shrink-0 flex-col justify-end overflow-hidden rounded-xl border bg-linear-to-b from-line/70 to-panel transition-colors hover:border-accent lg:[@media(max-height:700px)]:h-52 short:h-48 lg:[@media(max-height:700px)]:w-40 ${i ? "border-line" : "border-accent/70"} ${i || list.length < 4 ? "" : "xl:ms-4"}`}>
             <div className="absolute inset-x-1 bottom-14 top-3 -z-10 origin-bottom transition-transform duration-300 group-hover/card:scale-105"><Portrait face={f} /></div>
             <div className="bg-linear-to-t from-panel from-65% to-transparent px-3 pb-3 pt-9">
               <h3 className="display flex items-center gap-2 text-2xl leading-tight group-hover/card:text-accent"><Flag land={f.land} className="w-6" /><button onClick={() => onOpen(s)} className="min-w-0 truncate">{s.name}<span className="absolute inset-0" /></button></h3>

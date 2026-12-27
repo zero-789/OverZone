@@ -98,6 +98,7 @@ export const paths: Record<string, string[]> = {
   music: ["M9 18V5l11-2v13", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M17 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
   menu: ["M3 6h18", "M3 12h18", "M3 18h18"],
   voice: ["M4 5h16v11h-8l-5 4v-4H4Z", "M8 9h8", "M8 12h5"],
+  globe: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z", "M3 12h18", "M12 3c5 5 5 13 0 18", "M12 3c-5 5-5 13 0 18"],
   trash: ["M3 6h18", "M8 6V4h8v2", "M6 6l1 14h10l1-14"],
 };
 

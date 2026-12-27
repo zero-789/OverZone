@@ -10,7 +10,7 @@ import spawnData from "@/data/spawns.json";
 import { noSel } from "@/lib/board";
 import { type StoredMap, picked, useCustomMaps } from "@/lib/customMaps";
 import { exportView } from "@/lib/exportImage";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { layerColors, layerGlyph } from "@/lib/layers";
 import { maps, tileUrl } from "@/lib/maps";
 import { usePref } from "@/lib/prefs";
@@ -273,7 +273,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         stage: stageRef.current, hide: [baseRef.current, b.fxRef.current], mapId, picture: map.url,
         view: viewRef.current, size: sizeRef.current, name, title: named[mapId] ? `${map.name}, ${named[mapId]}` : map.name,
       });
-      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", inFolder || name));
+      setSaid((inFolder ? t.folder.image : t.plans.downloaded).replace("{name}", () => inFolder || name));
     } catch {
       setSaid(t.plans.noImage);
     } finally {
@@ -397,7 +397,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     const from = mapId, before = await custom.put(m);
     if (!before) switchMap(m.id);
     setMapStep({
-      text: (before ? t.map.mapChanged : t.map.mapAdded).replace("{name}", m.name), at: b.hist.now,
+      text: (before ? t.map.mapChanged : t.map.mapAdded).replace("{name}", () => m.name), at: b.hist.now,
       undo: async () => { if (before) return custom.put(before); switchMap(from); await custom.remove(m.id); },
     });
   };
@@ -405,7 +405,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
     const from = mapId;
     if (id === mapId) switchMap(maps[0].id);
     const before = await custom.remove(id);
-    if (before) setMapStep({ text: (isEmpty(onMap(b.hist.now, id)) ? t.map.mapRemoved : t.map.mapRemovedKept).replace("{name}", name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
+    if (before) setMapStep({ text: (isEmpty(onMap(b.hist.now, id)) ? t.map.mapRemoved : t.map.mapRemovedKept).replace("{name}", () => name), at: b.hist.now, undo: async () => { await custom.put(before); switchMap(from); } });
   };
   const undoMap = mapStep && mapStep.at === b.hist.now ? () => { setMapStep(null); void mapStep.undo(); } : null; // after a drawing, Undo is about the drawing again
   const dock = undoMap ? { ...b, draw: { ...b.draw, canUndo: true, undo: undoMap } } : b;
@@ -521,7 +521,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       {(mapForm !== null || lost) && <MapForm now={custom.list.find((m) => m.id === mapForm)} lost={lost} onSave={putMap} onClose={() => { picked.file = undefined; setMapForm(null); setWanted(undefined); }} />}
       {mapStep?.text && undoMap && (
-        <p role="status" className="float drop-in absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl py-1 pl-4 pr-1 max-sm:top-[4.25rem]">
+        <p role="status" className="float drop-in absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-3 rounded-xl py-1 ps-4 pe-1 max-sm:top-[4.25rem]">
           <span className="min-w-0 break-words">{mapStep.text}</span>
           <button onClick={undoMap} className="glow min-h-11 rounded-lg px-3 font-bold text-accent">{t.draw.undo}</button>
         </p>
@@ -530,13 +530,13 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
 
       {/* one strip at the top: the replay while it runs, or why the map does not move */}
       {replaying && tl && !(panelShown && tab === "replay") && (
-        <FloatBar saveKey="zxfps.replayBar" className="absolute left-1/2 top-3 z-30 max-lg:top-[4.75rem] float flex w-[min(31rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-2xl p-2 pl-0.5 max-sm:py-0.5 max-sm:pr-0.5 short:py-0.5">
+        <FloatBar saveKey="zxfps.replayBar" className="absolute left-1/2 top-3 z-30 max-lg:top-[4.75rem] float flex w-[min(31rem,calc(100%-1.5rem))] -translate-x-1/2 items-center gap-1 rounded-2xl p-2 ps-0.5 max-sm:py-0.5 max-sm:pe-0.5 short:py-0.5">
           <div className="min-w-0 flex-1"><Transport slim player={player} tl={tl} onPlay={playReplay} /></div>
           <IconBtn icon="close" label={`${t.replay.close} (Esc)`} onClick={player.stop} />
         </FloatBar>
       )}
       {locked && !replaying && !b.routing && mode !== "place" && (
-        <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg float py-1 pl-3 pr-1 text-sm max-md:top-16">
+        <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 rounded-lg float py-1 ps-3 pe-1 text-sm max-md:top-16">
           <Icon name="lock" className="size-4 text-accent" /> {t.map.lockedNote}
           <button onClick={() => setLocked(false)} className="glow rounded-md bg-accent px-3 py-1 font-bold text-bg">{t.map.unlock}</button>
         </div>
@@ -620,7 +620,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
         )}
         <div data-bars className="max-w-[calc(100vw-1.5rem)] rounded-xl float p-1">
           <Scroller>
-          <span className="flex gap-0.5 border-r border-line pr-0.5 sm:hidden">{homeBtn}{namesBtn}</span>
+          <span className="flex gap-0.5 border-e border-line pe-0.5 sm:hidden">{homeBtn}{namesBtn}</span>
             <IconBtn icon="vehicle" size={circleBtn} active={spawnsOn} label={tip(t.map.spawns, "spawns")}
               onClick={() => { const open = !spawnsOn || !vehOpen; setSpawnsOn(open); setVehOpen(open); if (open && phone) setPanelOpen(false); }} />
           <IconBtn icon={locked ? "lock" : "unlock"} size={circleBtn} active={locked}
@@ -629,7 +629,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
           <IconBtn icon="grid" size={circleBtn} active={showGrid} label={tip(t.map.grid, "grid")} onClick={() => setShowGrid(!showGrid)} />
           <IconBtn icon="layers" size={circleBtn} active={layersOpen} label={tip(t.map.layers, "layers")} onClick={() => { setLayersOpen(!layersOpen); setVehOpen(false); }} />
           {/* phones pinch, so the zoom buttons come last there */}
-          <span className="flex gap-0.5 border-l border-line pl-0.5 sm:hidden">{fullBtn}{zoomPair}</span>
+          <span className="flex gap-0.5 border-s border-line ps-0.5 sm:hidden">{fullBtn}{zoomPair}</span>
           </Scroller>
         </div>
       </div>
@@ -637,7 +637,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       {/* Compact floating window: drag by the title, F folds it */}
       <FloatWin saveKey="zxfps.mapWin" side="right" open={panelShown} onToggle={() => { aside.flip(); if (phone) setVehOpen(false); }}
         foldKey={panelKey} foldLabel={t.map.fold} openLabel={t.map.panel} tabs={tabs} tab={tab} onTab={(id) => setTab(id as Tab)}
-        title={<span className="display truncate pl-2 text-2xl leading-none max-sm:text-xl">{map.name}</span>}
+        title={<span className="display truncate ps-2 text-2xl leading-none max-sm:text-xl">{map.name}</span>}
         className={`transition-opacity duration-500 ${panelReady ? "opacity-100" : "pointer-events-none opacity-0"}`}>
                 {tab === "map" && (
                   <Section title={t.map.tabMap}>
@@ -645,14 +645,14 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                       {allMaps.map((m) => (
                         <div key={m.id} className="relative">
                           <button onClick={() => switchMap(m.id)} onPointerEnter={() => { if (!m.url) warmTiles(m.id, centredView(size), size); }} aria-pressed={m.id === mapId}
-                            className={`glow relative block h-20 w-full overflow-hidden rounded-lg text-left ${
+                            className={`glow relative block h-20 w-full overflow-hidden rounded-lg text-start ${
                               m.id === mapId ? "outline-2 -outline-offset-2 outline-accent" : ""
                             }`}>
                             <NextImage src={m.url ?? tileUrl(m.id, 0, 0, 0)} unoptimized alt="" fill sizes="96px" className="object-cover" />
                             <span className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
                             <span className="absolute inset-x-1.5 bottom-1">
                               <span className={`display block truncate text-lg leading-none ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>
-                              <span className="block text-xs text-text">{m.km}×{m.km} km</span>
+                              <span className="block text-xs text-text"><bdi>{m.km}×{m.km} km</bdi></span>
                             </span>
                           </button>
                           {m.url && (
@@ -683,7 +683,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                     {mapZones.length > 0 ? (
                       <div className="text-sm tabular-nums">
                         <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_2.75rem_5rem_1.25rem] items-end gap-x-1 pb-2 text-xs font-bold text-muted">
-                          <span className="pl-1">{t.map.zone}</span>
+                          <span className="ps-1">{t.map.zone}</span>
                           <span>{t.map.diameter}</span>
                           <span>{t.map.shown}</span>
                           <span>{t.map.closes}</span>
@@ -694,18 +694,18 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                             className={`grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_2.75rem_5rem_1.25rem] h-10 pointer-coarse:h-11 items-center gap-x-1 border-t border-line transition-colors ${
                               mode === "circle" && zone === p.z ? "bg-accent font-bold text-bg" : "hover:bg-line"
                             }`}>
-                            <span className="pl-1">C{p.z}</span>
-                            <span className="whitespace-nowrap">{p.d.toLocaleString("en-US")} m</span>
+                            <span className="ps-1">C{p.z}</span>
+                            <span className="whitespace-nowrap"><bdi>{p.d.toLocaleString(locale("en-US"))} m</bdi></span>
                             <span>{p.shown}</span>
                             <span className="whitespace-nowrap text-xs">{p.closes}</span>
-                            <span className="text-right">
+                            <span className="text-end">
                               {b.zones.some((c) => c.z === p.z) && (
-                                <button aria-label={`${t.map.removeCircle} C${p.z}`}
+                                <button aria-label={t.map.removeCircle.replace("{n}", String(p.z))}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     b.applyCircles((l) => l.filter((c) => !(c.map === mapId && c.z === p.z)));
                                   }}
-                                  className="rounded px-1 py-0.5 text-base leading-none hover:bg-black/20 pointer-coarse:-ml-6 pointer-coarse:text-right">
+                                  className="rounded px-1 py-0.5 text-base leading-none hover:bg-black/20 pointer-coarse:-ms-6 pointer-coarse:text-end">
                                   ×
                                 </button>
                               )}

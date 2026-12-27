@@ -83,7 +83,7 @@ console.log("board and replay: ok");
 
 // keys: defaults, a change, a key taken over, back to the default
 const sent = { ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
-const k = load("keymap", { "./useKeys": { keyOf: (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key) } });
+const k = load("keymap", { "./i18n": { t: { keys: { words: {} } } }, "./useKeys": { keyOf: (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key) } });
 assert.equal(k.findKey({}, "maps", k.comboOf({ ...sent, key: "p" })), "pen");
 assert.equal(k.findKey({}, "maps", k.comboOf({ ...sent, key: "P", shiftKey: true })), "pen");
 assert.equal(k.findKey({}, "maps", k.comboOf({ ...sent, key: "}", ctrlKey: true, shiftKey: true })), "front");

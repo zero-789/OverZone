@@ -140,7 +140,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
       {/* picked up: the border lights up while you drag */}
       <aside className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl float transition-[border-color] duration-150 group-data-drag:border-accent">
         <div data-head {...grip}
-          className="float-head flex h-12 max-sm:h-10 pointer-coarse:h-12 shrink-0 cursor-grab touch-none items-center gap-1 pl-1 pr-1 active:cursor-grabbing">
+          className="float-head flex h-12 max-sm:h-10 pointer-coarse:h-12 shrink-0 cursor-grab touch-none items-center gap-1 ps-1 pe-1 active:cursor-grabbing">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">{title}</div>
           {actions}
           <button onClick={onToggle} aria-expanded={open} aria-label={open ? foldLabel : openLabel}
@@ -155,7 +155,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
             <div role="tablist" className="flex shrink-0 border-y border-line">
               {tabs.map((x) => (
                 <button key={x.id} role="tab" aria-selected={tab === x.id} onClick={() => onTab(x.id)}
-                  className={`display flex-1 px-1 py-2 text-base transition-colors duration-150 ${
+                  className={`display flex-auto whitespace-nowrap px-1 py-2 text-base [html:is([lang=ar],[lang=ja])_&]:text-[0.8125rem] transition-colors duration-150 ${
                     tab === x.id ? "bg-accent text-bg" : "text-muted hover:bg-line hover:text-text"
                   }`}>
                   {x.label}
@@ -255,11 +255,11 @@ export function Section({ title, children, start = true }: { title: string; chil
 export function SwitchRow({ label, note, on, toggle, kbd }: { label: string; note?: string; on: boolean; toggle: () => void; kbd?: string }) {
   return (
     <button role="switch" aria-checked={on} onClick={toggle}
-      className="glow flex w-full items-center gap-3 rounded-md px-1.5 py-1.5 pointer-coarse:py-2.5 text-left text-sm font-bold">
+      className="glow flex w-full items-center gap-3 rounded-md px-1.5 py-1.5 pointer-coarse:py-2.5 text-start text-sm font-bold">
       <span className="flex-1">{label}{note && <span className="block text-xs font-normal text-muted">{note}</span>}</span>
       {kbd && <Kbd quiet>{kbd}</Kbd>}
       <span className={`relative h-5 w-9 rounded-full transition-colors ${on ? "bg-accent" : "bg-line"}`}>
-        <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${on ? "left-[1.125rem]" : "left-0.5"}`} />
+        <span className={`absolute top-0.5 size-4 rounded-full bg-white transition-all ${on ? "start-[1.125rem]" : "start-0.5"}`} />
       </span>
     </button>
   );

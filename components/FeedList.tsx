@@ -4,16 +4,16 @@ import Link from "@/components/Link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import feed from "@/data/feed.json";
-import { t } from "@/lib/i18n";
+import { say, t } from "@/lib/i18n";
 import { FeedEvent, inRegion, regionParent, tournaments } from "@/lib/tournaments";
 import EventBlock from "./EventBlock";
 import Icon from "./Icons";
 
 const events = [...(feed.events as FeedEvent[])].sort((a, b) => b.date.localeCompare(a.date));
-const names = t.feed.tournamentNames as Record<string, string>;
 const select = "h-11 rounded border border-line bg-panel px-3 text-text hover:border-muted";
 
 export default function FeedList() {
+  const names = t.feed.tournamentNames as Record<string, string>;
   // /feed?series=pmgc opens one tournament
   const series = useSearchParams().get("series");
   const [tour, setTour] = useState<string>(tournaments.find((x) => x.id === series)?.id ?? "all");
@@ -66,13 +66,13 @@ export default function FeedList() {
       </nav>
 
       <div className="flex flex-wrap items-center gap-3 px-4 py-6 max-sm:py-4 short:py-3 md:px-10">
-        {names[tour] && <p className="mr-4 font-semibold">{names[tour]}</p>}
+        {names[tour] && <p className="me-4 font-semibold">{names[tour]}</p>}
         <label className="sr-only" htmlFor="f-region">{t.feed.region}</label>
         <select id="f-region" className={select} value={region} onChange={(e) => setRegion(e.target.value)}>
           <option value="all">{t.feed.allRegions}</option>
           {tops.flatMap((top) => [
-            <option key={top} value={top}>{top}</option>,
-            ...kids(top).map((k) => <option key={k} value={k}>{`\u00a0\u00a0\u00a0${k}`}</option>),
+            <option key={top} value={top}>{say(top)}</option>,
+            ...kids(top).map((k) => <option key={k} value={k}>{`\u00a0\u00a0\u00a0${say(k)}`}</option>),
           ])}
         </select>
         {seasons.length > 0 && (
@@ -102,7 +102,7 @@ export default function FeedList() {
               <li key={`${x.id}${n}`} className="grid gap-x-8 gap-y-2 border-t border-line py-6 max-sm:py-4 md:grid-cols-[15rem_1fr] short:py-4">
                 <h3 className="display text-2xl" style={{ color: x.color }}>{x.label}{n ? ` ${t.feed.season} ${n}` : ""}</h3>
                 <ul className="flex flex-wrap gap-x-5 sm:gap-x-6 gap-y-1 sm:text-lg">
-                  {list.map((e) => <li key={e.id} title={e.name}>{e.region}</li>)}
+                  {list.map((e) => <li key={e.id} title={e.name}>{say(e.region)}</li>)}
                 </ul>
               </li>
             ))}

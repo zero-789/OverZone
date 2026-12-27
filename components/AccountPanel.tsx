@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "@/components/Link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { cloudFlush, cloudGet } from "@/lib/cloud";
 import { profilesOf } from "@/lib/faces";
 import { t } from "@/lib/i18n";
@@ -12,7 +13,7 @@ import { listPlans } from "@/lib/plans";
 import { listMeets, listPlayers } from "@/lib/stats";
 import Icon from "./Icons";
 
-const row = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left font-bold transition-colors hover:bg-line hover:text-accent";
+const row = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-start font-bold transition-colors hover:bg-line hover:text-accent";
 
 // Stats reads its start choices when it opens, so on Stats itself the page is loaded again
 const reopen = (url: string) => location.assign(url);
@@ -20,7 +21,7 @@ const reopen = (url: string) => location.assign(url);
 // What opens under your picture in the header. Only what is not in the header itself
 export default function AccountPanel({ email, user, onClose, onEdit, onLogOut, onDelete }: { email: string; user: Me; onClose: () => void; onEdit: (name: string) => void; onLogOut: () => void; onDelete: () => void }) {
   const [mine] = usePref("stats.me", ""), [, setAs] = usePref("stats.as", "team");
-  const router = useRouter(), path = usePathname();
+  const router = useRouter(), path = usePath();
   const players = listPlayers(), me = profilesOf(players, mine).me, name = user.name ?? players.find((p) => p.id === me)?.name ?? "";
   const drawn = (cloudGet("maps:history") as { h?: object } | undefined)?.h;
   const steps = [
@@ -31,7 +32,7 @@ export default function AccountPanel({ email, user, onClose, onEdit, onLogOut, o
   const done = steps.filter((s) => s.done).length, next = steps.find((s) => !s.done);
   return (
     <>
-      <button onClick={() => onEdit(name)} className="group mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-line">
+      <button onClick={() => onEdit(name)} className="group mb-2 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start transition-colors hover:bg-line">
         <Face name={name || email} img={user.img} className="size-14 text-3xl" />
         <span className="min-w-0 flex-1">
           <span className="display block truncate text-2xl leading-tight">{name || t.account.player}</span>
@@ -40,7 +41,7 @@ export default function AccountPanel({ email, user, onClose, onEdit, onLogOut, o
         </span>
       </button>
       {next && (
-        <button onClick={next.go} className="mb-2 w-full rounded-lg bg-line px-3 py-2.5 text-left transition-colors hover:text-accent">
+        <button onClick={next.go} className="mb-2 w-full rounded-lg bg-line px-3 py-2.5 text-start transition-colors hover:text-accent">
           <span className="flex justify-between gap-3 font-bold"><span>{next.text}</span><span className="text-accent">{done}/{steps.length}</span></span>
           <span aria-hidden className="mt-2 flex gap-1">{steps.map((s, i) => <span key={i} className={`h-1 flex-1 ${i < done ? "bg-accent" : "bg-edge"}`} />)}</span>
         </button>
@@ -50,7 +51,7 @@ export default function AccountPanel({ email, user, onClose, onEdit, onLogOut, o
       </div>
       <div className="border-t border-line pt-1.5">
         <button onClick={onLogOut} className={row}><Icon name="logout" className="size-5 shrink-0 text-muted" />{t.auth.logOut}</button>
-        <button onClick={onDelete} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-muted transition-colors hover:bg-line hover:text-red-400">{t.account.delete}</button>
+        <button onClick={onDelete} className="flex min-h-11 w-full items-center rounded-lg px-3 text-start text-sm text-muted transition-colors hover:bg-line hover:text-red-400">{t.account.delete}</button>
       </div>
     </>
   );

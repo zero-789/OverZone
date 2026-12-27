@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fitNames } from "@/lib/fitNames";
-import { t } from "@/lib/i18n";
+import { lang, locale, t } from "@/lib/i18n";
 import { circles, LiveMap as Live, phaseAt, phaseStart, startLiveMap, towns } from "@/lib/liveMap";
 import { pause, play, startsStill, useMotion, usePaused } from "@/lib/motion";
 import { useKeys } from "@/lib/useKeys";
@@ -83,20 +83,20 @@ export default function LiveMap({ controls = false, className = "" }: { controls
   });
 
   useEffect(() => {
-    const el = canvas.current!;
+    const el = canvas.current!, way = lang() === "ar" ? -1 : 1; // right to left: the headline stands on the other side
     const names = [...labels.current!.children] as HTMLElement[];
     // reading a width makes the browser lay the page out again: once per name is enough, after the letters are there
     const wide: number[] = [], widthOf = (i: number) => wide[i] || (document.fonts.status === "loaded" ? (wide[i] = names[i].offsetWidth) : names[i].offsetWidth);
     live.current = startLiveMap(el, {
       still: startsStill(controls),
-      shift: (wide) => (wide ? [controls ? 0.34 : 0.3, controls ? 0.02 : 0] : [0, controls ? 0.34 : 0]),
+      shift: (wide) => (wide ? [way * (controls ? 0.34 : 0.3), controls ? 0.02 : 0] : [0, controls ? 0.34 : 0]),
       onReady: () => setReady(true),
       onFrame: (time, project) => {
         const w = el.clientWidth, h = el.clientHeight;
         const left = w >= 768 ? 0.46 : 0; // the headline sits there
         const spots = towns.map((town, i) => {
           const p = project(town[1], town[2]);
-          const on = (controls || w >= 768) && p && p[0] > left && p[0] < 0.97 && p[1] > 0.06 && p[1] < (controls && w < 768 ? (h < 560 ? 0.12 : 0.4) : 0.84) && p[2] < 1.7;
+          const on = (controls || w >= 768) && p && (way > 0 ? p[0] > left && p[0] < 0.97 : p[0] > 0.03 && p[0] < 1 - left) && p[1] > 0.06 && p[1] < (controls && w < 768 ? (h < 560 ? 0.12 : 0.4) : 0.84) && p[2] < 1.7;
           return on ? { x: p[0] * w, y: p[1] * h, w: widthOf(i), h: 14, on: names[i].style.opacity === "1" } : null;
         });
         const room = fitNames(spots);
@@ -126,10 +126,10 @@ export default function LiveMap({ controls = false, className = "" }: { controls
           <span key={name} className="town absolute left-0 top-0 whitespace-nowrap opacity-0 transition-opacity duration-300">{name}</span>
         ))}
       </div>
-      {controls && <div className="absolute inset-0 bg-linear-to-t from-bg/90 via-bg/40 via-45% to-transparent to-70% md:bg-linear-to-r md:from-bg/75 md:via-bg/25 md:via-35% md:to-55%" />}
+      {controls && <div className="absolute inset-0 bg-linear-to-t from-bg/90 via-bg/40 via-45% to-transparent to-70% md:bg-linear-to-r rtl:md:bg-linear-to-l md:from-bg/75 md:via-bg/25 md:via-35% md:to-55%" />}
       {controls && (
         // not fully solid: some Chromium builds cut the canvas at the wrong end under a solid full-width bar
-        <div className="absolute inset-x-0 bottom-0 z-10 flex items-stretch bg-bg/99 text-text lg:left-auto lg:w-[36rem]">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-stretch bg-bg/99 text-text lg:start-auto lg:w-[36rem]">
           <button onClick={moving ? pause : play} aria-keyshortcuts="Space"
             className="flex w-14 shrink-0 flex-col items-center justify-center gap-1 bg-accent text-bg hover:bg-white">
             <span className="sr-only">{moving ? t.home.pause : t.home.play}</span><Icon name={moving ? "pause" : "play"} className="size-5" />
@@ -138,10 +138,10 @@ export default function LiveMap({ controls = false, className = "" }: { controls
           <div className="min-w-0 flex-1 px-4 pt-2.5">
             <p className="flex items-baseline justify-between gap-3 text-sm text-muted">
               <span className="shrink-0"><b className="display text-xl text-text">{phase < 0 ? t.home.drop : `${t.map.zone} ${zone.z}`}</b>
-                {phase >= 0 && <span className="ml-2 tabular-nums">{zone.d.toLocaleString("en-US")} m</span>}</span>
+                {phase >= 0 && <span className="ms-2 tabular-nums"><bdi>{zone.d.toLocaleString(locale("en-US"))} m</bdi></span>}</span>
               <span className="truncate tabular-nums">{phase < 0 ? t.home.example : `${t.home.closes} ${zone.closes}`}</span>
             </p>
-            <div {...hold} className="mt-1 flex cursor-pointer touch-pan-y select-none gap-1 pb-2">
+            <div dir="ltr" {...hold} className="mt-1 flex cursor-pointer touch-pan-y select-none gap-1 pb-2">
               {circles.map((c, i) => (
                 <button key={c.r} onClick={(e) => { if (!e.detail || !slid.current) jump(i); }} aria-label={`${t.home.jump} ${i + 1}`}
                   aria-pressed={phase === i} className="group flex h-7 flex-1 pointer-coarse:h-10 items-center gap-1.5">

@@ -86,7 +86,7 @@ export default function MapPanel({ maps, kinds }: { maps: PanelMap[]; kinds: str
           {kinds.map((k, i) => (
             <button key={k} aria-pressed={kind === k} onClick={() => setAt(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setAt(i); }}
               style={{ "--c": layerColors[k] } as React.CSSProperties}
-              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-left text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 short:h-10 short:text-xl transition-colors duration-200 hover:bg-panel ${going ? "turn" : ""} ${kind === k ? "bg-panel text-accent" : "text-text"}`}>
+              className={`pick-row display flex h-12 items-center gap-3 whitespace-nowrap px-2 text-start text-2xl max-sm:text-xl leading-none lg:[@media(max-height:700px)]:h-10 short:h-10 short:text-xl transition-colors duration-200 hover:bg-panel ${going ? "turn" : ""} ${kind === k ? "bg-panel text-accent" : "text-text"}`}>
               <span className="grid size-7 shrink-0 place-items-center rounded-full text-white" style={{ background: layerColors[k] }}><Glyph kind={k} className="size-4" /></span>
               {label(k)}
             </button>
