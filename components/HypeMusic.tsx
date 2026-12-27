@@ -5,7 +5,7 @@ import faces from "@/data/faces.json";
 import { t } from "@/lib/i18n";
 import { ofMood, ofStyle, search, styles, type Style } from "@/lib/audius";
 import { embed } from "@/lib/embeds";
-import { hear, setNet, tracks, useMix, type Mood, type Track } from "@/lib/mix";
+import { hear, setNet, tracks, useMix, type Mood, type Pages, type Track } from "@/lib/mix";
 import { addOwn, removeOwn, useOwn } from "@/lib/ownSongs";
 import Dialog from "./Dialog";
 import Icon from "./Icons";
@@ -54,7 +54,7 @@ function useFound(style: Style | null, q: string, mood: string) {
   return { ...(got.key === key ? got : { songs: [], more: false, state: "wait" as const }), next: () => load(got.state === "fail" ? page.current : page.current + 1) };
 }
 
-type Props = { mood: Mood; onMood: (m: Mood) => void; onMusic: (on: boolean) => void; onSkip: () => void; onTrack: (tr: Track, from?: Track[], style?: Style) => void; style: Style | null; links: string[]; onLink: (url: string, add?: boolean) => boolean; onUnlink: (key: string) => void; active?: string; volume: number; onVolume: (v: number) => void; color: string; onClose: () => void };
+type Props = { mood: Mood; onMood: (m: Mood) => void; onMusic: (on: boolean) => void; onSkip: () => void; onTrack: (tr: Track, from?: Track[], style?: Style, more?: Pages) => void; style: Style | null; links: string[]; onLink: (url: string, add?: boolean) => boolean; onUnlink: (key: string) => void; active?: string; volume: number; onVolume: (v: number) => void; color: string; onClose: () => void };
 export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, style, links, onLink, onUnlink, active, volume, onVolume, color, onClose }: Props) {
   const own = useOwn(), mix = useMix(), file = useRef<HTMLInputElement>(null), now = mix.now;
   const [tab, setTab] = useState<Mood>(mood), [pick, setPick] = useState(style), [text, setText] = useState(""), [say, setSay] = useState(""), [asked, setAsked] = useState(""), [url, setUrl] = useState("");
@@ -63,7 +63,7 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
   const songs: Track[] = web ? found.songs : own, end = useRef<HTMLButtonElement>(null);
   const sung = useRef(""), listId = q || (net && pick) || tab; // the list the music plays from
   useEffect(() => { if (web && sung.current === listId) setNet(songs); }, [web, songs, listId]); // "More songs" also goes into the music
-  const choose = (s: Track) => { setAsked(s.id); if (net || s.url) { sung.current = listId; onTrack(s, songs, net && !q ? pick! : undefined); } else { sung.current = ""; onTrack(s); } };
+  const choose = (s: Track) => { setAsked(s.id); if (net || s.url) { sung.current = listId; onTrack(s, songs, net && !q ? pick! : undefined, q ? (n, c) => search(q, n, c) : net ? (n, c) => ofStyle(pick!, n, c) : (n, c) => ofMood(tab, n, c)); } else { sung.current = ""; onTrack(s); } };
   // the end of the list comes near: the next songs are on their way
   const more = web && found.more && found.state === "ok", next = useRef(found.next);
   useEffect(() => { next.current = found.next; });
