@@ -535,7 +535,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     draw.setTool(draw.tool === id ? "move" : (id as Tool));
   };
   const busy = draw.tool !== "move" || mode !== "move"; // some tool is in hand
-  const using = busy && draw.tool !== restTool; // one that you took yourself
+  const using = mode === "place" || mode === "route" || (busy && draw.tool !== restTool); // one that you took yourself
   const rest = () => { resetModes(); draw.setTool(restTool); };
   const finishRoute = () => {
     setRouting(null);

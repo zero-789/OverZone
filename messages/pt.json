@@ -527,7 +527,10 @@
     "place": "Colocar",
     "remove": "Remover",
     "placeHint": "Toque no mapa para colocar ali: {name}.",
-    "addHint": "Toque no mapa para {name} e toque de novo para o próximo. Pressione Enter ou Esc quando terminar."
+    "addHint": "Toque no mapa para {name} e toque de novo para o próximo. Pressione Enter ou Esc quando terminar.",
+    "logo": "Logo do time",
+    "face": "Foto do jogador",
+    "camera": "Tirar foto"
   },
   "replay": {
     "title": "Replay",
@@ -639,21 +642,26 @@
     "travel": "Modo de deslocamento",
     "foot": "A pé",
     "vehicle": "Vehicle",
-    "save": "Salvar na biblioteca",
+    "save": "Salvar na minha conta",
     "saved": "Salvo",
-    "library": "Salvo neste dispositivo",
-    "libraryEmpty": "Salve um nome, uma cor e um logo com o marcador e adicione de novo com um toque em qualquer visita.",
-    "addSaved": "Adicionar ao mapa",
-    "forget": "Remover da biblioteca",
+    "addSaved": "Adicionar {name} ao mapa",
+    "forget": "Apagar {name} da minha lista",
     "routeHint": "Toque no mapa para adicionar checkpoints. Segure Shift para manter o mesmo número. Para terminar, toque de novo no último, pressione Enter ou Concluir.",
     "addDone": "Terminar de colocar",
-    "number": "Número do checkpoint"
+    "number": "Número do checkpoint",
+    "mine": "Meus jogadores",
+    "mineEmpty": "Dê um nome ou uma foto a um jogador e ele fica salvo na sua conta. Da próxima vez, toque nele aqui e depois no mapa.",
+    "edit": "Editar",
+    "showAll": "Ver todos ({n})",
+    "onMap": "{name} está no mapa. Selecionar"
   },
   "rivals": {
     "tab": "Rivais",
     "title": "Times rivais",
     "add": "Adicionar time",
-    "help": "Adicione um time e toque no mapa uma vez para cada um. Dê a ele um logo e uma cor, depois desenhe a rota checkpoint por checkpoint."
+    "help": "Adicione um time e toque no mapa uma vez para cada um. Dê a ele um logo e uma cor, depois desenhe a rota checkpoint por checkpoint.",
+    "mine": "Meus times",
+    "mineEmpty": "Dê um nome ou um logo a um time e ele fica salvo na sua conta. Da próxima vez, toque nele aqui e depois no mapa."
   },
   "auth": {
     "logIn": "Entrar",
@@ -954,24 +962,26 @@
   },
   "folder": {
     "title": "Backup",
-    "text": "Guarde uma cópia dos seus mapas, estratégias e estatísticas em uma pasta deste computador. Ela se atualiza sozinha.",
+    "text": "Guarde uma cópia dos seus mapas, estratégias, times, jogadores e estatísticas em uma pasta deste computador. Ela se atualiza sozinha.",
     "on": "Último backup: {time}. Os arquivos que você exclui no site continuam na pasta.",
     "saving": "Fazendo backup do seu trabalho",
     "ask": "Seu navegador precisa de permissão para usar esta pasta de novo.",
-    "noFolder": "Baixe seus mapas, estratégias e estatísticas em um arquivo ZIP. Para backup automático, use o Chrome ou o Edge em um computador.",
+    "noFolder": "Baixe seus mapas, estratégias, times, jogadores e estatísticas em um arquivo ZIP. Para backup automático, use o Chrome ou o Edge em um computador.",
     "choose": "Escolher pasta",
     "allow": "Permitir",
     "now": "Fazer backup agora",
     "change": "Trocar pasta",
     "stop": "Desativar",
-    "download": "Baixar backup",
+    "download": "Baixar ZIP",
     "open": "Abrir arquivo",
-    "openHelp": "Escolha um arquivo de estratégia. Ele abre no próprio mapa e fica em Salvos.",
-    "opened": "{n} estratégias foram adicionadas.",
-    "badFile": "Isso não é um arquivo de estratégia do OverZone.",
+    "openHelp": "Escolha um arquivo de estratégia ou um backup em ZIP. A estratégia abre no próprio mapa e fica em Salvos.",
+    "badFile": "Isso não é um arquivo de estratégia nem um backup ZIP do OverZone.",
     "empty": "Ainda não há nada para o backup.",
     "failed": "Não foi possível gravar na pasta. Verifique se ela ainda existe e tente de novo.",
-    "image": "Salvo na sua pasta: Maps\\{name}"
+    "image": "Salvo na sua pasta: Maps\\{name}",
+    "upload": "Importar ZIP",
+    "imported": "Pronto. Estratégias: {plans}. Times e jogadores: {people}.",
+    "nothingNew": "Você já tem tudo o que está neste arquivo."
   },
   "stats": {
     "title": "Estatísticas",

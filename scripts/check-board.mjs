@@ -147,6 +147,23 @@ console.log("strategies: ok");
 // Simulated circles: each inside the one before, inside the map, and the last one all on land
 const { zones } = load("zones");
 const land = JSON.parse(readFileSync(new URL("../data/land.json", import.meta.url), "utf8"));
+// the backup: what zip() writes, unzip() reads; also when a computer packed it again
+const { deflateRawSync } = await import("node:zlib");
+const { zip } = load("excel"), { unzip } = load("unzip", { "./plans": p });
+const packed = zip([["Teams and players.json", '{"people":[]}'], ["Stats/x.csv", "a"], ["Maps/é.json", "{}"]]);
+assert.deepEqual(await unzip(new Blob([packed]), (n) => n.endsWith(".json")), [["Teams and players.json", '{"people":[]}'], ["Maps/é.json", "{}"]]);
+const tight = (() => { // one file, deflated
+  const name = Buffer.from("a.json"), body = deflateRawSync(Buffer.from('{"a":1}')), h = Buffer.alloc(30), c = Buffer.alloc(46), e = Buffer.alloc(22);
+  h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 8); h.writeUInt16LE(name.length, 26);
+  c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(8, 10); c.writeUInt32LE(body.length, 20); c.writeUInt16LE(name.length, 28);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(1, 10); e.writeUInt32LE(30 + name.length + body.length, 16);
+  return Buffer.concat([h, name, body, c, name, e]);
+})();
+assert.deepEqual(await unzip(new Blob([tight]), () => true), [["a.json", '{"a":1}']]);
+await assert.rejects(unzip(new Blob(["not a zip, only some text"]), () => true));
+assert.equal(p.cleanPhoto("https://example.com/x.png"), undefined, "a logo is a picture, never an address");
+console.log("backup zip: ok");
+
 const sim = load("simulate", { "@/data/land.json": { default: land, __esModule: true } });
 assert.ok(sim.landShare("erangel", 0.05, 0.95, 0.02) === 0 && sim.landShare("erangel", 0.45, 0.5, 0.01) === 1, "sea and Pochinki");
 for (const map of ["erangel", "miramar", "rondo"]) {
