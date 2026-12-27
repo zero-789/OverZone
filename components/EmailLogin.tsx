@@ -1,11 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase/client";
 import { Msg, field, primary, second } from "./AuthCard";
 
 const DIGITS = 6; // the same number as "Email OTP Length" in Supabase
+const WAIT = 30; // seconds until a new code: the same as "Minimum interval per user" in Supabase
 
 // Login without a password: email, then the code from that email. A new email gets an account.
 // onStep: the login page hides Google while the code is asked
@@ -16,6 +17,13 @@ export default function EmailLogin({ next, onStep }: { next: string; onStep: (co
   const box = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState({ text: "", ok: false });
+
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const id = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
 
   const run = async (job: () => Promise<{ text: string; ok: boolean } | null>) => {
     setBusy(true);
@@ -28,11 +36,14 @@ export default function EmailLogin({ next, onStep }: { next: string; onStep: (co
 
   const send = () => run(async () => {
     const { error } = await supabase().auth.signInWithOtp({ email });
-    if (error) return { text: error.status === 429 ? t.auth.tooMany : t.auth.sendFailed, ok: false };
+    // asked again too early: Supabase names the seconds left, and the code it sent just before still works
+    const left = Number(error?.message.match(/after (\d+) second/)?.[1] ?? 0);
+    if (error && !left) return { text: error.status === 429 ? t.auth.tooMany : t.auth.sendFailed, ok: false };
+    setWait(left || WAIT);
     setSent(true);
     setCode("");
     onStep(true);
-    return { text: t.auth.codeSent, ok: true };
+    return { text: left ? t.auth.codeJustSent : t.auth.codeSent, ok: true };
   });
 
   const check = (token: string) => {
@@ -78,7 +89,7 @@ export default function EmailLogin({ next, onStep }: { next: string; onStep: (co
       <Msg text={msg.text} ok={msg.ok} />
       <button disabled={busy} className={primary}>{busy ? t.auth.wait : t.auth.logIn}</button>
       <div className="flex justify-between text-sm text-link">
-        <button type="button" disabled={busy} onClick={() => void send()} className="min-h-11">{t.auth.newCode}</button>
+        <button type="button" disabled={busy || wait > 0} onClick={() => void send()} className="min-h-11 tabular-nums disabled:text-muted">{wait ? t.auth.newCodeIn.replace("{n}", String(wait)) : t.auth.newCode}</button>
         <button type="button" disabled={busy} onClick={() => { setSent(false); onStep(false); setMsg({ text: "", ok: false }); }} className="min-h-11">{t.auth.changeEmail}</button>
       </div>
     </form>
