@@ -17,7 +17,10 @@ for (const q of quotes) {
   assert(!q.pic || faces[q.pic], `${q.id}: no picture ${q.pic}`);
 }
 for (const k of Object.keys(h.topics)) if (k !== "auto") assert(quotes.filter((q) => q.c === k || q.k?.includes(k)).length >= 15, `${k}: too few quotes`);
-for (const q of quotes) for (const k of q.k ?? []) assert(h.topics[k], `${q.id}: unknown topic ${k}`);
+for (const q of quotes) {
+  for (const k of q.k ?? []) assert(h.topics[k] && k !== q.c, `${q.id}: unknown or double topic ${k}`);
+  assert(h.topics[q.c] || q.k?.length, `${q.id}: in no section, so it never plays`);
+}
 for (const [id, f] of Object.entries(faces)) assert(has(`faces/${id}.webp`) && has(`faces/s/${id}.webp`) && f.r && f.by && /^[234]\.0$/.test(f.lic) && f.url.startsWith("https://commons.wikimedia.org/"), `picture ${id}`);
 for (const m of music) assert(has(`music/v1/${m.id}.mp3`) && m.a && m.bpm > 60 && m.bars % 4 === 0 && /^[34]\.0$/.test(m.by) && m.p && Array.isArray(m.st), `song ${m.id}`);
 

@@ -1267,7 +1267,7 @@
             "Google handles the login with Google. For a login by email, a mail service gets your email address to send you the code.",
             "YouTube plays the videos on Map Feed, and on Motivation the YouTube playlists you add yourself. Then YouTube gets your IP address and may store its own data in your browser.",
             "Spotify and Apple Music play your own playlists on Motivation. Only when you add one, Spotify or Apple gets your IP address and may use cookies and its own data in your browser. OverZone gets nothing from them.",
-            "Audius is the big music library on Motivation. When you open \"Choose music\", search there or play one of its songs, and when you come back to the style you picked last, Audius gets your IP address and what you searched for.",
+            "Audius is the big music library on Motivation. When you open \"Choose music\", search there or play one of its songs, when you come back to the style you picked last, and when the music is on and you have heard most of our own songs, Audius gets your IP address and what you searched for.",
             "These companies can keep the data in other countries than yours."
           ]
         ],

@@ -7,7 +7,7 @@ import faces from "@/data/faces.json";
 import { t } from "@/lib/i18n";
 import { embed, type Embed } from "@/lib/embeds";
 import { after, auto, byId, lap, look, one, PHOTOS, remember, timing, topics, type Quote, type Scene, type TopicId } from "@/lib/journey";
-import { beatNow, pause, play, playTrack, setMood, setNet, setOpen, setVolume, speedNow, step, tracks, useMix, warm, type Mood, type Track } from "@/lib/mix";
+import { beatNow, pause, play, playTrack, setMood, setNet, setOpen, setVolume, speedNow, step, tracks, useMix, warm, type Mood, type Pages, type Track } from "@/lib/mix";
 import { useMoving } from "@/lib/motion";
 import { slowNet } from "@/lib/net";
 import { loadOwn } from "@/lib/ownSongs";
@@ -56,7 +56,7 @@ export default function Hype() {
     setMood((pref.mood in h.moods && pref.mood !== "mine" ? pref.mood : "game") as Mood);
     if (!slowNet()) warm();
     const c = new AbortController(), style = pref.style as Style; // the style of the last visit takes over after the first song, so nobody waits for it
-    if (style in styles) ofStyle(style, 0, c.signal).then((r) => { if (!chosen.current) setNet([...tracks.filter((x) => x.st?.includes(style)), ...r.songs], true); }, () => {});
+    if (style in styles) ofStyle(style, 0, c.signal).then((r) => { if (!chosen.current) setNet([...tracks.filter((x) => x.st?.includes(style)), ...r.songs], (n, s) => ofStyle(style, n, s)); }, () => {});
     return () => { c.abort(); pause(true); }; // music belongs to this page only
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, with what was saved
   }, []);
@@ -145,7 +145,7 @@ export default function Hype() {
   const wish = (on: boolean) => { setOn(on); if (!on) return; arm(); setAsked(true); if (!touch && pref.volume < 0.05) setPref({ ...pref, volume: 0.5 }); }; // arm: iPhones want the sound started inside the tap
   const setMusic = (on: boolean) => { setRun(on); if (on) { setPlayer(null); wish(true); } };
   const song = (by: 1 | -1) => { setMusic(true); step(by); };
-  const toTrack = (tr: Track, from?: Track[], style?: Style) => { chosen.current = true; setMusic(true); setPref({ ...pref, style: style ?? "", ...(!from && { mood: tr.set }) }); playTrack(tr, from); };
+  const toTrack = (tr: Track, from?: Track[], style?: Style, more?: Pages) => { chosen.current = true; setMusic(true); setPref({ ...pref, style: style ?? "", ...(!from && { mood: tr.set }) }); playTrack(tr, from, more); };
   const pickMood = (m: Mood) => { chosen.current = true; setMusic(true); setPref({ ...pref, mood: m, style: "" }); setMood(m); play(); };
   const toLink = (url: string, add = false) => { const e = embed(url); if (e) { setPlayer(e); setRun(true); setOn(true); setPanel(""); } if (e && add) setPref({ ...pref, links: [e.key, ...pref.links.filter((x) => x !== e.key)].slice(0, 20) }); return !!e; };
   const silent = !music || mix.blocked, mute = () => { if (silent && !player) setRun(true); wish(silent); }; // blocked = the browser wants a click or key first
