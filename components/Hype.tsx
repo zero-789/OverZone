@@ -209,9 +209,11 @@ export default function Hype() {
       <HypeTopics topic={scene.auto ? "auto" : scene.topic} colors={colors} photos={PHOTOS} run={goes ? `${(timing(scene, speed).bars * 240) / speed}s` : null} round={i} onPick={toTopic} />
 
       <div className="hype-bar">
-        <span className="contents max-sm:hidden"><Round icon="prev" label={h.before} run={() => song(-1)} k="B" /></span>
-        <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
-        <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
+        <span dir="ltr" className="flex items-center gap-[inherit]">
+          <span className="contents max-sm:hidden"><Round icon="prev" label={h.before} run={() => song(-1)} k="B" /></span>
+          <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
+          <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
+        </span>
         <Round icon={silent ? "mute" : "volume"} label={silent ? h.unmute : h.mute} run={mute} k="M" on={silent && asked} />
         <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="me-2 w-24 accent-[var(--c)] max-lg:hidden" />
         <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose relative">

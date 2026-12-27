@@ -2,7 +2,7 @@
 
 Read only the part your task touches. Checked against the code on 2026-12-24. If the code and this file differ, the code wins: fix the line here.
 
-## Look (app/globals.css, app/layout.tsx)
+## Look (app/globals.css, app/[lang]/layout.tsx)
 - Fonts through next/font: Barlow (400, 500, 600) for text, Barlow Condensed 700 (`.display`) for headings, names, tabs and numbers. `font-bold` is 600. Sentence case.
 - `.cta` is the one main action of a page. Big solid colour blocks (amber event, blue "own video") carry the energy; no glow, no glass, no card grids.
 - Theme tokens hold the colours, one corner style and one shadow. Tool panels are solid.
@@ -27,9 +27,20 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Art in public/live: erangel.webp (whole map), erangel-close.webp (x 0.48-0.80, y 0.30-0.62, for the late circles; loaded from circle 1 on, never under 768 px), still.webp (shown before loading and without WebGL2). All are graded copies of the tiles.
 - It stops when off screen or in a hidden tab, and lowers its own resolution on slow devices. Reduced motion gets a still frame; the circle buttons still work.
 
+## Languages (lib/langs.ts, lib/i18n.ts, messages/)
+- English, Arabic, Spanish, Korean, Japanese, Turkish, Portuguese. The addresses stay the same: proxy.ts shows app/[lang]/... by the cookie "oz-lang". `?lang=ar` on any address sets the cookie and goes on without it. The button is components/LangButton.tsx.
+- A new page goes in app/[lang]/, and its first path part in PAGES in proxy.ts. Every other address gets our own 404 page.
+- Every new text goes in all 7 files in messages/. `node scripts/check-languages.mjs` finds what is missing.
+- PUBG words stay in English in every language: maps, places, vehicles, weapons, finishes, damage, spawn, circle, drop, scrim, rotation. So do the quotes on Motivation. It is "Finishes", never "Elims"; the screenshot reader still knows the game's own "Eliminations".
+- Never glue a text and a name together: write one text with a place in it ("Open {name}"), because the word order differs. A number with an English word after it goes in <bdi>.
+- `t` can be read inside a component or a function, never at the top of a file: there the language is not known yet. Server components use getT().
+- Browser text comes from /i18n/<language> before the page starts, so only one language is loaded.
+- Arabic runs from right to left. Use ms-, me-, ps-, pe-, start-, end-, text-start, never left and right. Maps, drawings, players, charts and the news line stay left to right (dir="ltr").
+- Terms and Privacy say that the English version counts.
+
 ## Pages
 - Home keys (lib/useKeys.ts), only while the part is on screen: 1-5 jump to a circle, the Maps page letters pick a tool.
-- Home (app/page.tsx): LiveMap (Space = play and pause, 1-5 = circles, while it is on screen; the bars are one slider for mouse and finger), MapPanels (picks the spots from spawns.json) with MapPanel (one set of buttons for three maps, Maps page badges; pointing magnifies x2 around the mouse and shows spotInfo from lib/spawns.ts; kinds take turns, wait while you point, and go on soon after: useTurns in lib/motion.ts, also for the players in StatsShow), ToolShow (loads HomeBoard when near: useDrawing, DrawingShapes and dock buttons of the Maps page on Pochinki, space in metres, nothing saved; an example plan draws itself first and clears when the visitor picks a tool or draws; the key list beside it is a portal, each tool has its own colour, sample stroke and a line that fills while the example uses it), EventBlock (newest event with games), SiteFooter (no socials, company or contact: one-person project).
+- Home (app/[lang]/page.tsx): LiveMap (Space = play and pause, 1-5 = circles, while it is on screen; the bars are one slider for mouse and finger), MapPanels (picks the spots from spawns.json) with MapPanel (one set of buttons for three maps, Maps page badges; pointing magnifies x2 around the mouse and shows spotInfo from lib/spawns.ts; kinds take turns, wait while you point, and go on soon after: useTurns in lib/motion.ts, also for the players in StatsShow), ToolShow (loads HomeBoard when near: useDrawing, DrawingShapes and dock buttons of the Maps page on Pochinki, space in metres, nothing saved; an example plan draws itself first and clears when the visitor picks a tool or draws; the key list beside it is a portal, each tool has its own colour, sample stroke and a line that fills while the example uses it), EventBlock (newest event with games), SiteFooter (no socials, company or contact: one-person project).
 - FeedList.tsx: tournament, region and season filters (regionParent, inRegion in lib/tournaments.ts). Events with games use EventBlock; the rest are grouped by tournament and season. `/feed?series=pmgc` opens one tournament.
 - Saved: Maps (one card per map; all maps are one row, so deleting a map edits that row) and Strategies. Nothing from Map Feed (mohammed asked for this); drawings on a video still come back when that game is opened. BoardPreview.tsx draws each board small.
 - `/feed/<id>?day=2&game=3` opens that game. `/maps?map=rondo` opens that map once.
@@ -71,7 +82,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - StrategyMenu.tsx (top left): save, open, download, share. lib/plans.ts: a strategy = one map's objects under a name, saved as "plan:<id>" in the boards table. A share link holds the whole strategy after `/plan#` (packed, no pictures); unpackPlan checks every value because anyone can write a link. /plan is public, needs no account, and hands the strategy to Maps through sessionStorage.
 - Downloaded images: only the map part of the screen, JPEG, at most 9 megapixels, with a strip for the site name and the map rights (lib/exportImage.ts).
 - Coordinates at the bottom left: grid square and metres from the top left corner of the map, written straight to the DOM.
-- Page to page: the new page is there at once with a short fade of light (app/template.tsx). No crossfade: it ghosted and stretched. Nothing may be blank in between: CloudGate and Saved start from what is already loaded. Map to map is a 0.2 s crossfade (switchMap in MapViewer.tsx).
+- Page to page: the new page is there at once with a short fade of light (app/[lang]/template.tsx). No crossfade: it ghosted and stretched. Nothing may be blank in between: CloudGate and Saved start from what is already loaded. Map to map is a 0.2 s crossfade (switchMap in MapViewer.tsx).
 - Your own maps: MapForm.tsx (the user picks a square part of any picture), lib/customMaps.ts, IndexedDB "zxfps.maps". Add, change and remove can be undone (`undoMap` in MapViewer.tsx) until the next drawing. The picture is on one device only, its drawings are in the account: Saved says so when the picture is missing, and opening it asks for the picture again under the same id (`lost` in MapViewer.tsx). Always a square, so saving and downloading work like on Erangel.
 - From 1440 px the icon bar stands in line with the tools and the zoom buttons are on the left, so the side window never covers them.
 
@@ -99,7 +110,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Every game and Form (StatsCharts.tsx): a click or a finger keeps a game, GameLine names it above the chart, and that name opens the game in its scrim or tournament (openGame in Stats.tsx, Games tab).
 - Tabs on an inner page: Overview, Charts, Games, Players, Compare (StatsCompare.tsx, StatsShape.tsx). Every chart is on Charts, with its own lists for the player and the number. Export, Edit and Paste are in the ... menu (StatsMenu.tsx). A phone shows four numbers of the table at a time. "Just me" (pref stats.as) hides everyone else: only your games and your row, no Players tab, own rows in the CSV. Players are sorted by the game's own rating, no made-up score. StatsShow.tsx is the section on Home.
 - Rows in the boards table: "scrim:<id>" (one scrim or tournament with its games, date per game) and "players". Same scrim = same name and day; a tournament = same name on any day.
-- For the whole team: elims, assists, damage, healed, rescues and recalls are added up, survived is the last player alive, rating is the average.
+- For the whole team: finishes, assists, damage, healed, rescues and recalls are added up, survived is the last player alive, rating is the average.
 - Pages: /stats is the front page (StatsHub.tsx), /stats/scrims and /stats/tournaments are Stats.tsx and never mix. /stats/edit (StatsEdit.tsx) is the only place to change or delete anything: no edit buttons on the other pages. Month, day, scrim and game are in the address (history.pushState), so Back and a refresh keep them. When (month, day or scrim), map and game are lists in one row that stays in every view; arrow keys step through the games.
 - Compare: setsOf() in StatsCompare.tsx makes every side you can pick (games, days, scrims by name, tournaments, months, maps) from all your games, not only this month. Scrims and tournaments are never added up in one side. They are all behind "Games and days"; the lists mix freely. The map still filters. "Player vs team" puts a player next to a team per player (EACH in lib/stats.ts: its numbers divided by the players on the card) or next to the whole team, and says which share of the damage was theirs. "Just me" has it too, as "Me vs team".
 - Export (StatsExport.tsx): the user picks the parts (all games, compare, charts, players) and Excel or CSV; prefs stats.exportOff and stats.exportCsv. lib/statsSheets.ts makes the tables, lib/excel.ts writes the .xlsx with real charts and the ZIP, no package. The export takes the two sides from useCompare() in StatsCompare.tsx.
@@ -137,7 +148,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - next.config.ts holds the CSP: frame-src youtube-nocookie, img-src blob:.
 
 ## Checks
-- `npx tsc --noEmit`, `npm run lint`, `node scripts/check-board.mjs`, `node scripts/check-stats.mjs`, `node scripts/check-moments.mjs`, `npm run build`.
+- `npx tsc --noEmit`, `npm run lint`, `node scripts/check-board.mjs`, `node scripts/check-stats.mjs`, `node scripts/check-motivation.mjs`, `node scripts/check-languages.mjs`, `npm run build`.
 - To see Maps and Feed without an account, use a scratch copy without proxy.ts and with dummy Supabase env values.
 
 ## Speed and screens
