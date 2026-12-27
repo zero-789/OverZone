@@ -638,32 +638,19 @@
     "logInFor": "Log in to open {page}",
     "feedAlt": "Pochinki from above with example arrows drawn on it",
     "savedAlt": "An example plan on each of the three maps",
-    "signUp": "Create account",
-    "signUpTitle": "Create your account",
-    "resetTitle": "Reset your password",
-    "forgot": "Forgot password?",
     "email": "Email",
-    "password": "Password",
-    "newPassword": "New password (8+ characters)",
-    "repeatPassword": "Repeat password",
     "or": "or",
     "google": "Continue with Google",
     "inApp": "Google does not allow a login here. Open {site} in Safari or Chrome.",
     "googleFailed": "Google sign-in didn't finish. Try again.",
-    "wrongLogin": "Email or password is wrong.",
-    "noAccount": "New here?",
-    "haveAccount": "Have an account?",
     "sendCode": "Send code",
+    "code": "Code from the email",
+    "newCode": "Send a new code",
+    "noConnection": "That didn't work. Check your internet and try again.",
     "codeSent": "Code sent. Check your inbox and spam folder.",
-    "codeTo": "Enter the 6-digit code we sent to",
-    "verify": "Verify code",
+    "codeTo": "Enter the code we sent to",
     "badCode": "That code is wrong or expired.",
     "changeEmail": "Use a different email",
-    "savePassword": "Save password and continue",
-    "shortPassword": "Use at least 8 characters.",
-    "mismatch": "The passwords don't match.",
-    "weakPassword": "That password is too easy to guess. Try a longer one.",
-    "saveFailed": "Couldn't save the password. Try again.",
     "sendFailed": "Couldn't send the code. Check the email and try again.",
     "tooMany": "Too many tries. Wait a few minutes and try again.",
     "wait": "Please wait…",
@@ -672,6 +659,7 @@
     "logOutUnsaved": "Your latest changes could not be saved. Log out and lose them?",
     "retry": "Try again",
     "slow": "Your internet is slow. Still loading your saved work.",
+    "noPassword": "Use Google, or get a code by email. No password needed. If you are new, this makes your OverZone account too.",
     "googleOnly": "Use your Google account. If you are new, it makes your OverZone account too."
   },
   "admin": {
@@ -1246,7 +1234,7 @@
     "nav": "Rules",
     "agree": "By continuing you agree to the",
     "and": "and the",
-    "updated": "Last changed: 25 December 2026",
+    "updated": "Last changed: 27 December 2026",
     "contact": "Contact",
     "write": "Write to",
     "privacy": {
@@ -1257,6 +1245,7 @@
           "What we keep",
           [
             "From Google, when you log in: your email address, name and profile picture link. We never see your Google password.",
+            "If you log in with a code by email: your email address. There is no password.",
             "What you make and save: your username and profile photo, drawings, strategies, sections, crew names, video links and your settings.",
             "On Stats: the numbers, team names, player names, countries, logos and player pictures you add.",
             "Result screenshots are read in your own browser. They are not sent to us or saved.",
@@ -1275,7 +1264,7 @@
             "Supabase keeps the accounts and saved work.",
             "Vercel runs the website. Like every web host, it sees your IP address and which pages were opened.",
             "Vercel also counts visits for us: the page, the website you came from, your country, region and city, and the kind of device and browser. We see only totals. It uses no cookies, and the code that tells visitors apart is thrown away after 24 hours.",
-            "Google handles the login.",
+            "Google handles the login with Google. For a login by email, a mail service gets your email address to send you the code.",
             "YouTube plays the videos on Map Feed, and on Motivation the YouTube playlists you add yourself. Then YouTube gets your IP address and may store its own data in your browser.",
             "Spotify and Apple Music play your own playlists on Motivation. Only when you add one, Spotify or Apple gets your IP address and may use cookies and its own data in your browser. OverZone gets nothing from them.",
             "Audius is the big music library on Motivation. When you open \"Choose music\", search there or play one of its songs, and when you come back to the style you picked last, Audius gets your IP address and what you searched for.",
@@ -1338,7 +1327,7 @@
         [
           "Your account",
           [
-            "You must be 13 or older. If the law of your country still counts you as a child, a parent or guardian has to agree first. Keep your Google account safe: what happens in your OverZone account is up to you."
+            "You must be 13 or older. If the law of your country still counts you as a child, a parent or guardian has to agree first. Keep your Google account or your email safe: what happens in your OverZone account is up to you."
           ]
         ],
         [
