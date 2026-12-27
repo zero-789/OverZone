@@ -1,5 +1,5 @@
 import { cloudGet, cloudKeys, cloudSave } from "./cloud";
-import { t } from "./i18n";
+import { locale, t } from "./i18n";
 import { statMaps } from "./maps";
 import { uid } from "./plans";
 import { FIELDS, printGap, type Field } from "./readCard";
@@ -87,7 +87,7 @@ export function overall(list: Game[], field: Field, who: string, total = false):
 export const show = (n: number | null, field: Field, total = false, many = false) => {
   if (n === null) return "–";
   const whole = total ? field !== "rating" && field !== "survived" : field === "damage" || field === "health";
-  return n.toLocaleString("en-US", { maximumFractionDigits: whole ? 0 : 1, minimumFractionDigits: !whole && (many || field === "survived" || field === "rating") ? 1 : 0 });
+  return n.toLocaleString(locale("en-US"), { maximumFractionDigits: whole ? 0 : 1, minimumFractionDigits: !whole && (many || field === "survived" || field === "rating") ? 1 : 0 });
 };
 
 // two uploads of one screenshot have the same numbers
@@ -115,7 +115,7 @@ export function withPlayers(all: Player[], rows: { name: string; print: string }
 }
 
 export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-export const dayName = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", o);
+export const dayName = (d: string, o: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) => new Date(`${d}T00:00:00`).toLocaleDateString(locale("en-GB"), o);
 export const monthName = (m: string) => dayName(`${m}-01`, { month: "long", year: "numeric" });
 export const mapName = (id: string) => statMaps.find((m) => m.id === id)?.name ?? (id ? t.stats.otherMap : "");
 export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));

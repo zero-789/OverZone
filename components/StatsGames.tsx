@@ -29,22 +29,22 @@ export function GameCards({ list, pool, players, who, solo, picked }: { list: Pl
         const g = p.game, on = open === g.id;
         return (
           <li key={g.id} className={`overflow-hidden rounded-xl border bg-panel transition-colors ${on || g.id === picked ? "border-accent/60" : "border-line hover:border-edge"}`}>
-            <div ref={g.id === picked ? reveal : undefined} className="group relative flex scroll-my-24 items-center gap-x-4 pr-2 md:gap-x-6">
+            <div ref={g.id === picked ? reveal : undefined} className="group relative flex scroll-my-24 items-center gap-x-4 pe-2 md:gap-x-6">
               <span aria-hidden className={`w-1.5 self-stretch ${tint[p.meet.kind]}`} />
               <p className="w-20 shrink-0 whitespace-nowrap py-3"><b className={`display text-4xl leading-none ${g.place === 1 ? "text-accent" : ""}`}>{g.place ? `#${g.place}` : "–"}</b>{g.place && g.teams ? <span className="text-sm text-muted">/{g.teams}</span> : null}</p>
               <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-line max-sm:hidden">{mapArt[g.map] && <Image src={mapArt[g.map]} alt="" fill sizes="56px" className="object-cover" />}</span>
               <div className="min-w-0 flex-1 py-3">
-                <h3 className="text-lg font-bold leading-snug sm:truncate group-hover:text-accent"><button aria-expanded={on} className="max-w-full text-left sm:truncate" onClick={() => setOpen(on ? "" : g.id)}>{p.meet.name}, {fill(t.stats.gameN, { n: p.n })}<span className="absolute inset-0" /></button></h3>
+                <h3 className="text-lg font-bold leading-snug sm:truncate group-hover:text-accent"><button aria-expanded={on} className="max-w-full text-start sm:truncate" onClick={() => setOpen(on ? "" : g.id)}>{p.meet.name}, {fill(t.stats.gameN, { n: p.n })}<span className="absolute inset-0" /></button></h3>
                 <p className="text-sm text-muted sm:truncate">{[dayName(g.date), mapName(g.map)].filter(Boolean).join(", ")}</p>
-                <p className="text-sm sm:hidden">{BIG.slice(0, 2).map((f) => <span key={f} className="mr-4"><b className="tabular-nums">{show(numberOf(g, f, who), f, true)}</b> <span className="text-muted">{t.stats.fields[f]}</span></span>)}</p>
+                <p className="text-sm sm:hidden">{BIG.slice(0, 2).map((f) => <span key={f} className="me-4"><b className="tabular-nums">{show(numberOf(g, f, who), f, true)}</b> <span className="text-muted">{t.stats.fields[f]}</span></span>)}</p>
               </div>
               <dl className="flex shrink-0 max-sm:hidden">
-                {BIG.map((f, i) => <div key={f} className={`flex w-20 flex-col-reverse text-right ${i > 1 ? "max-xl:hidden" : ""}`}><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="text-xl font-bold leading-tight tabular-nums">{show(numberOf(g, f, who), f)}</dd></div>)}
+                {BIG.map((f, i) => <div key={f} className={`flex w-20 flex-col-reverse text-end ${i > 1 ? "max-xl:hidden" : ""}`}><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="text-xl font-bold leading-tight tabular-nums">{show(numberOf(g, f, who), f)}</dd></div>)}
               </dl>
               {!solo && <ul aria-label={t.stats.versus.players} className="grid w-64 shrink-0 grid-cols-2 gap-x-3 text-sm text-muted max-2xl:hidden">
                 {g.rows.slice(0, 6).map((r) => <li key={r.p} className={`truncate ${r.p === who ? "font-bold text-text" : ""}`}>{nameOf(players, r.p)}</li>)}
               </ul>}
-              <Icon name="chevron" className={`size-5 shrink-0 text-muted transition-transform duration-200 max-sm:mr-2 ${on ? "rotate-180" : ""}`} />
+              <Icon name="chevron" className={`size-5 shrink-0 text-muted transition-transform duration-200 max-sm:me-2 ${on ? "rotate-180" : ""}`} />
             </div>
             {on && <Inside p={p} pool={pool} players={players} who={who} solo={solo} />}
           </li>
@@ -58,7 +58,7 @@ function Inside({ p, pool, players, who, solo }: { p: Played; pool: Played[]; pl
   const g = p.game, most = Math.max(1, ...g.rows.map((r) => r.damage ?? 0));
   const rows = g.rows.filter((r) => !solo || r.p === who).sort((a, b) => (b.damage ?? 0) - (a.damage ?? 0));
   const teams = pool.filter((x) => x.meet.id === p.meet.id && x.game.date === g.date && x.n === p.n).sort((a, b) => (a.game.place ?? 99) - (b.game.place ?? 99));
-  const cell = "px-2 py-2 text-right tabular-nums", head = "px-2 py-2 text-right text-sm font-normal text-muted";
+  const cell = "px-2 py-2 text-end tabular-nums", head = "px-2 py-2 text-end text-sm font-normal text-muted";
   return (
     <div className="view-in border-t border-line bg-bg/40 px-3 pb-4 pt-2 md:px-6">
       {/* a phone is too narrow for eight columns: each player gets a small block */}
@@ -74,16 +74,16 @@ function Inside({ p, pool, players, who, solo }: { p: Played; pool: Played[]; pl
       </ul>
       <div className="overflow-x-auto max-md:hidden">
         <table className="w-full min-w-[44rem] table-fixed">
-          <thead><tr><th scope="col" className="w-44 px-2 text-left text-sm font-normal text-muted">{t.stats.player}</th>{FIELDS.map((f) => <th key={f} scope="col" className={head}>{unit(f)}</th>)}</tr></thead>
+          <thead><tr><th scope="col" className="w-44 px-2 text-start text-sm font-normal text-muted">{t.stats.player}</th>{FIELDS.map((f) => <th key={f} scope="col" className={head}>{unit(f)}</th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.p} className={`border-t border-line ${r.p === who ? "bg-line" : ""}`}>
-                <th scope="row" className="truncate px-2 py-2 text-left font-bold">{nameOf(players, r.p)}</th>
+                <th scope="row" className="truncate px-2 py-2 text-start font-bold">{nameOf(players, r.p)}</th>
                 {FIELDS.map((f) => <td key={f} className={cell}>{show(r[f] ?? null, f)}{f === "damage" && <span aria-hidden className="mt-1 flex h-1 justify-end bg-line"><span className="bg-accent" style={{ width: `${((r.damage ?? 0) / most) * 100}%` }} /></span>}</td>)}
               </tr>
             ))}
             {!solo && <tr className="border-t border-edge">
-              <th scope="row" className="px-2 py-2 text-left font-bold">{t.stats.team}</th>
+              <th scope="row" className="px-2 py-2 text-start font-bold">{t.stats.team}</th>
               {FIELDS.map((f) => <td key={f} className={`${cell} font-bold`}>{show(numberOf(g, f, ""), f)}</td>)}
             </tr>}
           </tbody>
@@ -92,13 +92,13 @@ function Inside({ p, pool, players, who, solo }: { p: Played; pool: Played[]; pl
       {!solo && teams.length > 1 && (
         <div className="mt-4 overflow-x-auto">
           <table className="w-full table-fixed md:min-w-[36rem]">
-            <caption className="display pb-1 text-left text-2xl">{t.stats.teamsHere}</caption>
-            <thead><tr><th scope="col" className="w-14 px-2 text-left text-sm md:w-20 font-normal text-muted">{t.stats.place}</th><th scope="col" className="px-2 text-left text-sm font-normal text-muted">{t.stats.teamName}</th>{BIG.map((f, i) => <th key={f} scope="col" className={`${head} w-18 md:w-28 ${i > 1 ? "max-md:hidden" : ""}`}>{unit(f)}</th>)}</tr></thead>
+            <caption className="display pb-1 text-start text-2xl">{t.stats.teamsHere}</caption>
+            <thead><tr><th scope="col" className="w-14 px-2 text-start text-sm md:w-20 font-normal text-muted">{t.stats.place}</th><th scope="col" className="px-2 text-start text-sm font-normal text-muted">{t.stats.teamName}</th>{BIG.map((f, i) => <th key={f} scope="col" className={`${head} w-18 md:w-28 ${i > 1 ? "max-md:hidden" : ""}`}>{unit(f)}</th>)}</tr></thead>
             <tbody>
               {teams.map((x) => (
                 <tr key={x.game.id} className={`border-t border-line ${x.game.id === g.id ? "bg-line" : ""}`}>
                   <td className="display px-2 text-2xl">{x.game.place ? `#${x.game.place}` : "–"}</td>
-                  <th scope="row" className="px-2 py-2 text-left"><span className="block font-bold">{x.game.team || t.stats.myTeam}</span><span className="block truncate text-sm font-normal text-muted">{x.game.rows.map((r) => nameOf(players, r.p)).join(", ")}</span></th>
+                  <th scope="row" className="px-2 py-2 text-start"><span className="block font-bold">{x.game.team || t.stats.myTeam}</span><span className="block truncate text-sm font-normal text-muted">{x.game.rows.map((r) => nameOf(players, r.p)).join(", ")}</span></th>
                   {BIG.map((f, i) => <td key={f} className={`${cell} ${i > 1 ? "max-md:hidden" : ""}`}>{show(numberOf(x.game, f, ""), f)}</td>)}
                 </tr>
               ))}
@@ -140,7 +140,7 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
   const here = players.filter((p) => cols.some((c) => c.games.some((x) => x.game.rows.some((r) => r.p === p.id)))).map((p) => ({ ...p, all: value(cols, p.id) })).sort((a, b) => (b.all ?? -1) - (a.all ?? -1));
   const text = (n: number | null) => show(n, field, sum, !sum);
   const most = Math.max(1, ...cols.flatMap((c) => here.map((p) => value([c], p.id) ?? 0)));
-  const side = "sticky left-0 z-10 border-r border-line bg-bg px-3 text-left max-md:w-28 max-md:px-1 md:w-56";
+  const side = "sticky start-0 z-10 border-e border-line bg-bg px-3 text-start max-md:w-28 max-md:px-1 md:w-56";
   return (
     <section aria-labelledby="who-what">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1">
@@ -152,10 +152,10 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
           <thead>
             <tr>
               <th scope="col" className={`${side} text-sm font-normal text-muted`}>{t.stats.player}</th>
-              <th scope="col" className="w-16 px-2 text-right text-sm font-normal text-muted md:w-24 md:px-3">{sum ? t.stats.total : t.stats.average}</th>
+              <th scope="col" className="w-16 px-2 text-end text-sm font-normal text-muted md:w-24 md:px-3">{sum ? t.stats.total : t.stats.average}</th>
               {cols.map((c) => (
-                <th key={c.id} scope="col" className={`p-0 text-left font-normal ${c.id === on ? "bg-line" : ""}`}>
-                  <button onClick={() => onPick(c, "", field)} title={c.name} className="group/col flex min-h-14 w-full items-center gap-2 px-2 text-left hover:text-accent">
+                <th key={c.id} scope="col" className={`p-0 text-start font-normal ${c.id === on ? "bg-line" : ""}`}>
+                  <button onClick={() => onPick(c, "", field)} title={c.name} className="group/col flex min-h-14 w-full items-center gap-2 px-2 text-start hover:text-accent">
                     <span aria-hidden className={`h-8 w-1 shrink-0 ${tint[c.kind]}`} /><span className="min-w-0"><b className="block leading-tight sm:truncate">{c.name}</b><span className="block text-sm leading-tight sm:truncate text-muted">{c.sub}</span></span>
                   </button>
                 </th>
@@ -166,7 +166,7 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
             {here.map((p) => (
               <tr key={p.id} className="border-t border-line">
                 <th scope="row" className={`${side} display truncate text-lg md:text-2xl`}>{p.name}</th>
-                <td className="display px-2 text-right text-2xl tabular-nums md:px-3">{text(p.all)}</td>
+                <td className="display px-2 text-end text-2xl tabular-nums md:px-3">{text(p.all)}</td>
                 {cols.map((c) => {
                   const n = value([c], p.id), top = here.length > 1 && !!n && here.every((x) => (value([c], x.id) ?? 0) <= n);
                   return (
@@ -182,7 +182,7 @@ export function WhoGotWhat({ cols, players, on, onPick }: { cols: Col[]; players
             ))}
             <tr className="border-t border-edge">
               <th scope="row" className={`${side} h-12 font-bold`}>{t.stats.team}</th>
-              <td className="px-3 text-right font-bold tabular-nums">{text(value(cols, ""))}</td>
+              <td className="px-3 text-end font-bold tabular-nums">{text(value(cols, ""))}</td>
               {cols.map((c) => <td key={c.id} className="text-center font-bold tabular-nums">{text(value([c], ""))}</td>)}
             </tr>
           </tbody>

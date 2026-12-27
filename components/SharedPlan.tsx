@@ -155,7 +155,7 @@ function MapStage({ plan, map, art }: { plan: Shared; map: MapInfo; art?: string
       <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 border-t-[3px] border-accent bg-panel px-4 py-2">
         <span className="display text-2xl leading-none text-accent">{t.site.name}</span>
         <span className="text-sm font-bold">{location.host}</span>
-        <span className="text-xs text-muted sm:ml-auto">{art ? t.site.disclaimer : `${t.site.mapRights} ${t.site.disclaimer}`}</span>
+        <span className="text-xs text-muted sm:ms-auto">{art ? t.site.disclaimer : `${t.site.mapRights} ${t.site.disclaimer}`}</span>
       </div>
     </div>
   );

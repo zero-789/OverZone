@@ -98,7 +98,7 @@ export function KeysWindow({ page, children }: { page: Page; children?: React.Re
   return (
     <div className="absolute inset-0 z-40 grid place-items-center bg-black/60 p-3" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div role="dialog" aria-modal="true" aria-label={t.keys.title} className="float flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-xl">
-        <div className="float-head flex shrink-0 items-center gap-2 py-1 pl-4 pr-1">
+        <div className="float-head flex shrink-0 items-center gap-2 py-1 ps-4 pe-1">
           <h2 className="display flex-1 text-2xl leading-none">{t.keys.title}</h2>
           <button onClick={() => { setChanges({}); setNote(""); setMoved([]); }} disabled={!Object.keys(changes).length}
             className="glow rounded-md px-3 py-2 text-xs font-bold text-muted hover:text-text disabled:opacity-40">{t.keys.reset}</button>
@@ -115,8 +115,8 @@ export function KeysWindow({ page, children }: { page: Page; children?: React.Re
               <section key={g} className="pt-3">
                 <h3 className="display flex items-end text-lg leading-none">
                   <span className="flex-1">{t.keys.groups[g]}</span>
-                  <span className="w-28 text-right font-sans text-xs font-normal text-muted">{t.keys.key}</span>
-                  <span className="w-28 text-right font-sans text-xs font-normal text-muted">{t.keys.mouse}</span>
+                  <span className="w-28 text-end font-sans text-xs font-normal text-muted">{t.keys.key}</span>
+                  <span className="w-28 text-end font-sans text-xs font-normal text-muted">{t.keys.mouse}</span>
                 </h3>
                 {list.map((a) => (
                   <div key={a.id} className="group/row flex break-inside-avoid items-center border-b border-line/70 py-1 text-sm">

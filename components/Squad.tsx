@@ -136,7 +136,7 @@ const routeLine = (u: Unit, metres: number, metric: boolean) => {
   const m = pathMetres(u.path, metres);
   const n = Math.max(0, u.path.length - 1);
   if (!n) return t.crew.noRoute;
-  const stops = `${n} ${n === 1 ? t.crew.stop : t.crew.stops}`;
+  const stops = (n === 1 ? t.crew.stop : t.crew.stops).replace("{n}", String(n));
   if (!metric) return stops;
   return `${stops} · ${m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m"} · ${fmtTime(m / speedOf(u))}`;
 };
@@ -214,7 +214,7 @@ function Row({ units, unit, label, active, routing, selected, onPlace, onRoute, 
         </div>
         <button onClick={() => onSave(unit)} disabled={saved} data-tip={saved ? t.crew.saved : t.crew.save}
           aria-label={t.crew.save}
-          className={`ml-auto grid size-7 place-items-center rounded-md border ${saved ? "border-accent text-accent" : "border-line text-muted hover:bg-line hover:text-text"}`}>
+          className={`ms-auto grid size-7 place-items-center rounded-md border ${saved ? "border-accent text-accent" : "border-line text-muted hover:bg-line hover:text-text"}`}>
           <Icon name="bookmark" className="size-3.5" />
         </button>
       </div>
@@ -252,7 +252,7 @@ export function RosterPanel({ kind, b }: { kind: UnitKind; b: Board }) {
         <div className="flex flex-wrap gap-1.5">
           {saved.map((p) => (
             <span key={p.id} className="glow flex items-center overflow-hidden rounded-full border border-line bg-bg text-xs font-bold">
-              <button onClick={() => onAdd(kind, p)} className="flex items-center gap-1.5 py-1 pl-1 pr-2" data-tip={t.crew.addSaved}>
+              <button onClick={() => onAdd(kind, p)} className="flex items-center gap-1.5 py-1 ps-1 pe-2" data-tip={t.crew.addSaved}>
                 <span className={`grid size-5 place-items-center overflow-hidden border text-[9px] ${kind === "team" ? "rounded" : "rounded-full"}`}
                   style={{ borderColor: p.color, color: p.color }}>
                   {p.photo ? (

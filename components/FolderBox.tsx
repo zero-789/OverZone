@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cloudFlush, loadCloud } from "@/lib/cloud";
 import { canFolder, downloadAll, folderOpen, folderPick, folderResume, folderStart, folderStop, folderSync, importPlans, useFolder } from "@/lib/folder";
 import { picked } from "@/lib/customMaps";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import Icon from "./Icons";
 
 const btn = "glow inline-flex min-h-11 items-center gap-2 rounded-lg border border-edge px-4 font-bold";
@@ -52,7 +52,7 @@ export default function FolderBox() {
     catch (e) { if ((e as Error).name !== "AbortError") setSaid(t.folder.failed); } // AbortError = the window was closed
     finally { setBusy(false); }
   };
-  const time = f.at ? new Date(f.at).toLocaleTimeString([], { timeStyle: "short" }) : "";
+  const time = f.at ? new Date(f.at).toLocaleTimeString(locale(undefined), { timeStyle: "short" }) : "";
   return (
     <section id="folder" aria-labelledby="folder-title" className="mt-14 rounded-xl border border-line bg-panel p-5 md:mt-20 md:p-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-4">

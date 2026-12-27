@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { t } from "./i18n";
 import { readLocal, writeLocal } from "./store";
 import { speeds } from "./speeds";
 
@@ -172,7 +173,7 @@ export function useUnits(mapId: string, metres: number, units: Unit[], setUnits:
   const nextName = (kind: UnitKind) => {
     const taken = new Set(mapUnits.filter((u) => u.kind === kind).map((u) => u.name));
     for (let n = 1; ; n++) {
-      const name = `${kind === "player" ? "Player" : "Team"} ${n}`;
+      const name = t.units[kind].replace("{n}", String(n));
       if (!taken.has(name)) return name;
     }
   };

@@ -103,12 +103,12 @@ export default function ReplayPanel({ player, tl, show, setShow, board, map, onH
               <SwitchRow label={`${words[id]} · ${hidden ? t.replay.some.replace("{n}", String(list.length - hidden)).replace("{all}", String(list.length)) : list.length}`} on={show[id]} toggle={() => flip(id)} />
             </div>
             {open === id && (
-              <ul className={`mb-1 ml-3 border-l border-line pl-2 ${show[id] ? "" : "opacity-50"}`}>
+              <ul className={`mb-1 ms-3 border-s border-line ps-2 ${show[id] ? "" : "opacity-50"}`}>
                 {list.map((v) => {
                   const { name, color } = names.get(v.kind + v.id)!;
                   return (
                     <li key={v.id} className="flex items-center">
-                      <button onClick={() => onPick(v.kind, v.id)} data-tip={t.replay.find} className={`glow flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-left text-sm ${v.hidden ? "text-muted line-through" : ""}`}>
+                      <button onClick={() => onPick(v.kind, v.id)} data-tip={t.replay.find} className={`glow flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start text-sm ${v.hidden ? "text-muted line-through" : ""}`}>
                         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: color }} /><span className="truncate">{name}</span>
                       </button>
                       <IconBtn icon={v.hidden ? "eyeOff" : "eye"} active={v.hidden} label={(v.hidden ? t.replay.unhide : t.replay.hide).replace("{name}", name)} onClick={() => onHide(v.kind, v.id, !v.hidden)} />

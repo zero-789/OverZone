@@ -144,7 +144,7 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
       <IconBtn icon="next" label={tip(t.feed.nextGame, "nextGame")} disabled={!onNext} onClick={() => onNext?.()} />
       {/* its own row under 800 px (StreamBoard.tsx knows it too), so the player is always two rows there and the tool bar above never covers it */}
       <div className="order-last flex w-full items-center gap-2 px-1 min-[800px]:order-none min-[800px]:w-auto min-[800px]:flex-1">
-        <span className="w-10 text-right text-xs tabular-nums">{fmt(time - start)}</span>
+        <span className="w-10 text-end text-xs tabular-nums">{fmt(time - start)}</span>
         <input type="range" aria-label={t.feed.seek} min={start} max={hi} step={1} value={clamp(time, start, hi)} disabled={!known}
           onChange={(e) => { dragging.current = true; const v = Number(e.target.value), now = Date.now(); setTime(v); if (now - lastSent.current > 200) { lastSent.current = now; send("seekTo", [v, false]); } }}
           onPointerUp={(e) => { commit(); e.currentTarget.blur(); }} onKeyUp={commit} onBlur={commit}

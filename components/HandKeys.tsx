@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { useEffect } from "react";
 import { typing } from "@/lib/useKeys";
 
@@ -23,7 +23,7 @@ function step(row: HTMLElement, by: number) {
 }
 
 export default function HandKeys() {
-  const path = usePathname(), on = PAGES.test(path);
+  const path = usePath(), on = PAGES.test(path);
   useEffect(() => {
     if (!on) return;
     const main = document.querySelector("main")!, held = new Set<string>();

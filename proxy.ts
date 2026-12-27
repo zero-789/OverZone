@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isLang, LANG_COOKIE } from "@/lib/langs";
 import { safeNext } from "@/lib/safeNext";
 
 // Pages that need an account. Everything else (home, login, signup, motivation) is public.
@@ -13,7 +14,21 @@ export async function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   // Supabase sends Google logins to the home page when the callback address is not on its list: finish the login anyway
   if (pathname === "/" && req.nextUrl.searchParams.has("code")) return NextResponse.redirect(new URL(`/auth/callback${search}`, req.url));
-  let res = NextResponse.next({ request: req });
+  // the real pages are /<language>/..., made in advance. Visitors never see that part, and it is no way around the checks below
+  const [, first] = pathname.split("/"), picked = req.cookies.get(LANG_COOKIE)?.value, lang = isLang(picked) ? picked : "en";
+  if (isLang(first)) return NextResponse.redirect(new URL(`/${pathname.slice(first.length + 1).replace(/^[\\/]+/, "")}${search}`, req.url));
+  // the language button asks for a page with ?lang=ar: remember it and go on without it. A link can carry it too
+  const wanted = req.nextUrl.searchParams.get("lang") ?? undefined;
+  if (isLang(wanted)) {
+    const to = req.nextUrl.clone();
+    to.searchParams.delete("lang");
+    const res = NextResponse.redirect(to);
+    res.cookies.set(LANG_COOKIE, wanted, { path: "/", maxAge: 31536000, sameSite: "lax", secure: to.protocol === "https:" });
+    return res;
+  }
+  const inLang = (path: string) => NextResponse.rewrite(new URL(`/${lang}${path === "/" ? "" : path}${search}`, req.url), { request: req });
+  const go = () => (/^\/(auth|_vercel)\//.test(pathname) ? NextResponse.next({ request: req }) : inLang(pathname));
+  let res = go();
 
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookieOptions: { secure: req.nextUrl.protocol === "https:" },
@@ -21,7 +36,7 @@ export async function proxy(req: NextRequest) {
       getAll: () => req.cookies.getAll(),
       setAll: (list, headers) => {
         list.forEach(({ name, value }) => req.cookies.set(name, value));
-        res = NextResponse.next({ request: req });
+        res = go();
         list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
         // an answer with a login in it must never be kept by a cache and given to somebody else
         Object.entries(headers).forEach(([k, v]) => res.headers.set(k, v));
@@ -39,7 +54,7 @@ export async function proxy(req: NextRequest) {
   if (adminPath && adminPath.length >= 16 && pathname === `/${adminPath}`) {
     // logged out visitors get the same "not found" as a wrong guess: the path is never confirmed
     if (!user) return notFound();
-    const rewrite = withCookies(NextResponse.rewrite(new URL(ADMIN_ROUTE, req.url)));
+    const rewrite = withCookies(inLang(ADMIN_ROUTE));
     rewrite.headers.set("X-Robots-Tag", "noindex, nofollow");
     return rewrite;
   }
@@ -55,5 +70,5 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   // skip static files and images so the session check only runs for pages
-  matcher: ["/((?!_next/static|_next/image|tiles/|music/|ocr/|cutout/|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|tiles/|music/|ocr/|i18n/|cutout/|favicon.ico|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
 };

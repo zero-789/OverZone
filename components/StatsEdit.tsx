@@ -17,7 +17,7 @@ import { tint } from "./StatsGames";
 const plus = "inline-flex min-h-11 items-center gap-2 rounded-lg border border-edge px-4 font-bold transition-colors hover:border-accent";
 const newTeam = { id: teamFace(""), name: "", team: true, fresh: true };
 const games = (n: number) => (n === 1 ? t.stats.oneGame : fill(t.stats.manyGames, { n }));
-const card = "group flex min-h-16 w-full items-center gap-4 rounded-xl border border-line bg-panel p-2.5 pr-4 text-left transition-colors hover:border-accent hover:text-accent";
+const card = "group flex min-h-16 w-full items-center gap-4 rounded-xl border border-line bg-panel p-2.5 pe-4 text-start transition-colors hover:border-accent hover:text-accent";
 
 // The one place to change anything in Stats: names, pictures, countries, scrims, tournaments and games
 export default function StatsEdit() {
@@ -81,7 +81,7 @@ export default function StatsEdit() {
   const person = (p: Player) => <li key={p.id} className="flex items-center gap-1"><button onClick={() => setFace({ id: p.id, name: p.name })} className={card}><Badge id={p.id} className="h-14 w-12" /><span className="flex min-w-0 flex-1 items-center gap-3 text-lg font-bold"><Flag land={faceOf(p.id).land} className="w-6" /><span className="truncate">{p.name}</span></span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={`${t.stats.delete} ${p.name}`} onClick={() => void deletePlayer(p)} /></li>;
   return (
     <div className="px-4 pb-24 pt-6 md:px-10">
-      <button onClick={() => { if (history.length > 1) router.back(); else router.push("/stats"); }} className="-ml-1.5 -mt-2 inline-flex min-h-9 items-center gap-1 pr-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
+      <button onClick={() => { if (history.length > 1) router.back(); else router.push("/stats"); }} className="-ms-1.5 -mt-2 inline-flex min-h-9 items-center gap-1 pe-2 font-bold text-link hover:text-accent"><Icon name="chevron" className="size-5 rotate-90" />{t.stats.back}</button>
       <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.stats.edit}</h1>
       {err && <p role="alert" className="mt-4 font-bold text-red-400">{err}</p>}
       <div className="mt-8 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
@@ -95,9 +95,9 @@ export default function StatsEdit() {
             const here = players.filter((p) => every.some((x) => (x.game.team ?? "") === n && x.game.rows.some((r) => r.p === p.id))), id = teamFace(n), name = n || t.stats.myTeam;
             return (
               <div key={n} className="mt-2 not-last:mb-5">
-                <div className="flex items-center gap-1"><button onClick={() => setFace({ id, name, team: true })} className={card}><span className="display flex min-w-0 flex-1 items-center gap-3 pl-2 text-2xl"><TeamLogo face={faceOf(id)} className="size-10" /><Flag land={faceOf(id).land} /><span className="truncate">{name}</span></span><span className="text-sm text-muted">{own.includes(n) ? t.stats.yourTeam : t.stats.otherTeam}</span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={`${t.stats.delete} ${name}`} onClick={() => void deleteTeam(n, name)} /></div>
-                {!here.length && <p className="py-1 pl-5 text-sm text-muted">{t.stats.emptyTeam}</p>}
-                <ul className="mt-2 grid gap-2 pl-5">
+                <div className="flex items-center gap-1"><button onClick={() => setFace({ id, name, team: true })} className={card}><span className="display flex min-w-0 flex-1 items-center gap-3 ps-2 text-2xl"><TeamLogo face={faceOf(id)} className="size-10" /><Flag land={faceOf(id).land} /><span className="truncate">{name}</span></span><span className="text-sm text-muted">{own.includes(n) ? t.stats.yourTeam : t.stats.otherTeam}</span><Icon name="edit" className="size-5 text-muted group-hover:text-accent" /></button><CardButton icon="trash" danger label={`${t.stats.delete} ${name}`} onClick={() => void deleteTeam(n, name)} /></div>
+                {!here.length && <p className="py-1 ps-5 text-sm text-muted">{t.stats.emptyTeam}</p>}
+                <ul className="mt-2 grid gap-2 ps-5">
                   {here.map(person)}
                 </ul>
               </div>
@@ -112,7 +112,7 @@ export default function StatsEdit() {
               const on = open === m.id, of = playedOf([m]);
               return (
                 <li key={m.id} className={`overflow-hidden rounded-xl border bg-panel transition-colors ${on ? "border-accent/60" : "border-line hover:border-edge"}`}>
-                  <div className="flex items-center pr-2"><button aria-expanded={on} onClick={() => setOpen(on ? "" : m.id)} className="flex min-h-16 min-w-0 flex-1 items-center gap-4 pr-2 text-left hover:text-accent">
+                  <div className="flex items-center pe-2"><button aria-expanded={on} onClick={() => setOpen(on ? "" : m.id)} className="flex min-h-16 min-w-0 flex-1 items-center gap-4 pe-2 text-start hover:text-accent">
                     <span aria-hidden className={`w-1.5 self-stretch ${tint[m.kind]}`} />
                     <span className="min-w-0 flex-1 py-2"><b className="block truncate text-lg">{m.name}</b><span className="block text-sm text-muted">{[t.stats.kind[m.kind], dayName(last(m)), games(m.games.length)].join(", ")}</span></span>
                     <Icon name="chevron" className={`size-5 shrink-0 text-muted transition-transform duration-200 ${on ? "rotate-180" : ""}`} />
@@ -127,7 +127,7 @@ export default function StatsEdit() {
                           const name = `${fill(t.stats.gameN, { n: p.n })}${teams.length > 1 ? `, ${p.game.team || t.stats.myTeam}` : ""}`;
                           return (
                             <li key={p.game.id} className="flex items-center gap-3 border-t border-line">
-                              <button onClick={() => setEditing(p)} className="min-w-0 flex-1 px-2 py-2 text-left hover:text-accent"><b className="block truncate">{name}</b><span className="block truncate text-sm text-muted">{[dayName(p.game.date), mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}</span></button>
+                              <button onClick={() => setEditing(p)} className="min-w-0 flex-1 px-2 py-2 text-start hover:text-accent"><b className="block truncate">{name}</b><span className="block truncate text-sm text-muted">{[dayName(p.game.date), mapName(p.game.map), p.game.place && `#${p.game.place}`].filter(Boolean).join(", ")}</span></button>
                               <CardButton icon="edit" label={`${t.stats.editGame}: ${m.name}, ${name}`} onClick={() => setEditing(p)} />
                               <CardButton icon="trash" danger label={`${t.stats.delete} ${m.name}, ${name}`} onClick={() => { if (confirm(fill(t.stats.deleteGame, { name: `${m.name}, ${name}` }))) void without(m, p.game.id); }} />
                             </li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { useEffect, useState } from "react";
 import { cloudOn, loadCloud, loadError } from "@/lib/cloud";
 import { t } from "@/lib/i18n";
@@ -17,7 +17,7 @@ const toolAt = (path: string): Tool | null =>
       : path.startsWith("/stats") ? { text: t.stats.loading, icon: "chart" } : null;
 
 export default function CloudGate({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+  const path = usePath();
   const tool = toolAt(path), needed = !!tool;
   const [state, setState] = useState<"wait" | "slow" | "ok" | "error">("wait");
   useEffect(() => {

@@ -22,12 +22,12 @@ export default function Scroller({ children, gap = "gap-0.5" }: { children: Reac
   const go = (d: number) => box.current!.scrollBy({ left: d * box.current!.clientWidth * 0.7, behavior: "smooth" });
   const edge = "absolute inset-y-0 z-10 grid w-11 place-items-center text-accent from-panel from-60% to-transparent";
   return (
-    <div className="relative min-w-0">
+    <div dir="ltr" className="relative min-w-0">
       <div ref={box} onScroll={check} className="overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div ref={row} className={`flex w-max items-center py-0.5 ${gap}`}>{children}</div>
       </div>
-      {more.left && <button onClick={() => go(-1)} aria-label={t.map.lessTools} className={`${edge} left-0 justify-items-start bg-linear-to-r`}><Icon name="chevron" className="size-5 rotate-90" /></button>}
-      {more.right && <button onClick={() => go(1)} aria-label={t.map.moreTools} className={`${edge} right-0 justify-items-end bg-linear-to-l`}><Icon name="chevron" className="size-5 -rotate-90" /></button>}
+      {more.left && <button onClick={() => go(-1)} aria-label={t.map.lessTools} className={`${edge} start-0 justify-items-start bg-linear-to-r`}><Icon name="chevron" className="size-5 rotate-90" /></button>}
+      {more.right && <button onClick={() => go(1)} aria-label={t.map.moreTools} className={`${edge} end-0 justify-items-end bg-linear-to-l`}><Icon name="chevron" className="size-5 -rotate-90" /></button>}
     </div>
   );
 }

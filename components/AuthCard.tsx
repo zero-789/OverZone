@@ -75,7 +75,7 @@ export function GoogleButton({ next }: { next: string }) {
 
 export const Rules = () => (
   <p className="mt-4 text-center text-sm text-muted">
-    {t.legal.agree} <Link href="/terms" className="inline-block py-1 text-link">{t.legal.terms.title}</Link> {t.legal.and} <Link href="/privacy" className="inline-block py-1 text-link">{t.legal.privacy.title}</Link>
+    {t.legal.agree} <Link href="/terms" className="inline-block py-1 text-link">{t.legal.terms.title}</Link> {t.legal.and} <Link href="/privacy" className="inline-block py-1 text-link">{t.legal.privacy.title}</Link>{t.legal.agreeEnd}
   </p>
 );
 

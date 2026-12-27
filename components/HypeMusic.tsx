@@ -94,9 +94,9 @@ export default function HypeMusic({ mood, onMood, onMusic, onSkip, onTrack, styl
       </div>
       <label className="mt-3 flex min-h-11 pointer-coarse:hidden items-center gap-3"><Icon name="volume" className="size-5 shrink-0 text-muted" /><span className="sr-only">{h.volume}</span><input type="range" min={0} max={1} step={0.02} value={volume} onChange={(e) => onVolume(+e.target.value)} className="min-w-0 flex-1 accent-[var(--c)]" /></label>
       <form role="search" className="relative mb-3 mt-1 pointer-coarse:mt-3" onSubmit={(e) => { e.preventDefault(); box.current?.blur(); }}>
-        <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted" />
-        <input ref={box} type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={h.musicHint} aria-label={h.musicSearch} enterKeyHint="search" autoComplete="off" maxLength={80} className="min-h-12 w-full rounded-lg border border-edge bg-bg pl-11 pr-12 text-lg" />
-        {text && <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label={h.clear} title={h.clear} className="glow absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-lg text-muted hover:text-text"><Icon name="close" className="size-5" /></button>}
+        <Icon name="search" className="pointer-events-none absolute start-3.5 top-3.5 size-5 text-muted" />
+        <input ref={box} type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={h.musicHint} aria-label={h.musicSearch} enterKeyHint="search" autoComplete="off" maxLength={80} className="min-h-12 w-full rounded-lg border border-edge bg-bg ps-11 pe-12 text-lg" />
+        {text && <button type="button" onClick={() => { setText(""); box.current?.focus(); }} aria-label={h.clear} title={h.clear} className="glow absolute end-0.5 top-0.5 grid size-11 place-items-center rounded-lg text-muted hover:text-text"><Icon name="close" className="size-5" /></button>}
       </form>
       <div hidden={!!q}>
         <div className="song-tabs">

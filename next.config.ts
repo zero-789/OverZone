@@ -57,6 +57,7 @@ const nextConfig: NextConfig = {
       // tiles never change under the same name: cache them for a year
       // these can change: a day from memory, then checked in the background
       { source: "/live/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }] },
+      { source: "/i18n/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/music/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/tiles/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];

@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "@/components/Link";
-import { t } from "@/lib/i18n";
+import { say, t } from "@/lib/i18n";
 import { eventDate, FeedEvent } from "@/lib/tournaments";
 
 // One event with games, on solid amber: result, every game as a direct link, and the teams running past.
@@ -12,7 +14,7 @@ export default function EventBlock({ event: e, as: H = "h2" }: { event: FeedEven
       <div className="mx-4 grid gap-7 rounded-xl bg-accent px-5 py-7 text-bg md:mx-10 md:grid-cols-2 md:gap-20 md:p-14 short:gap-10 short:p-6">
         <div className="flex flex-col items-start">
           <H className="display text-balance text-[clamp(3rem,8vw,8rem)] leading-[0.93] short:text-5xl">{e.name}</H>
-          <p className="mt-6 max-sm:mt-3 short:mt-3 font-semibold">{e.info?.venue ?? [e.region, eventDate(e.date)].filter(Boolean).join(", ")}</p>
+          <p className="mt-6 max-sm:mt-3 short:mt-3 font-semibold">{e.info?.venue ? say(e.info.venue) : [say(e.region), eventDate(e.date)].filter(Boolean).join(", ")}</p>
           {e.placeholder && <p className="mt-1 text-sm font-bold">{t.feed.placeholder}</p>}
           <Link href={`/feed/${e.id}`} className="cta mt-8 max-sm:mt-5 short:mt-5 bg-bg! text-text! hover:text-accent!">{t.feed.review}</Link>
         </div>

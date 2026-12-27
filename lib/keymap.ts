@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { keyOf } from "./useKeys";
 
 // Every action of the two map pages, with its default key and mouse button. The Controls window changes them;
@@ -80,12 +81,11 @@ export function rebind(c: Changes, id: string, slot: Slot, value: string): { nex
 }
 
 const words: Record<string, string> = {
-  " ": "Space", ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Delete: "Del", ctrl: "Ctrl", alt: "Alt", shift: "Shift",
-  left: "Left click", middle: "Middle click", right: "Right click", mouse4: "Mouse 4", mouse5: "Mouse 5",
+  ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Delete: "Del", ctrl: "Ctrl", alt: "Alt", shift: "Shift",
 };
 // "ctrl+shift+g" -> "Ctrl+Shift+G"
 export function keyText(combo: string) {
   if (!combo) return "";
   const parts = combo.split(/\+(?=.)/);
-  return parts.map((p) => words[p] ?? (p.length === 1 ? p.toUpperCase() : p)).join("+");
+  return parts.map((p) => words[p] ?? (t.keys.words as Record<string, string>)[p === " " ? "space" : p] ?? (p.length === 1 ? p.toUpperCase() : p)).join("+");
 }

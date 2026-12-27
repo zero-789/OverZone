@@ -73,7 +73,7 @@ export default function EmailLogin({ next, onStep }: { next: string; onStep: (co
       <div className="relative">
         <input ref={box} name="code" inputMode="numeric" autoComplete="one-time-code" required autoFocus value={code} onChange={(e) => take(e.target.value)}
           aria-label={t.auth.code} placeholder="123456" className={`${field} px-20! text-center text-2xl tracking-[0.3em]`} />
-        <button type="button" disabled={busy} onClick={() => void paste()} className="absolute inset-y-1 right-1 rounded-md px-4 font-bold text-link transition-colors hover:text-accent">{t.auth.paste}</button>
+        <button type="button" disabled={busy} onClick={() => void paste()} className="absolute inset-y-1 end-1 rounded-md px-4 font-bold text-link transition-colors hover:text-accent">{t.auth.paste}</button>
       </div>
       <Msg text={msg.text} ok={msg.ok} />
       <button disabled={busy} className={primary}>{busy ? t.auth.wait : t.auth.logIn}</button>

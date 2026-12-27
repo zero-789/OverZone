@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { client } from "@/lib/cloud";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import Dialog from "./Dialog";
 import { chip } from "./MapUi";
 
 type Person = { id: string; email: string; name: string; made: string; last: string | null; blocked: boolean; admin: boolean; tabs: number; ip: string | null; total: number };
-const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const day = (d: string) => new Date(d).toLocaleDateString(locale("en-GB"), { day: "numeric", month: "short", year: "numeric" });
 
 // Who is on the site and who has an account, with block and delete. The database checks that you are the admin (admin_ in docs/database.sql)
 export default function AdminPeople({ count, onClose }: { count: number; onClose: () => void }) {
@@ -43,8 +43,8 @@ export default function AdminPeople({ count, onClose }: { count: number; onClose
     <li key={p.id} className="flex flex-wrap items-center gap-x-3 border-t border-line py-2">
       <span aria-hidden className={`size-2.5 shrink-0 rounded-full ${p.blocked ? "bg-red-400" : p.tabs ? "bg-[#5fe07a]" : "bg-line"}`} />
       <div className="min-w-40 flex-1">
-        <p className="truncate font-bold">{p.name || p.email}{p.blocked && <span className="ml-2 text-sm text-red-400">{t.admin.blocked}</span>}
-          {p.name && <span className="ml-2 text-sm font-normal text-muted max-sm:block max-sm:ml-0 max-sm:truncate">{p.email}</span>}</p>
+        <p className="truncate font-bold">{p.name || p.email}{p.blocked && <span className="ms-2 text-sm text-red-400">{t.admin.blocked}</span>}
+          {p.name && <span className="ms-2 text-sm font-normal text-muted max-sm:block max-sm:ms-0 max-sm:truncate">{p.email}</span>}</p>
         <p className="text-sm text-muted">{p.tabs ? [t.admin.now, p.ip].filter(Boolean).join(", ") : [t.admin.joined.replace("{date}", day(p.made)), p.last && t.admin.seen.replace("{date}", day(p.last))].filter(Boolean).join(", ")}</p>
       </div>
       {p.admin ? <span className="px-3 text-sm font-bold text-accent">{t.admin.you}</span> : (

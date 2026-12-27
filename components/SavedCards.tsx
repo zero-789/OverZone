@@ -4,14 +4,14 @@ import Image from "next/image";
 import Link from "@/components/Link";
 import { useState } from "react";
 import { useCustomMaps } from "@/lib/customMaps";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { maps } from "@/lib/maps";
 import type { SavedPlan } from "@/lib/plans";
 import BoardPreview, { Saved } from "./BoardPreview";
 import Icon, { IconName } from "./Icons";
 import { mapArt } from "./MapPanels";
 
-const day = (d: string) => new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const day = (d: string) => new Date(d).toLocaleString(locale(undefined), { dateStyle: "medium", timeStyle: "short" });
 export const when = (d: string) => `${t.saved.updated} ${day(d)}`;
 export const card = "group relative overflow-hidden rounded-xl border border-line bg-panel transition-colors hover:border-accent";
 export const cover = "absolute inset-0 z-0 rounded-xl -outline-offset-4"; // makes the whole card the link
@@ -66,11 +66,11 @@ export function PlanCard({ plan: p, wide, children }: { plan: SavedPlan; wide?: 
         </h3>
         {/* narrow cards: the buttons go on a line of their own */}
         <div className="mt-auto flex flex-wrap items-end justify-end pt-2">
-          <div className="mr-auto text-sm">
+          <div className="me-auto text-sm">
             {!wide && <p className="font-bold">{m.name}</p>}
             <p className="text-muted">{day(p.at!)}</p>
           </div>
-          <div className="-mr-2 flex">{children}</div>
+          <div className="-me-2 flex">{children}</div>
         </div>
       </div>
     </li>

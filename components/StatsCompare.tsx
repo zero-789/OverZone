@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { usePref } from "@/lib/prefs";
 import { FIELDS } from "@/lib/readCard";
 import { EACH, type Kind, type Played, dayName, fill, mapName, monthName, numberOf, overall, show, today } from "@/lib/stats";
@@ -27,7 +27,7 @@ export function StatsPlayers({ sides, onPick }: { sides: Side[]; onPick: (id: st
                 <p className="text-sm text-muted">{i ? `#${i + 1}` : t.stats.bestPlayer}</p>
                 <h3 className="display truncate text-2xl leading-tight group-hover:text-accent"><button className="max-w-full truncate" onClick={() => onPick(s.id)}>{s.name}<span className="sr-only">, {t.stats.views.compare}</span><span className="absolute inset-0" /></button></h3>
               </div>
-              <p className="shrink-0 text-right"><b className={`display block text-4xl leading-none tabular-nums ${i ? "" : "text-accent"}`}>{show(rating(s), "rating", false, true)}</b><span className="text-sm text-muted">{t.stats.fields.rating}</span></p>
+              <p className="shrink-0 text-end"><b className={`display block text-4xl leading-none tabular-nums ${i ? "" : "text-accent"}`}>{show(rating(s), "rating", false, true)}</b><span className="text-sm text-muted">{t.stats.fields.rating}</span></p>
             </div>
             <Shape shapes={[{ values: valuesOf(s), color: tone.a }]} top={top} label={`${s.name}: ${t.stats.shape}`} className="mx-auto mt-3 w-full max-w-64 max-sm:hidden" />
             <dl className="mt-3 grid grid-cols-3 border-t border-line pt-3 text-center">
@@ -49,7 +49,7 @@ export function setsOf(list: Played[], everyMap: Played[], first: Kind, who: str
   const back = [...list].reverse(), day = (d: string) => dayName(d, { day: "numeric", month: "short", ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: "numeric" }) });
   const by = (from: Played[], set: string, key: (p: Played) => string, name: (p: Played) => string) => {
     const all = [...Map.groupBy(from.filter(key), (p) => `${set}:${p.meet.kind}:${key(p)}`)].map(([id, of]) => ({ id, name: name(of[0]), who, kind: of[0].meet.kind, games: of.map((p) => p.game) }));
-    return all.map((s) => (all.some((o) => o !== s && o.name === s.name) ? { ...s, name: `${s.name}, ${t.stats.pages[s.kind].toLowerCase()}` } : s)).sort((a, b) => Number(b.kind === first) - Number(a.kind === first));
+    return all.map((s) => (all.some((o) => o !== s && o.name === s.name) ? { ...s, name: `${s.name}, ${t.stats.pages[s.kind].toLocaleLowerCase(locale("en"))}` } : s)).sort((a, b) => Number(b.kind === first) - Number(a.kind === first));
   };
   const events = (kind: Kind) => by(back.filter((p) => p.meet.kind === kind), "event", (p) => p.meet.name.toLowerCase(), (p) => p.meet.name);
   const label = (p: Played) => [fill(t.stats.gameN, { n: p.n }), mapName(p.game.map), day(p.game.date)].filter(Boolean).join(", "), same = Map.groupBy(back, label);
@@ -61,7 +61,7 @@ export function setsOf(list: Played[], everyMap: Played[], first: Kind, who: str
     maps: by(everyMap, "map", (p) => p.game.map, (p) => mapName(p.game.map)),
   };
 }
-const setNames = { games: t.stats.versus.games, days: t.stats.versus.days, months: t.stats.versus.months, maps: t.stats.versus.maps, scrim: t.stats.pages.scrim, tournament: t.stats.pages.tournament };
+const setNames = () => ({ games: t.stats.versus.games, days: t.stats.versus.days, months: t.stats.versus.months, maps: t.stats.versus.maps, scrim: t.stats.pages.scrim, tournament: t.stats.pages.tournament });
 type What = "players" | "teams" | "mixed" | (typeof SETS)[number];
 
 export type CompareProps = {
@@ -105,14 +105,14 @@ export default function StatsCompare(props: CompareProps) {
   const names = (side: "a" | "b") => {
     const mine = side === "a" ? a : b!, other = side === "a" ? b! : a;
     return (
-      <label className={`block min-w-0 ${side === "b" ? "text-right" : ""}`}>
+      <label className={`block min-w-0 ${side === "b" ? "text-end" : ""}`}>
         <span className="sr-only">{side === "a" ? t.stats.first : t.stats.second}</span>
         <span className={`flex items-center gap-3 ${side === "b" ? "flex-row-reverse" : ""}`}>
         {people && <Badge id={what === "teams" || (mixed && side === "b") ? teamFace(mine.id.replace(/^each:/, "").replace(/^mine$/, "")) : mine.id} className="h-14 w-12 max-sm:hidden" />}
         <select value={mine.id} onChange={(e) => (side === "a" ? pick(e.target.value, mine, other, setLeft, setRight) : pick(e.target.value, mine, other, setRight, setLeft))}
           className={`display h-14 lg:[@media(max-height:700px)]:h-11 w-full min-w-0 truncate rounded-lg border-2 bg-bg px-3 text-2xl outline-none max-sm:h-12 max-sm:px-2 max-sm:text-xl md:text-3xl ${side === "a" ? "border-accent text-accent" : "border-link text-link"}`}>
           {people ? (side === "a" ? all : others).map((s) => <option key={s.id} value={s.id} className="text-text">{s.name}</option>)
-            : SETS.filter((k) => sets[k].length).map((k) => <optgroup key={k} label={setNames[k]} className="font-sans text-base text-text">{sets[k].map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
+            : SETS.filter((k) => sets[k].length).map((k) => <optgroup key={k} label={setNames()[k]} className="font-sans text-base text-text">{sets[k].map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</optgroup>)}
         </select>
         </span>
         <span className="mt-1.5 lg:[@media(max-height:700px)]:mt-0.5 block text-sm text-muted">{s1(mine.games.length)}</span>
@@ -139,7 +139,7 @@ export default function StatsCompare(props: CompareProps) {
               {FIELDS.map((f) => {
                 const x = overall(a.games, f, a.who), y = overall(b.games, f, b.who), max = Math.max(x ?? 0, y ?? 0) || 1;
                 const bar = (v: number | null, side: "a" | "b") => <span aria-hidden className="block h-2.5 overflow-hidden bg-line"><span className={`block size-full transition-transform duration-300 ease-out ${side === "a" ? "origin-right bg-accent" : "origin-left bg-link"}`} style={{ transform: `scaleX(${(v ?? 0) / max})` }} /></span>;
-                const num = (v: number | null, o: number | null, side: "a" | "b") => <span className={`display text-2xl leading-none tabular-nums md:text-3xl ${side === "b" ? "text-right" : ""} ${v !== null && v > (o ?? -1) ? "" : "text-muted"}`}>{show(v, f, false, many)}</span>;
+                const num = (v: number | null, o: number | null, side: "a" | "b") => <span className={`display text-2xl leading-none tabular-nums md:text-3xl ${side === "b" ? "text-end" : ""} ${v !== null && v > (o ?? -1) ? "" : "text-muted"}`}>{show(v, f, false, many)}</span>;
                 return (
                   <li key={f} className="grid min-h-11 grid-cols-[4rem_minmax(0,1fr)_5rem_minmax(0,1fr)_4rem] items-center gap-2 border-t border-line lg:[@media(max-height:700px)]:min-h-8 md:grid-cols-[5.5rem_minmax(0,1fr)_6rem_minmax(0,1fr)_5.5rem] md:gap-4">
                     {num(x, y, "a")}{bar(x, "a")}<span className="text-center text-sm text-muted">{t.stats.fields[f]}</span>{bar(y, "b")}{num(y, x, "b")}
@@ -150,7 +150,7 @@ export default function StatsCompare(props: CompareProps) {
           </div>
           <div className="relative">
             <Shape shapes={[{ values: valuesOf(a), color: tone.a }, { values: valuesOf(b), color: tone.b }]} top={topOf([valuesOf(a), valuesOf(b)])} label={`${a.name}, ${b.name}: ${t.stats.shape}`} className="mx-auto w-full max-w-80" />
-            <div className="absolute right-0 top-0"><Info right about={t.stats.shapeName} text={t.stats.shapeInfoTwo} /></div>
+            <div className="absolute end-0 top-0"><Info right about={t.stats.shapeName} text={t.stats.shapeInfoTwo} /></div>
           </div>
         </div>
       )}

@@ -24,7 +24,7 @@ const Readout = ({ children }: { children: React.ReactNode }) => <p className="m
 const GameLine = ({ dot, text, note, onOpen }: { dot?: Dot; text: string; note: string; onOpen: (p: Played) => void }) => (
   <div className="mt-1 flex min-h-12 items-center">
     {dot ? (
-      <button onClick={() => onOpen(dot.p)} className="group flex min-h-12 max-w-full items-center gap-2 text-left leading-tight">
+      <button onClick={() => onOpen(dot.p)} className="group flex min-h-12 max-w-full items-center gap-2 text-start leading-tight">
         <span aria-hidden className={`w-1 self-stretch rounded-full ${tint[dot.p.meet.kind]}`} />
         <span className="min-w-0"><b className="block text-link [overflow-wrap:anywhere] group-hover:text-accent">{dot.p.meet.name}, {fill(t.stats.gameN, { n: dot.p.n })}</b><span className="text-sm text-muted">{text}</span></span>
         <Icon name="chevron" className="size-5 shrink-0 -rotate-90 text-link group-hover:text-accent" />
@@ -48,8 +48,8 @@ export function Form({ list, field, who, on: open, onOpen }: { list: Played[]; f
       {dots.length < 3 ? <p className="mt-3 text-muted">{t.stats.needMore}</p> : (
         <>
           <GameLine dot={d} text={d ? `${say(d, field)}. ${fill(t.stats.formAt, { n: show(line[on!], field, false, true) })}` : ""} note={fill(t.stats.formNote, { n: LAST })} onOpen={onOpen} />
-          <div className="mt-3 flex h-52 gap-3">
-            <div aria-hidden className="flex w-10 flex-col justify-between text-right text-sm text-muted tabular-nums">{[max, (max + min) / 2, min].map((v, i) => <span key={i} className="leading-none">{show(v, field)}</span>)}</div>
+          <div dir="ltr" className="mt-3 flex h-52 gap-3">
+            <div aria-hidden className="flex w-10 flex-col justify-between text-end text-sm text-muted tabular-nums">{[max, (max + min) / 2, min].map((v, i) => <span key={i} className="leading-none">{show(v, field)}</span>)}</div>
             <div className="relative min-w-0 flex-1 touch-pan-y cursor-pointer" onPointerLeave={() => setOver(null)}
               onPointerMove={(e) => { if (e.pointerType === "mouse") setOver(under(e)); else setKept(dots[under(e)].p.game.id); }}
               onClick={(e) => setKept(dots[under(e)].p.game.id)}>
@@ -58,11 +58,11 @@ export function Form({ list, field, who, on: open, onOpen }: { list: Played[]; f
                 <polygon points={`0,100 ${line.map((v, i) => `${x(i)},${y(v)}`).join(" ")} 100,100`} className="fill-accent/10" />
                 <polyline points={line.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" className="stroke-accent" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </svg>
-              {d && <span aria-hidden className="absolute inset-y-0 border-l border-text/50" style={{ left: `${x(at)}%` }} />}
+              {d && <span aria-hidden className="absolute inset-y-0 border-s border-text/50" style={{ left: `${x(at)}%` }} />}
               <span aria-hidden className="absolute size-3 -translate-1/2 rounded-full bg-accent ring-2 ring-bg" style={{ left: `${x(at)}%`, top: `${y(line[at])}%` }} />
             </div>
           </div>
-          <div aria-hidden className="mt-2 flex justify-between pl-13 text-sm text-muted">{[dots[0], dots[last]].map((o, i) => <span key={i}>{dayName(o.p.game.date, { day: "numeric", month: "short" })}</span>)}</div>
+          <div dir="ltr" aria-hidden className="mt-2 flex justify-between ps-13 text-sm text-muted">{[dots[0], dots[last]].map((o, i) => <span key={i}>{dayName(o.p.game.date, { day: "numeric", month: "short" })}</span>)}</div>
         </>
       )}
     </section>
@@ -109,12 +109,12 @@ export function EveryGame({ list, field, who, on, onOpen }: { list: Played[]; fi
       {dots.length < 3 ? <p className="mt-3 text-muted">{t.stats.needMore}</p> : (
         <>
           <GameLine dot={dot} text={dot ? say(dot, field) : ""} note={t.stats.everyNote} onOpen={onOpen} />
-          <div ref={box} className={`relative mt-3 h-[13.5rem] ${over ? "cursor-pointer" : ""}`} onPointerLeave={() => setOver(undefined)}
+          <div dir="ltr" ref={box} className={`relative mt-3 h-[13.5rem] ${over ? "cursor-pointer" : ""}`} onPointerLeave={() => setOver(undefined)}
             onPointerMove={(e) => { if (e.pointerType === "mouse") setOver(near(e, size * 0.7)); }} onClick={(e) => setKept(near(e, 28) ?? kept)}>
             {wide > 0 && (
               <>
                 {usual && <span aria-hidden className="absolute top-7 bg-panel" style={{ left: x(a) - edge, width: x(b) - x(a) + edge * 2, height: high + 12 }} />}
-                <span aria-hidden className="absolute top-7 border-l border-dashed border-text/60" style={{ left: x(avg), height: high + 12 }} />
+                <span aria-hidden className="absolute top-7 border-s border-dashed border-text/60" style={{ left: x(avg), height: high + 12 }} />
                 <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-sm" style={{ left: Math.min(wide - 50, Math.max(50, x(avg))) }}>{fill(t.stats.avg, { n: show(avg, field, false, true) })}</span>
                 {spots.map(({ d, x, y }) => (
                   <span key={d.p.game.id} aria-hidden style={{ width: size - 2, height: size - 2, left: x, top: y }}
@@ -123,8 +123,8 @@ export function EveryGame({ list, field, who, on, onOpen }: { list: Played[]; fi
               </>
             )}
           </div>
-          <div aria-hidden className="relative h-6 text-sm text-muted tabular-nums">
-            {steps ? wide > 0 && Array.from({ length: steps + 1 }, (_, i) => <span key={i} className="absolute -translate-x-1/2" style={{ left: x(min + i) }}>{show(min + i, field)}</span>) : <><span className="absolute left-0">{show(min, field)}</span><span className="absolute right-0">{show(min + span, field)}</span></>}
+          <div dir="ltr" aria-hidden className="relative h-6 text-sm text-muted tabular-nums">
+            {steps ? wide > 0 && Array.from({ length: steps + 1 }, (_, i) => <span key={i} className="absolute -translate-x-1/2" style={{ left: x(min + i) }}>{show(min + i, field)}</span>) : <><span className="absolute start-0">{show(min, field)}</span><span className="absolute end-0">{show(min + span, field)}</span></>}
           </div>
           {usual && <p className="text-center text-sm text-muted">{a === b ? fill(t.stats.usualOne, { a: show(a, field) }) : fill(t.stats.usual, { a: show(a, field), b: show(b, field) })}</p>}
         </>
@@ -146,14 +146,14 @@ export function OnMaps({ list, field, who, on, onMap }: { list: Played[]; field:
       <ul className="mt-2">
         {rows.map((r) => (
           <li key={r.id} className="border-t border-line">
-            <button disabled={!r.of.length} aria-pressed={on === undefined ? undefined : on === r.id} onClick={r.open} className="group flex min-h-13 w-full items-center gap-3 text-left transition-colors enabled:hover:bg-panel disabled:opacity-50 aria-pressed:bg-line!">
+            <button disabled={!r.of.length} aria-pressed={on === undefined ? undefined : on === r.id} onClick={r.open} className="group flex min-h-13 w-full items-center gap-3 text-start transition-colors enabled:hover:bg-panel disabled:opacity-50 aria-pressed:bg-line!">
               <span className="relative size-9 shrink-0 overflow-hidden rounded-md"><Image src={mapArt[r.id]} alt="" fill sizes="36px" className="object-cover" /></span>
               <span className="w-26 shrink-0 leading-tight"><b className="block truncate group-enabled:group-hover:text-accent group-aria-pressed:text-accent">{r.name}</b><span className="text-sm text-muted">{r.of.length === 1 ? t.stats.oneGame : fill(t.stats.manyGames, { n: r.of.length })}</span></span>
-              <span className="relative h-10 min-w-0 flex-1">
-                {avg !== null && <span aria-hidden className="absolute inset-y-0 border-l border-dashed border-text/50" style={{ left: `${x(avg)}%` }} />}
+              <span dir="ltr" className="relative h-10 min-w-0 flex-1">
+                {avg !== null && <span aria-hidden className="absolute inset-y-0 border-s border-dashed border-text/50" style={{ left: `${x(avg)}%` }} />}
                 {r.v !== null && <>
                   <span aria-hidden className={`absolute top-1/2 -translate-1/2 rounded-full ring-2 ring-bg transition-[left] duration-300 ${r.v >= (avg ?? 0) ? "bg-accent" : "bg-muted"}`} style={{ left: `${x(r.v)}%`, width: 10 + (r.of.length / most) * 12, height: 10 + (r.of.length / most) * 12 }} />
-                  <b className={`absolute top-1/2 -translate-y-1/2 tabular-nums ${x(r.v) > 48 ? "-translate-x-full pr-4.5" : "pl-4.5"}`} style={{ left: `${x(r.v)}%` }}><span className="bg-bg/80 px-0.5">{show(r.v, field, false, true)}</span></b>
+                  <b className={`absolute top-1/2 -translate-y-1/2 tabular-nums ${x(r.v) > 48 ? "-translate-x-full pe-4.5" : "ps-4.5"}`} style={{ left: `${x(r.v)}%` }}><span className="bg-bg/80 px-0.5">{show(r.v, field, false, true)}</span></b>
                 </>}
               </span>
             </button>
@@ -166,7 +166,7 @@ export function OnMaps({ list, field, who, on, onMap }: { list: Played[]; field:
 
 // Where the games ended: won, top 5, top 10 or lower
 export function Places({ list }: { list: Played[] }) {
-  const at = list.flatMap((p) => p.game.place ?? []), rows = PLACES;
+  const at = list.flatMap((p) => p.game.place ?? []), rows = PLACES();
   if (!at.length) return null;
   const n = rows.map(([, a, b]) => at.filter((x) => x >= a && x <= b).length), most = Math.max(...n);
   return (
@@ -176,7 +176,7 @@ export function Places({ list }: { list: Played[] }) {
         {rows.map(([name], i) => (
           <div key={name} className="flex h-9 items-center gap-3">
             <dt className="w-20 shrink-0 text-muted">{name}</dt>
-            <dd className="flex min-w-0 flex-1 items-center gap-3"><span aria-hidden className={`h-5 shrink-0 rounded-r ${i ? "bg-edge" : "bg-accent"}`} style={{ width: `${(n[i] / most) * 70}%` }} /><span className="whitespace-nowrap"><b className="tabular-nums">{n[i]}</b> <span className="text-sm text-muted">{Math.round((n[i] / at.length) * 100)}%</span></span></dd>
+            <dd className="flex min-w-0 flex-1 items-center gap-3"><span aria-hidden className={`h-5 shrink-0 rounded-e ${i ? "bg-edge" : "bg-accent"}`} style={{ width: `${(n[i] / most) * 70}%` }} /><span className="whitespace-nowrap"><b className="tabular-nums">{n[i]}</b> <span className="text-sm text-muted">{Math.round((n[i] / at.length) * 100)}%</span></span></dd>
           </div>
         ))}
       </dl>

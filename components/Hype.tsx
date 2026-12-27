@@ -196,7 +196,7 @@ export default function Hype() {
       </div>
       {player && (
         <aside className="hype-player" data-by={player.by} aria-label={h.yours.replace("{name}", h.players[player.by])}>
-          <div className="flex items-center gap-2 pl-3"><b className="flex-1 truncate">{h.yours.replace("{name}", h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
+          <div className="flex items-center gap-2 ps-3"><b className="flex-1 truncate">{h.yours.replace("{name}", h.players[player.by])}</b><button onClick={() => setMusic(true)} className="glow min-h-11 rounded-lg px-3 font-bold text-[var(--c)]">{h.backToOurs}</button></div>
           {player.by === "youtube" ? <YouTube key={player.key} id={player.id} list={player.list} play={run} volume={sound} title={h.players.youtube} className="hype-frame" />
             : <iframe key={player.key} src={player.src} title={h.players[player.by]} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" className="hype-frame" />}
           <p className="px-3 py-2 text-sm text-muted max-sm:hidden">{player.by === "youtube" ? h.listNote : h.playNote}</p>
@@ -213,13 +213,13 @@ export default function Hype() {
         <Round icon={run ? "pause" : "play"} label={run ? h.pause : h.play} run={() => setRun(!run)} k="Space" main />
         <span className="contents max-sm:hidden"><Round icon="next" label={h.skip} run={() => song(1)} k="N" /></span>
         <Round icon={silent ? "mute" : "volume"} label={silent ? h.unmute : h.mute} run={mute} k="M" on={silent && asked} />
-        <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="mr-2 w-24 accent-[var(--c)] max-lg:hidden" />
+        <input type="range" min={0} max={1} step={0.05} value={sound} aria-label={h.volume} onChange={(e) => loud(+e.target.value)} className="me-2 w-24 accent-[var(--c)] max-lg:hidden" />
         <button onClick={() => setPanel("music")} title={`${h.choose} (P)`} className="hype-choose relative">
           <Icon name="music" className="size-5 shrink-0 text-[var(--c)]" />
           <span className="min-w-0 flex-1"><b className="block truncate leading-tight">{h.choose}</b><span className="block truncate text-sm leading-tight text-muted">{title}</span></span>
           <Icon name="up" className="size-4 shrink-0 max-sm:hidden" /><kbd aria-hidden>P</kbd>
         </button>
-        <span className="ml-auto max-sm:hidden" />
+        <span className="ms-auto max-sm:hidden" />
         <button onClick={() => setPanel("search")} aria-label={h.find} title={`${h.find} (/)`} className="glow relative flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg font-bold lg:px-3"><Icon name="search" className="size-5" /><span className="max-lg:hidden">{h.find}</span><kbd aria-hidden>/</kbd></button>
       </div>
       {/* in the empty middle of the top bar, so it covers nothing */}

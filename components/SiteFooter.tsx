@@ -1,18 +1,18 @@
 import Link from "@/components/Link";
-import { t } from "@/lib/i18n";
+import { getT } from "@/lib/getT";
 import { maps } from "@/lib/maps";
 import Icon from "./Icons";
-
-const groups = [
-  { title: t.footer.tools, links: [["/maps", t.nav.maps], ["/feed", t.nav.feed], ["/stats", t.nav.stats], ["/saved", t.nav.saved], ["/motivation", t.nav.hype]] },
-  { title: t.footer.maps, links: maps.map((m) => [`/maps?map=${m.id}`, m.name]) },
-];
 
 // the person who made it: the only place with these links
 const maker = [["Instagram", "https://www.instagram.com/zeroxfps/"], ["TikTok", "https://www.tiktok.com/@zerox_fps"], ["YouTube", "https://www.youtube.com/@zerox02"]];
 
 // Bottom of Home. The plane draws its flight path along the top edge.
-export default function SiteFooter() {
+export default async function SiteFooter() {
+  const t = await getT();
+  const groups = [
+    { title: t.footer.tools, links: [["/maps", t.nav.maps], ["/feed", t.nav.feed], ["/stats", t.nav.stats], ["/saved", t.nav.saved], ["/motivation", t.nav.hype]] },
+    { title: t.footer.maps, links: maps.map((m) => [`/maps?map=${m.id}`, m.name]) },
+  ];
   return (
     <footer className="relative mt-12 bg-panel px-4 pb-8 pt-10 md:mt-24 md:px-10 md:pt-20 short:mt-12 short:pt-10">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-4 h-8 overflow-hidden text-link">

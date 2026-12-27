@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { say, t } from "./i18n";
 
 export type SpawnGroup = { name: string | null; chance?: number | null; count?: string; spots?: number; vehicles?: string[] };
 
@@ -9,5 +9,5 @@ export function spotInfo(layer: string, g: SpawnGroup) {
     : g.chance === 100
       ? t.map.info.fixed.replace("{spots}", String(g.spots))
       : t.map.info.chance.replace("{chance}", String(g.chance)).replace("{count}", String(g.count)).replace("{spots}", String(g.spots));
-  return { title: g.name ?? (t.map.layerNames as Record<string, string>)[layer], info, extra: g.vehicles?.join(", ") };
+  return { title: g.name ? say(g.name) : (t.map.layerNames as Record<string, string>)[layer], info, extra: g.vehicles?.join(", ") };
 }

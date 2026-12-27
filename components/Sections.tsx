@@ -42,7 +42,7 @@ export function PickSections({ what, sections, has, copy, onPick, onNew, onClose
         {sections.map((s) => (
           <li key={s.id}>
             {copy
-              ? <button onClick={() => onPick(s, true)} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-line px-3 text-left font-bold hover:border-accent"><Icon name="plus" className="size-5 shrink-0 text-accent" /><span className="min-w-0 break-words">{s.name}</span></button>
+              ? <button onClick={() => onPick(s, true)} className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-line px-3 text-start font-bold hover:border-accent"><Icon name="plus" className="size-5 shrink-0 text-accent" /><span className="min-w-0 break-words">{s.name}</span></button>
               : <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 font-bold hover:border-accent"><input type="checkbox" className={tick} checked={has(s)} onChange={(e) => onPick(s, e.target.checked)} /><span className="min-w-0 break-words">{s.name}</span></label>}
           </li>
         ))}
@@ -106,7 +106,7 @@ export function SectionView({ section: s, plans, board, onChange, onDelete, onCo
               </ul>
               <div className={`${here.length ? "mt-3" : ""} grid gap-1 rounded-xl border border-dashed border-edge p-2`}>
                 {countsOf(board, id).length > 0 && (
-                  <button onClick={() => onCopy(id, m.name)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-left font-bold hover:bg-line">
+                  <button onClick={() => onCopy(id, m.name)} className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-start font-bold hover:bg-line">
                     <Icon name="plus" className="size-5 shrink-0 text-accent" />{fill(t.sections.addNow, { map: m.name })}
                   </button>
                 )}

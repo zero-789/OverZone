@@ -1,11 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePath } from "@/lib/path";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 // Back and forward return to where you were on that page. Browsers only do this for the window, and here <main> scrolls.
 export default function ScrollKeeper() {
-  const path = usePathname();
+  const path = usePath();
   const tops = useRef(new Map<string, number>());
   const back = useRef(false), now = useRef(path);
   useEffect(() => {

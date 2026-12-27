@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { type MouseEvent, useEffect, useState } from "react";
 import { cloudFlush } from "@/lib/cloud";
 import { faceOf, profilesOf, teamFace, teamsOf } from "@/lib/faces";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
 import { usePref } from "@/lib/prefs";
 import type { Field } from "@/lib/readCard";
 import { type Kind, type Played, fill, hrefOf, listMeets, listPlayers, numberOf, overall, playedOf, saveMeet, savePlayers, show } from "@/lib/stats";
@@ -34,7 +34,7 @@ function sumsOf(list: Played[], who: string) {
   return [
     [t.stats.games, String(all.length)],
     [t.stats.winsShort, String(placed.filter((g) => g.place === 1).length)],
-    [t.stats.avgPlaceShort, placed.length ? `#${(placed.reduce((a, g) => a + g.place!, 0) / placed.length).toLocaleString("en-US", { maximumFractionDigits: 1 })}` : "–"],
+    [t.stats.avgPlaceShort, placed.length ? `#${(placed.reduce((a, g) => a + g.place!, 0) / placed.length).toLocaleString(locale("en-US"), { maximumFractionDigits: 1 })}` : "–"],
     [t.stats.elimsGame, show(overall(all, "elims", who), "elims", false, many)],
     [t.stats.damageGame, show(overall(all, "damage", who), "damage")],
   ];
@@ -51,14 +51,14 @@ function Door({ n, kind, list, who, enter }: { n: number; kind: Kind; list: Play
       </div>
       <div className="absolute inset-0 -z-10 bg-linear-to-t from-bg via-bg/80 to-bg/30" />
       {last.length > 1 && (
-        <div aria-hidden className="absolute bottom-0 left-[60%] right-6 top-20 -z-10 flex items-end gap-1.5 max-sm:hidden">
+        <div aria-hidden className="absolute bottom-0 start-[60%] end-6 top-20 -z-10 flex items-end gap-1.5 max-sm:hidden">
           {last.map((v, i) => <span key={i} className={`bar-up min-w-0 flex-1 ${kind === "scrim" ? "bg-link/80" : "bg-accent/80"}`} style={{ height: `${(v / max) * 100}%` }} />)}
         </div>
       )}
       <h2 className="display text-5xl max-sm:text-4xl leading-none group-hover:text-accent">
         <Link {...to(doors[n])} aria-keyshortcuts={String(n + 1)}>{t.stats.pages[kind]}<span className="absolute inset-0 rounded-xl" /></Link>
-        <span className="ml-4 inline-flex h-9 items-center gap-1 rounded-lg bg-text pl-3.5 pr-2 align-middle font-sans text-base font-bold normal-case tracking-normal text-bg transition-colors group-hover:bg-accent">{t.stats.open}<Icon name="chevron" className="size-4 -rotate-90 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
-        <kbd aria-hidden className="absolute right-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
+        <span className="ms-4 inline-flex h-9 items-center gap-1 rounded-lg bg-text ps-3.5 pe-2 align-middle font-sans text-base font-bold normal-case tracking-normal text-bg transition-colors group-hover:bg-accent">{t.stats.open}<Icon name="chevron" className="size-4 -rotate-90 transition-transform duration-200 group-hover:translate-x-0.5" /></span>
+        <kbd aria-hidden className="absolute end-4 top-4 hidden size-8 place-items-center rounded-lg border border-edge bg-bg/85 text-lg text-text pointer-fine:grid">{n + 1}</kbd>
       </h2>
       {list.length ? (
         <dl className="mt-3 flex gap-x-7 sm:max-w-[55%]">
@@ -202,7 +202,7 @@ export default function StatsHub() {
                 {[...sumsOf(played, me), [t.stats.fields.rating, show(overall(played.map((p) => p.game), "rating", me), "rating", false, true)], ...(me ? [[t.stats.ofTeam, share(played)]] : [])].map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="text-sm">{k}</dt><dd className="display text-4xl max-sm:text-3xl leading-none tabular-nums">{v}</dd></div>)}
               </dl>
             </div>
-            {mePlayer ? played.length > 0 && <div className="relative flex items-center max-xl:hidden"><Shape shapes={[{ values: valuesOf(sideOf(me)), color: tone.a }]} top={topOf([...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map((id) => valuesOf(sideOf(id))))} label={`${title}: ${t.stats.shape}`} className="mx-auto w-full max-w-96 p-4" /><div className="absolute right-4 top-4"><Info right about={t.stats.shapeName} text={t.stats.shapeInfo} /></div></div> : (
+            {mePlayer ? played.length > 0 && <div className="relative flex items-center max-xl:hidden"><Shape shapes={[{ values: valuesOf(sideOf(me)), color: tone.a }]} top={topOf([...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map((id) => valuesOf(sideOf(id))))} label={`${title}: ${t.stats.shape}`} className="mx-auto w-full max-w-96 p-4" /><div className="absolute end-4 top-4"><Info right about={t.stats.shapeName} text={t.stats.shapeInfo} /></div></div> : (
               <Lineup key={mine} list={ranked} onOpen={(x) => enter(doors[[...played].reverse().find((p) => p.game.rows.some((r) => r.p === x.id))!.meet.kind === "scrim" ? 0 : 1], x.id)} />
             )}
           </div>
