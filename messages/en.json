@@ -233,7 +233,7 @@
     "topicsLabel": "Pick what you need today",
     "creditClips": "Do you stream or film this page? Name the song and artist from this list. Some songs are registered on YouTube, so a video can still get an automatic claim.",
     "mute": "Mute",
-    "unmute": "Sound on", "silent": "Sound is off", "turnUp": "Turn your volume up",
+    "unmute": "Sound on", "silent": "Sound is off", "off": "Music is off", "turnOn": "Turn on music", "turnUp": "Turn your volume up",
     "choose": "Choose music",
     "yours": "Your {name} music",
     "players": {
@@ -295,6 +295,10 @@
     "statsTitle": "Turn your result card into stats",
     "statsText": "Add the screenshot from the end of a game. Names and numbers are read for you.",
     "statsOpen": "Open stats",
+    "hypeTitle": "Learn from champions",
+    "hypeText": "What real players say about losing, training and winning. Turn on the music if you like.",
+    "hypeOpen": "Open Motivation",
+    "hypePick": "Subject",
     "chance": "A number is the spawn chance in percent.",
     "hints": {
       "rings": "Tap to drop range rings.",

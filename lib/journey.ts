@@ -1,5 +1,6 @@
 import data from "@/data/quotes.json";
 import { t } from "./i18n";
+import { readLocal, writeLocal } from "./store";
 
 // The quotes of Motivation. c = what it is about first, k = the topics it also belongs to, l = the lines as they appear, s and u = where it comes from, n = what happened, r = coach (else a player: nobody else is quoted here),
 // fan = nobody confirmed it, pic = data/faces.json, v = the moment on YouTube where they say it: video, from, to (s)
@@ -14,12 +15,25 @@ const EACH = 3;
 const has = (q: Quote, id: TopicId) => q.c === id || !!q.k?.includes(id);
 const any = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 function shuffle<T>(l: T[]) { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
-// nobody speaks twice in a row
-function mixed(l: Quote[], last?: Quote) {
-  const rest = shuffle([...l]), out: Quote[] = [];
+// The quotes and title cards this device has shown, also on earlier visits, the latest at the end: a new visit brings the quotes you haven't seen, then the ones from longest ago
+const SHOWN = "zxfps.shown.v1";
+let list: string[] | null = null; // read when it is needed: Home uses the quotes on the server
+const shown = () => (list ??= readLocal<string[]>(SHOWN, []));
+export function remember(s: Scene) { const id = s.q?.id ?? s.topic; list = [...shown().filter((x) => x !== id), id]; writeLocal(SHOWN, list); }
+// new ones first, and nobody speaks twice in a row
+function mixed(l: Quote[], past: Scene[]) {
+  const old = said(past), last = old[old.length - 1], trail = [...shown(), ...old.map((q) => q.id)], age = new Map(trail.map((id, i) => [id, i]));
+  const rest = shuffle([...l]).sort((a, b) => (age.get(a.id) ?? -1) - (age.get(b.id) ?? -1)), out: Quote[] = [];
   while (rest.length) out.push(...rest.splice(Math.max(0, rest.findIndex((q) => q.who !== (out[out.length - 1] ?? last)?.who)), 1));
   return out;
 }
+// the light of each topic: colour, haze, how open the music sounds (1 = everything), and the time of day (0 = deep night after a loss, 1 = the sun is up after a win)
+export const look: Record<ChapterId, [string, string, number, number]> = {
+  loss: ["#6fa0ff", "#0d1c4a", 0.66, 0], own: ["#8fb3d9", "#16263d", 0.74, 0.1], humble: ["#5fd0d6", "#0c3346", 0.8, 0.2], work: ["#f0a37a", "#2b2c52", 0.9, 0.4], pressure: ["#ff5a4d", "#3a1026", 0.86, 0.25], team: ["#ffc46b", "#3b3350", 0.95, 0.6],
+  back: ["#ff8a3c", "#4a1f33", 0.98, 0.55], win: ["#ffd27a", "#7a4a3c", 1, 1], hungry: ["#ffb14a", "#4d2b3d", 1, 0.8], trash: ["#d7f23c", "#23330f", 1, 0.35], mind: ["#9fe0c0", "#123339", 0.85, 0.3],
+};
+// The licence of the photos allows a site that earns money, but the players and teams never agreed to it. Set this to false before ads or a subscription: every quote then stands in front of the sea alone
+export const PHOTOS = true;
 let made = 0;
 const scenes = (topic: TopicId, l: Quote[], card: boolean, auto?: true): Scene[] => {
   const tone = topics.find((x) => x[0] === topic)![1];
@@ -28,15 +42,15 @@ const scenes = (topic: TopicId, l: Quote[], card: boolean, auto?: true): Scene[]
 const said = (past: Scene[]) => past.flatMap((s) => s.q ?? []);
 // Auto: a topic by chance, 3 of its quotes, then the next topic. The next one is a topic the last quote belongs to as well, so one leads to the other
 export function auto(past: Scene[]): Scene[] {
-  const old = said(past), last = old[old.length - 1], used = new Set(old.slice(-70)), seen = [...new Set(past.map((s) => s.topic).reverse())].slice(0, 5);
+  const last = said(past).pop(), before = topics.map((x) => x[0]).filter((x) => shown().includes(x)).sort((a, b) => shown().indexOf(a) - shown().indexOf(b)); // so a visit doesn't begin with the topics of the last one
+  const seen = [...new Set([...before, ...past.map((s) => s.topic)].reverse())].slice(0, 5);
   const free = topics.map((x) => x[0]).filter((x) => !seen.includes(x)), near = free.filter((x) => last && has(last, x)), topic = any(near.length ? near : free);
-  const all = quotes.filter((q) => has(q, topic)), fresh = all.filter((q) => !used.has(q));
-  const l = mixed(fresh.length >= EACH ? fresh : all, last), voice = l.findIndex((q) => q.v && q.who !== last?.who); // one of the three can be heard
+  const l = mixed(quotes.filter((q) => has(q, topic)), past), voice = l.findIndex((q) => q.v && q.who !== last?.who && !shown().includes(q.id) && !past.some((s) => s.q === q)); // one of the three can be heard
   if (voice >= EACH) l.unshift(...l.splice(voice, 1));
   return scenes(topic, l.slice(0, EACH), true, true);
 }
 // All quotes of one topic, in another order every time
-export function lap(topic: TopicId, past: Scene[], card = false) { return scenes(topic, mixed(quotes.filter((q) => has(q, topic)), said(past).pop()), card); }
+export function lap(topic: TopicId, past: Scene[], card = false) { return scenes(topic, mixed(quotes.filter((q) => has(q, topic)), past), card); }
 export const after = (past: Scene[]) => { const s = past[past.length - 1]; return s.auto ? auto(past) : lap(s.topic, past); };
 export const one = (q: Quote): Scene => ({ ...scenes(topics.find((x) => has(q, x[0]))?.[0] ?? "confidence", [q], false, true)[0], tone: q.c }); // a quote the visitor searched for, then Auto goes on
 

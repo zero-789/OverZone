@@ -36,7 +36,7 @@ export default function Arena({ color, deep, day, still, topic, turn }: Props) {
       l.kick = Math.max(l.kick * Math.exp(-dt * 6), Math.min(hit, l.kick + dt * 14)); l.ring = Math.min(1, l.ring + dt * 0.95);
       let sum = 0;
       for (let i = 0; i < BARS; i++) {
-        const m = i / BARS, a = 1 + Math.floor(m ** 1.7 * 120), v = on ? Math.max(bin[a], bin[a + 1], bin[a + 2]) / 255 : 0.5 + 0.2 * Math.sin(ts / 900 + i * 0.5), to = Math.min(1, v ** 2.2 * (1 + m * 0.8));
+        const m = i / BARS, a = 1 + Math.floor(m ** 1.7 * 120), v = on ? Math.max(bin[a], bin[a + 1], bin[a + 2]) / 255 : 0.56 + 0.16 * Math.sin(ts / 900 + i * 0.5) + 0.16 * Math.sin(ts / 1500 - i * 0.19), to = Math.min(1, v ** 2.2 * (1 + m * 0.8));
         l.bars[i] += (to - l.bars[i]) * (1 - Math.exp(-dt * (to > l.bars[i] ? 22 : 4))); sum += l.bars[i];
       }
       l.all += (sum / BARS - l.all) * (1 - Math.exp(-dt * 5));

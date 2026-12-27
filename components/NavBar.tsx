@@ -15,7 +15,7 @@ const links = [
   { href: "/feed", label: t.nav.feed, icon: "video", about: t.nav.about.feed, pic: "feed" },
   { href: "/stats", label: t.nav.stats, icon: "chart", about: t.nav.about.stats, pic: "stats" },
   { href: "/saved", label: t.nav.saved, icon: "bookmark", about: t.nav.about.saved, pic: "saved" },
-  { href: "/motivation", label: t.nav.hype, icon: "trophy", about: t.nav.about.hype, pic: "hype" },
+  { href: "/motivation", label: t.nav.hype, icon: "trophy", about: t.nav.about.hype, pic: "motivation" },
 ] satisfies { href: string; label: string; icon: IconName; about: string; pic: string }[];
 
 // The menu lives under the site's name: the arrow opens it, a mouse by pointing. On a phone and a standing tablet it slides in from the left,

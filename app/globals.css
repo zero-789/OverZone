@@ -184,6 +184,30 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .pick-row[aria-pressed="true"]::after { transform: none; }
 .pick-row.turn[aria-pressed="true"]::after { animation: pick-fill 3.8s linear; }
 @keyframes pick-fill { from { transform: scaleX(0); } }
+/* Motivation on Home: the sea fills the picture, the player stands on the right and melts into it. On phones the player is above the words */
+.hype-show { position: relative; container-type: size; overflow: hidden; border-radius: 0.75rem; background: #080a10; aspect-ratio: 16 / 8.2; max-height: calc(100svh - 9rem); width: 100%; }
+.hype-show figure { position: absolute; inset: 0; opacity: 0; transition: opacity 0.3s ease-out; }
+.hype-show figure[data-on] { opacity: 1; }
+.hype-show-sea { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hype-show-face { position: absolute; right: 0; top: 0; width: 48%; height: 100%; object-fit: cover; object-position: 50% 15%; mask-image: linear-gradient(90deg, transparent, #000 38%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); }
+.hype-show figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(4 6 12 / 0.72) 25%, transparent 65%); }
+.hype-show figure > a { z-index: 1; }
+.hype-show-words { position: absolute; z-index: 2; inset: 0 auto 0 0; width: 62%; padding: 5cqh 0 5cqh 4cqw; display: flex; flex-direction: column; justify-content: center; gap: 5cqh; pointer-events: none; }
+.hype-show-words a { pointer-events: auto; }
+.hype-show blockquote { font-size: calc(min(6.2cqw, 13.5cqh) * var(--k, 1)); line-height: 1.12; text-wrap: balance; text-shadow: 0 2px 18px rgb(0 0 0 / 0.7); }
+.hype-show figure[data-on] :is(blockquote span, figcaption) { animation: hype-show-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.hype-show blockquote span { display: block; }
+.hype-show figure[data-on] blockquote span + span { animation-delay: 0.2s; }
+@keyframes hype-show-in { from { opacity: 0; transform: translateY(0.35em); } }
+@media (max-width: 639px) and (orientation: portrait) {
+  .hype-show { aspect-ratio: 4 / 4.5; }
+  .hype-show-face { width: 100%; height: 62%; object-position: 50% 12%; mask-image: linear-gradient(#000 60%, transparent); -webkit-mask-image: linear-gradient(#000 60%, transparent); }
+  .hype-show figure::after { background: linear-gradient(transparent 30%, rgb(4 6 12 / 0.8) 62%); }
+  .hype-show-words { width: 100%; justify-content: flex-end; gap: 0.75rem; padding: 1rem; }
+  .hype-show blockquote { font-size: calc(8cqw * var(--k, 1)); }
+}
+@media (min-width: 64rem) and (max-width: 80rem) and (min-height: 561px) { .hype-show { aspect-ratio: 16 / 10.4; } }
+
 /* a light runs over the row of the result card that is read now */
 .read-light { transform: translateX(110%); background: linear-gradient(90deg, transparent, rgb(255 176 32 / 0.45), transparent); animation: read-light 0.7s ease-out; }
 @keyframes read-light { from { transform: translateX(-110%); } }

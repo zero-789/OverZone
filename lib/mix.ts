@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 import data from "@/data/music.json";
 import { matchRate, posAt, rateAt, timeAt, type Run } from "./mixPlan";
-import { arm } from "./sound";
+import { arm, deskOf } from "./sound";
+import { readLocal, writeLocal } from "./store";
 
-// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. The page starts it (play(true): softly, 1 s after opening), and stops it when you leave (pause(true)).
+// The music of Motivation: a DJ mixer with two decks that never leaves a gap. It lives outside React. It is silent until the visitor turns it on (play: it starts softly and grows), and stops when they leave (pause(true)).
 // Songs of nearly the same tempo are blended over 8 bars with both on the same beat, and the basses swap in the middle.
 // Songs that don't fit (another style or tempo) get a break: the old one thins out into an echo, the new one lands on the beat.
 export type Mood = "game" | "road" | "rest" | "mine" | "net"; // net = a list the visitor made with the search or a style; in music.json: a song that stands only in its styles
@@ -24,8 +25,12 @@ function set(p: Partial<State>) {
 let ctx: AudioContext | null = null, bus: GainNode, tone: BiquadFilterNode, hush: BiquadFilterNode, up: GainNode, vol: GainNode, echo: DelayNode, ear: AnalyserNode;
 let cur: Deck | null = null, ready: { tr: Track; buf: AudioBuffer } | null = null;
 let own: Track[] = [], net: Track[] = [], at = -1, asked = 0, hurry = false, loading = false, swapAt = 0, coming: Deck | null = null, timer = 0, volume = 1, open = 1;
-let opened = 0, rising = false, riseAt = 0; // the music comes in slowly: when the page opened, still to do, and when it began (time of the mixer)
-const WAIT = 1, RISE = 15; // s after opening the page, and s until the music is whole
+let rising = true, riseAt = 0; // the music comes in slowly, nobody gets a fright: still to do, and when it began (time of the mixer)
+const RISE = 10; // s until the music is whole
+// the songs of earlier visits on this device, the last one at the end: a new visit goes on after them
+const HEARD = "zxfps.heard.v1", heard = readLocal<string[]>(HEARD, []);
+function hearing(id: string) { heard.splice(0, heard.length, ...heard.filter((x) => x !== id).slice(-300), id); writeLocal(HEARD, heard); }
+const lastIn = (l: Track[]) => { const id = heard.findLast((x) => l.some((y) => y.id === x)); return l.findIndex((x) => x.id === id); }; // -1 = none of them
 
 const list = (m: Mood) => (m === "mine" ? own : m === "net" ? net : tracks.filter((x) => x.set === m));
 const bar = (d: Deck) => 240 / d.tr.bpm!; // seconds of the song
@@ -33,7 +38,7 @@ const hz = (x: number) => 300 * (20000 / 300) ** x;
 
 function build() {
   if (ctx) return ctx;
-  const c = ctx = arm(), g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
+  const c = ctx = deskOf(), g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
   bus = g(); up = g(); vol = g(0);
   hush = c.createBiquadFilter(); hush.type = "lowpass"; hush.Q.value = 0.4; hush.frequency.value = 20000;
   tone = c.createBiquadFilter(); tone.type = "lowpass"; tone.Q.value = 0.4; tone.frequency.value = hz(open);
@@ -77,8 +82,8 @@ function choose() {
   const l = list(state.mood), playing = cur?.tr;
   if (!l.length) return null;
   if (at < 0) {
-    const fits = playing?.bpm ? l.map((x, i) => ({ i, fit: x.bpm ? matchRate(playing.bpm!, x.bpm) : null })).filter((x) => x.fit) : [];
-    at = fits.length ? fits[Math.floor(Math.random() * fits.length)].i : Math.floor(Math.random() * l.length);
+    const last = lastIn(l), old = heard.slice(-l.length / 2), fits = playing?.bpm ? l.map((x, i) => ({ i, fit: !old.includes(x.id) && x.bpm ? matchRate(playing.bpm!, x.bpm) : null })).filter((x) => x.fit) : [];
+    at = fits.length ? fits[Math.floor(Math.random() * fits.length)].i : last < 0 ? Math.floor(Math.random() * l.length) : (last + 1) % l.length;
   } else at = (at + 1) % l.length;
   return l[at];
 }
@@ -91,12 +96,12 @@ async function prepare(tries = 0) {
   if (mine !== asked) return;
   if (!buf) { loading = tries < 6; if (loading) setTimeout(() => { if (mine === asked) void prepare(tries + 1); }, 1500 * (tries + 1)); return; } // no line: this song goes round until the next one is there
   ready = { tr, buf }; loading = false;
-  if (!cur) begin(); else tick();
+  if (cur) tick(); else if (state.on) begin(); // still silent: it waits for the visitor
 }
 function begin() {
-  const c = ctx!, soon = c.currentTime + 0.05;
-  cur = deck(ready!.tr, ready!.buf, rising ? Math.max(soon, soon + WAIT - (performance.now() - opened) / 1000) : soon);
+  cur = deck(ready!.tr, ready!.buf, ctx!.currentTime + 0.05);
   lift();
+  hearing(cur.tr.id);
   set({ now: cur.tr });
   void prepare();
 }
@@ -104,10 +109,10 @@ function begin() {
 // Far away and quiet at first, then it opens up and comes closer: never full sound at once
 function lift() {
   if (!rising || !cur || ctx!.state !== "running") return;
-  const T = riseAt = Math.max(ctx!.currentTime + 0.05, cur.t0, ctx!.currentTime + WAIT - (performance.now() - opened) / 1000), f = hush.frequency, v = up.gain;
+  const T = riseAt = Math.max(ctx!.currentTime + 0.05, cur.t0), f = hush.frequency, v = up.gain;
   rising = false;
-  f.cancelScheduledValues(0); f.setValueAtTime(260, T); f.exponentialRampToValueAtTime(20000, T + RISE);
-  v.cancelScheduledValues(0); v.setValueAtTime(0, 0); v.setValueAtTime(0.02, T); v.exponentialRampToValueAtTime(0.4, T + RISE * 0.55); v.linearRampToValueAtTime(1, T + RISE);
+  f.cancelScheduledValues(0); f.setValueAtTime(500, T); f.exponentialRampToValueAtTime(20000, T + RISE);
+  v.cancelScheduledValues(0); v.setValueAtTime(0, 0); v.setValueAtTime(0.06, T); v.exponentialRampToValueAtTime(0.45, T + RISE * 0.5); v.linearRampToValueAtTime(1, T + RISE);
 }
 const quiet = (d: Deck) => d.tr.set === "rest" || !d.tr.bpm;
 function tick() {
@@ -116,6 +121,7 @@ function tick() {
   if (coming) {
     if (t < swapAt) return;
     cur = coming; coming = null;
+    hearing(cur.tr.id);
     set({ now: cur.tr, into: null });
     if (!ready && !loading) void prepare(); // else the visitor picked a song during the blend: that one is next
     return;
@@ -205,9 +211,15 @@ function cut(a: Deck, T: number, D: number) {
 
 const GESTURE = ["pointerup", "keydown", "touchend"] as const;
 function wake() { if (state.blocked) play(); }
-export function play(slowly = false) { // slowly = the page was just opened
+// gets the first song ready without a sound, so that it is there at once when the visitor turns it on
+export function warm() {
   const c = build();
-  if (slowly) { rising = true; opened = performance.now(); up.gain.cancelScheduledValues(0); up.gain.setValueAtTime(0, c.currentTime); }
+  void c.suspend();
+  if (!cur && !ready && !state.next) void prepare();
+}
+export function play() {
+  const c = build();
+  if (rising) { up.gain.cancelScheduledValues(0); up.gain.setValueAtTime(0, c.currentTime); }
   if (state.mood === "mine" && !own.length) return;
   if (!cur && !ready && !state.next) void prepare(); // gets the first song ready even while the browser still wants a tap
   arm();
@@ -216,7 +228,7 @@ export function play(slowly = false) { // slowly = the page was just opened
     vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(volume, c.currentTime, 0.3);
     clearInterval(timer); timer = window.setInterval(tick, 200);
     set({ on: true, blocked: false });
-    lift();
+    if (!cur && ready) begin(); else lift();
   };
   if (c.state === "running") return go();
   GESTURE.forEach((e) => window.addEventListener(e, wake, true));
@@ -229,6 +241,7 @@ export function pause(away = false) { // away = you leave the page: a short fade
   clearInterval(timer); clearTimeout(sleep);
   GESTURE.forEach((e) => window.removeEventListener(e, wake, true));
   vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(0, ctx.currentTime, away ? 0.18 : 0.05);
+  if (away) rising = true;
   set({ on: false, blocked: false });
   sleep = window.setTimeout(() => { if (!state.on) void ctx!.suspend(); }, away ? 900 : 250); // everything stands still and goes on from the same beat
 }
@@ -271,7 +284,7 @@ export function playTrack(tr: Track, from?: Track[]) { // one song the visitor p
 // more of the same list came in, or the style of the last visit: nothing stops, it goes on from there after this song
 export function setNet(l: Track[], start = false) {
   net = l;
-  if (start && l.length && state.mood !== "net") { at = l.length - 1; set({ mood: "net" }); if (cur) { ready = null; void prepare(); } }
+  if (start && l.length && state.mood !== "net") { at = (lastIn(l) + l.length) % l.length; set({ mood: "net" }); if (cur) { ready = null; void prepare(); } }
 }
 export function setOwn(l: Track[]) { own = l; at = state.mood === "mine" ? -1 : at; if (!l.length && state.mood === "mine") setMood("game"); }
 export function setVolume(v: number) { volume = v; if (ctx && state.on) { vol.gain.cancelScheduledValues(0); vol.gain.setTargetAtTime(v, ctx.currentTime, 0.015); } } // at once: it is also the mute button

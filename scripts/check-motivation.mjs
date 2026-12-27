@@ -21,6 +21,11 @@ for (const q of quotes) for (const k of q.k ?? []) assert(h.topics[k], `${q.id}:
 for (const [id, f] of Object.entries(faces)) assert(has(`faces/${id}.webp`) && has(`faces/s/${id}.webp`) && f.r && f.by && /^[234]\.0$/.test(f.lic) && f.url.startsWith("https://commons.wikimedia.org/"), `picture ${id}`);
 for (const m of music) assert(has(`music/v1/${m.id}.mp3`) && m.a && m.bpm > 60 && m.bars % 4 === 0 && /^[34]\.0$/.test(m.by) && m.p && Array.isArray(m.st), `song ${m.id}`);
 
+// the section on Home and its pictures
+const show = readFileSync(new URL("../components/HypeShow.tsx", import.meta.url), "utf8").matchAll(/\["(\w+)", "([\w-]+-\d+)"\]/g);
+let n = 0; for (const [, topic, id] of show) { n++; assert(quotes.find((q) => q.id === id)?.pic && has(`hype/${topic}.webp`), `Home: ${id}`); }
+assert.equal(n, 5);
+
 // a deck that starts 5% fast and comes back to its own speed: position and time must undo each other
 const run = { t0: 10, off: 0, r0: 1.05, r1: 1, a: 25, b: 40 };
 for (const t of [10, 18, 25, 31, 40, 90]) assert(Math.abs(timeAt(run, posAt(run, t)) - t) < 1e-6, `time ${t}`);

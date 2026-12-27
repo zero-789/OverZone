@@ -1,5 +1,6 @@
 import Link from "@/components/Link";
 import EventBlock from "@/components/EventBlock";
+import HypeShow from "@/components/HypeShow";
 import Icon from "@/components/Icons";
 import LiveMap from "@/components/LiveMap";
 import MapPanels from "@/components/MapPanels";
@@ -33,6 +34,7 @@ export default function Home() {
         <MapPanels />
         <ToolShow />
         <StatsShow />
+        <HypeShow />
         {latest && <EventBlock event={latest} />}
       </div>
       <SiteFooter />
