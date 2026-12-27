@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { LOGIN_CHANNEL, NEXT_COOKIE, POPUP_COOKIE } from "@/lib/safeNext";
 import AuthShow from "./AuthShow";
 
-// Shared frame and inputs for the login and signup pages: the form stands beside a picture of the page it opens (next)
+// Shared frame and inputs for the login page: the form stands beside a picture of the page it opens (next)
 export function AuthCard({ title, next, children }: { title: string; next: string; children: React.ReactNode }) {
   return (
     <div className="relative flex min-h-full flex-col md:flex-row">
@@ -19,13 +19,14 @@ export function AuthCard({ title, next, children }: { title: string; next: strin
   );
 }
 
-// Email accounts need a mail service in Supabase. Until there is one, Google is the only way in: set this to 1 to bring email back
+// Codes by email need a mail service in Supabase (docs/NOTES.md). Until there is one, Google is the only way in: set this to 1 to turn email on
 export const emailLogin = process.env.NEXT_PUBLIC_EMAIL_LOGIN === "1";
 
 export const field =
   "h-14 w-full rounded-lg border border-line bg-bg px-4 text-lg outline-none transition-colors placeholder:text-muted hover:border-muted focus:border-accent";
 export const primary =
   "cta w-full disabled:opacity-50";
+export const second = "glow h-14 w-full rounded-lg border border-line text-lg font-bold";
 
 export function GoogleButton({ next }: { next: string }) {
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
@@ -64,7 +65,7 @@ export function GoogleButton({ next }: { next: string }) {
     <>
       {inApp && <p role="alert" className="mb-4 rounded-lg border border-accent p-3 font-bold">{t.auth.inApp.replace("{site}", location.host)}</p>}
       <button type="button" onClick={() => void go().catch(() => { setBusy(false); setFailed(true); })} disabled={busy}
-        className={emailLogin ? "glow h-14 w-full rounded-lg border border-line text-lg font-bold" : primary}>
+        className={primary}>
         {busy ? t.auth.wait : t.auth.google}
       </button>
       {failed && <div className="mt-3"><Msg text={t.auth.googleFailed} /></div>}

@@ -38,7 +38,8 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Start (/start, components/Start.tsx): last saved thing (Enter), 1-4 open the tools.
 
 - docs/database.sql: locks the Supabase tables (own rows only, a limit for each account), then shows a check table. Paste it whole.
-- Google is the only login until Supabase has a mail service: NEXT_PUBLIC_EMAIL_LOGIN=1 brings the email forms back. Privacy and terms: components/LegalPage.tsx, text in en.json "legal", address in NEXT_PUBLIC_CONTACT_EMAIL.
+- Login by email (components/EmailLogin.tsx, on /login under Google): a one-time code, no passwords, and a new email gets an account. Off until NEXT_PUBLIC_EMAIL_LOGIN=1, because Supabase's own mail only reaches its team, 2 an hour. To turn it on, in Supabase under Authentication: add a mail service (SMTP), and put `{{ .Token }}` and no link in the templates "Magic link or OTP" and "Confirm sign up". Then set the variable in Vercel and deploy again. With an own mail service Supabase starts at 30 mails an hour.
+- Privacy and terms: components/LegalPage.tsx, text in en.json "legal", address in NEXT_PUBLIC_CONTACT_EMAIL.
 - Visits: components/Visits.tsx (Vercel Web Analytics, free up to 50,000 page views a month, one month of history). The numbers are under Analytics in the Vercel project. It sends the page only, never `?` or `#`. The privacy page names it.
 - Links use components/Link.tsx, not next/link: it fetches a page ahead only when you point at the link. That halves the requests, which the free hosting plan counts.
 - Two tabs or devices (lib/cloud.ts): a change goes to the other tabs through BroadcastChannel; a tab that was away 20 s asks the account for what changed. useKept puts it on the board with one Undo step. Unsaved changes also wait in sessionStorage, so a quick refresh keeps them.
