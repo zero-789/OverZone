@@ -89,6 +89,10 @@ export default function NavBar() {
               </li>
             ))}
           </ul>
+          <div className="site-menu-legal">
+            <Link href="/terms" onClick={close} aria-current={pathname === "/terms" ? "page" : undefined}>{t.legal.terms.title}</Link>
+            <Link href="/privacy" onClick={close} aria-current={pathname === "/privacy" ? "page" : undefined}>{t.legal.privacy.title}</Link>
+          </div>
         </nav>
       )}
     </div>
