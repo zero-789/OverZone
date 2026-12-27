@@ -23,7 +23,7 @@ import StatsMenu, { menuItem } from "./StatsMenu";
 import StatsAdd, { FileButton, PasteButton, useFiles } from "./StatsAdd";
 
 type Scope = { month: string; date?: string; meet?: string; game?: string }; // month "" = all time
-type View = "overview" | "games" | "players" | "compare";
+type View = "overview" | "charts" | "games" | "players" | "compare";
 type Adding = { files: File[]; into?: Meet };
 
 const games = (n: number) => (n === 1 ? t.stats.oneGame : fill(t.stats.manyGames, { n }));
@@ -49,14 +49,13 @@ export default function Stats({ kind }: { kind: Kind }) {
   const [adding, setAdding] = useState<Adding | null>(null);
   const [all, setAll] = useState(false);
   const [other, setOther] = useState(false); // on a phone: the other four numbers of the table
-  const [charts, setCharts] = usePref("stats.charts", false);
   const [exporting, setExporting] = useState(false);
   const [err, setErr] = useState("");
 
   const shown = meets.filter((m) => m.kind === kind), base = playedOf(shown);
   // "Just me": only the games you played in, and only your numbers
   const myId = profilesOf(players, mePref).me, me = as === "me" ? myId : "";
-  const VIEWS: View[] = me ? ["overview", "games", "compare"] : ["overview", "games", "players", "compare"], view = VIEWS.includes(viewPref) ? viewPref : "overview";
+  const VIEWS: View[] = me ? ["overview", "charts", "games", "compare"] : ["overview", "charts", "games", "players", "compare"], view = VIEWS.includes(viewPref) ? viewPref : "overview";
   const isMine = (p: Played) => (me ? p.game.rows.some((r) => r.p === me) : (p.game.team ?? "") === mine);
   const teamLists = teamsOf(base.map((p) => p.game.team ?? "")), teamNames = [...teamLists.own, ...teamLists.others], mine = teamLists.pick(team);
   // no address: the newest month
@@ -228,9 +227,9 @@ export default function Stats({ kind }: { kind: Kind }) {
         {several && <div className={`flex min-w-0 items-center gap-2 ${view === "compare" ? "invisible" : ""}`}><TeamLogo face={faceOf(teamFace(mine))} className="size-11 max-sm:hidden" /><TeamPick teams={teamLists} value={mine} onPick={setTeam} className={`${pick} max-sm:min-w-0 max-sm:flex-1`} /></div>}
       </div>
 
-      <div role="group" data-keys="tabs" aria-label={t.stats.view} className="mt-3 flex items-center gap-6 border-b border-line max-sm:justify-between max-sm:gap-2 lg:[@media(max-height:700px)]:mt-2">
+      <div role="group" data-keys="tabs" aria-label={t.stats.view} className="mt-3 flex items-center gap-6 border-b border-line max-sm:justify-between max-sm:gap-2 max-[359px]:gap-1 lg:[@media(max-height:700px)]:mt-2">
         <Key k="Q" />
-        {VIEWS.map((v, i) => <button key={v} aria-pressed={view === v} aria-keyshortcuts={String(i + 1)} title={`${t.stats.views[v]} (${i + 1})`} onClick={() => setView(v)} className={`display relative min-h-11 -outline-offset-2 text-xl transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-accent after:transition-transform after:duration-200 md:text-2xl ${view === v ? "text-accent" : "text-muted after:scale-x-0 hover:text-text"}`}>{t.stats.views[v]}</button>)}
+        {VIEWS.map((v, i) => <button key={v} aria-pressed={view === v} aria-keyshortcuts={String(i + 1)} title={`${t.stats.views[v]} (${i + 1})`} onClick={() => setView(v)} className={`display relative min-h-11 -outline-offset-2 text-xl max-[359px]:text-lg transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-accent after:transition-transform after:duration-200 md:text-2xl ${view === v ? "text-accent" : "text-muted after:scale-x-0 hover:text-text"}`}>{t.stats.views[v]}</button>)}
         <Key k="E" />
       </div>
       <div className="min-w-0">
@@ -239,6 +238,23 @@ export default function Stats({ kind }: { kind: Kind }) {
           <div key="games" className="view-in pt-1">
             <GameCards list={[...near].reverse().slice(0, all || near.length - at > 20 && at >= 0 ? undefined : 20)} pool={base} players={players} who={me} solo={!!me} picked={picked} />
             {!all && near.length > 20 && !(at >= 0 && near.length - at > 20) && <button className={`${seg(false)} mt-4`} onClick={() => setAll(true)}>{fill(t.stats.more, { n: near.length })}</button>}
+          </div>
+        ) : view === "charts" ? (
+          <div key="charts" className="view-in pt-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              {!me && <select aria-label={t.stats.player} value={one} onChange={(e) => setWho(e.target.value)} className={`${pick} min-w-0 truncate max-sm:w-full sm:w-48`}>
+                <option value="">{t.stats.team}</option>
+                {here.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>}
+              <Fields field={field} onPick={setField} />
+            </div>
+            <Chart key={`${field}${one}${scope.month}${scope.date}${scope.meet}${map}`} list={near} on={picked} field={field} who={one} name={whoName} onGame={(p) => go({ ...scope, game: p === game ? undefined : p.game.id })} onDay={(d) => go({ month: d.slice(0, 7), date: d })} onMonth={(m) => go({ month: m })} />
+            <div className="mt-12 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+              <Form list={near} field={field} who={one} on={picked} onOpen={openGame} />
+              <OnMaps list={near} field={field} who={one} onMap={(id) => pickMap(map === id ? "" : id)} />
+              <EveryGame list={near} field={field} who={one} on={picked} onOpen={openGame} />
+              <Places list={near} />
+            </div>
           </div>
         ) : view === "players" ? <div key="players" className="view-in pt-5"><WhoGotWhat cols={cols} players={players} on={picked} onPick={(c, id, f) => { setWho(id); setField(f); setView("overview"); go(byMeet ? { ...scope, meet: c.id, game: undefined } : { ...scope, game: c.id }); }} /><StatsPlayers sides={ranked} onPick={(id) => { setCompare("players"); setLeft(id); setView("compare"); }} /></div> : (
           <div key="overview" className="view-in">
@@ -260,17 +276,6 @@ export default function Stats({ kind }: { kind: Kind }) {
               </table>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3 md:hidden"><button onClick={() => setOther(!other)} className="min-h-11 font-bold text-link">{other ? t.stats.mainNumbers : t.stats.otherNumbers}</button>{perGame}</div>
-            <Chart key={`${field}${one}${scope.month}${scope.date}${scope.meet}${map}`} list={near} on={picked} field={field} who={one} name={whoName} onGame={(p) => go({ ...scope, game: p === game ? undefined : p.game.id })} onDay={(d) => go({ month: d.slice(0, 7), date: d })} onMonth={(m) => go({ month: m })} />
-            <button aria-expanded={charts} onClick={() => setCharts(!charts)} className={`${seg(false)} mt-6 inline-flex items-center gap-2`}>{t.stats.moreCharts}<Icon name="chevron" className={`size-5 transition-transform duration-200 ${charts ? "rotate-180" : ""}`} /></button>
-            {charts && <div className="view-in mt-4">
-              <Fields field={field} onPick={setField} />
-              <div className="mt-6 grid gap-x-12 gap-y-12 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-                <Form list={near} field={field} who={one} on={picked} onOpen={openGame} />
-                <OnMaps list={near} field={field} who={one} onMap={(id) => pickMap(map === id ? "" : id)} />
-                <EveryGame list={near} field={field} who={one} on={picked} onOpen={openGame} />
-                <Places list={near} />
-              </div>
-            </div>}
           </div>
         )}
       </div>
