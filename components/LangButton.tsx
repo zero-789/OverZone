@@ -5,7 +5,7 @@ import { lang, t } from "@/lib/i18n";
 import { LANGS, type Lang } from "@/lib/langs";
 import Icon from "./Icons";
 
-// Every language in its own name, so people find theirs in a page they can't read. Laptop and iPad: a list under the button. Phone: a sheet at the bottom, near the thumb.
+// Every language in its own name, so people find theirs in a page they can't read. Laptop and iPad: a list under the button. Phone: a low sheet with big buttons at the bottom, near the thumb.
 // proxy.ts remembers the choice; the whole page loads again, and an unsaved drawing still gets the browser's warning first
 export default function LangButton() {
   const [open, setOpen] = useState(false);
@@ -46,14 +46,17 @@ export default function LangButton() {
       {here && <>
         <div aria-hidden onClick={() => setOpen(false)} className="lang-dim fixed inset-0 z-40 bg-bg/70 sm:hidden" />
         <div className="float lang-in fixed inset-x-0 bottom-0 z-50 max-h-[80dvh] overflow-y-auto rounded-t-2xl p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:bottom-auto sm:mt-2 sm:max-h-[calc(100dvh-5rem)] sm:w-72 sm:rounded-xl sm:p-2 sm:short:w-120">
-          <p className="display px-3 pt-1 pb-2 text-2xl sm:hidden">{t.nav.language}</p>
-          <ul ref={list} aria-label={t.nav.language} className="grid gap-0.5 sm:short:grid-cols-2">
+          <div className="mb-2 flex items-center justify-between sm:hidden">
+            <p className="display ps-1 text-2xl">{t.nav.language}</p>
+            <button onClick={() => { setOpen(false); button.current?.focus(); }} aria-label={t.map.close} className="grid size-12 place-items-center rounded-lg text-muted"><Icon name="close" className="size-6" /></button>
+          </div>
+          <ul ref={list} aria-label={t.nav.language} className="grid auto-rows-[60px] grid-cols-2 gap-2 sm:auto-rows-[48px] sm:short:auto-rows-[44px] sm:grid-cols-1 sm:gap-0.5 sm:short:grid-cols-2">
             {(Object.keys(LANGS) as Lang[]).map((id) => (
-              <li key={id}>
+              <li key={id} className={id === now ? "max-sm:order-first max-sm:col-span-2" : ""}>
                 <button onClick={() => pick(id)} aria-current={id === now || undefined}
-                  className={`flex min-h-[max(3rem,44px)] w-full items-center gap-3 rounded-lg px-3 text-start transition-colors ${id === now ? "bg-accent font-bold text-bg" : "hover:bg-line/60 focus-visible:bg-line/60"}`}>
-                  <span lang={id} className="flex-1 text-lg">{LANGS[id].name}</span>
-                  {id === now ? <Icon name="check" className="size-5 shrink-0" /> : <span className="text-sm text-muted">{here.of(id)}</span>}
+                  className={`flex size-full items-center gap-x-3 rounded-lg px-3 text-start transition-colors ${id === now ? "bg-accent font-bold text-bg" : "hover:bg-line/60 focus-visible:bg-line/60 max-sm:flex-col max-sm:items-start max-sm:justify-center max-sm:border max-sm:border-line max-sm:bg-bg max-sm:active:bg-line"}`}>
+                  <span lang={id} className="text-lg leading-tight sm:flex-1 max-sm:text-[18px]">{LANGS[id].name}</span>
+                  {id === now ? <Icon name="check" className="ms-auto size-5 shrink-0" /> : <span className="text-sm text-muted max-sm:text-[14px]">{here.of(id)}</span>}
                 </button>
               </li>
             ))}
