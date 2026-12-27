@@ -19,7 +19,7 @@ export default function Home() {
     <>
       <section id="top" className="relative flex h-[calc(100%-7.5rem)] min-h-[min(32rem,100%)] flex-col justify-end">
         <LiveMap controls className="absolute inset-0" />
-        <div className="pointer-events-none relative px-4 pb-24 md:px-10 lg:pb-12 short:pb-26">
+        <div className="pointer-events-none relative px-4 pb-30 md:px-10 lg:pb-12 short:pb-26">
           <h1 className="display max-w-[9ch] text-[clamp(3.25rem,min(8vw,14.5vh),8.5rem)] max-sm:max-w-none max-sm:text-[min(11vw,3rem)] leading-[0.93] short:max-w-[18ch] short:text-[2.5rem]">{t.home.title}</h1>
           <div className="pointer-events-auto mt-8 flex w-fit short:mt-3 flex-wrap items-center gap-x-4 gap-y-2 md:gap-x-6">
             <Link href="/maps" className="cta">{t.home.openMaps}</Link>

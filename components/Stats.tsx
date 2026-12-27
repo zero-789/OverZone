@@ -187,7 +187,7 @@ export default function Stats({ kind }: { kind: Kind }) {
         <div className="max-sm:w-full">
           <nav aria-label={t.stats.type} className="flex items-center gap-5 md:gap-6">
             <Link href="/stats" aria-label={t.stats.back} title={t.stats.back} className="-ml-3 -mr-4 grid size-11 place-items-center text-link hover:text-accent"><Icon name="chevron" className="size-7 rotate-90" /></Link>
-            {(["scrim", "tournament"] as const).map((k) => { const Tag = kind === k ? "h1" : "span"; return <Tag key={k} className="display text-4xl leading-none lg:text-5xl"><Link href={`/stats/${k}s`} aria-current={kind === k ? "page" : undefined} className={`inline-flex min-h-11 items-center transition-colors ${kind === k ? "" : "text-muted hover:text-accent"}`}>{t.stats.pages[k]}</Link></Tag>; })}
+            {(["scrim", "tournament"] as const).map((k) => { const Tag = kind === k ? "h1" : "span"; return <Tag key={k} className="display text-4xl leading-none max-[359px]:text-3xl lg:text-5xl"><Link href={`/stats/${k}s`} aria-current={kind === k ? "page" : undefined} className={`inline-flex min-h-11 items-center transition-colors ${kind === k ? "" : "text-muted hover:text-accent"}`}>{t.stats.pages[k]}</Link></Tag>; })}
           </nav>
         </div>
         <div className="flex items-center gap-2 max-sm:w-full">
@@ -244,7 +244,7 @@ export default function Stats({ kind }: { kind: Kind }) {
           <div key="overview" className="view-in">
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 lg:[@media(max-height:700px)]:mt-3">
               <dl className="flex flex-wrap gap-x-10 gap-y-3 max-sm:gap-x-6">
-                {sums.map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm text-muted">{k}</dt><dd className="display text-4xl leading-none max-sm:text-3xl lg:[@media(max-height:700px)]:text-3xl">{v}</dd></div>)}
+                {sums.map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="text-sm text-muted">{k}</dt><dd className="display text-4xl leading-none max-sm:text-3xl lg:[@media(max-height:700px)]:text-3xl">{v}</dd></div>)}
               </dl>
               <div className="max-md:hidden">{perGame}</div>
             </div>
@@ -253,7 +253,7 @@ export default function Stats({ kind }: { kind: Kind }) {
                 <thead>
                   <tr data-keys="row">
                     <th scope="col" className="sticky left-0 z-10 w-[34%] bg-bg px-2 text-left text-sm md:w-40 md:px-3 lg:w-56 font-normal text-muted"><span className="flex items-center gap-1.5"><span className="mr-auto">{t.stats.player}</span><Key k="A" /><Key k="D" /></span></th>
-                    {FIELDS.map((f) => <th key={f} scope="col" className={`${narrow(f)} p-0 text-right`}><button aria-pressed={f === field} onClick={() => setField(f)} className={`min-h-11 lg:[@media(max-height:700px)]:min-h-8 w-full px-2 text-right text-sm transition-colors max-md:px-1 hover:text-accent ${f === field ? "font-bold text-text underline decoration-accent decoration-2 underline-offset-4" : "font-normal text-muted"}`}>{t.stats.fields[f]}{f === "survived" && <span className="max-md:hidden"> ({t.stats.min})</span>}</button></th>)}
+                    {FIELDS.map((f) => <th key={f} scope="col" className={`${narrow(f)} p-0 text-right`}><button aria-pressed={f === field} onClick={() => setField(f)} className={`min-h-11 lg:[@media(max-height:700px)]:min-h-8 w-full px-2 text-right text-sm transition-colors max-md:px-1 max-[359px]:text-xs hover:text-accent ${f === field ? "font-bold text-text underline decoration-accent decoration-2 underline-offset-4" : "font-normal text-muted"}`}>{t.stats.fields[f]}{f === "survived" && <span className="max-md:hidden"> ({t.stats.min})</span>}</button></th>)}
                   </tr>
                 </thead>
                 <tbody>{!me && line("", t.stats.team)}{here.map((p) => line(p.id, p.name))}</tbody>

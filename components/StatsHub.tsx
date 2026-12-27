@@ -62,7 +62,7 @@ function Door({ n, kind, list, who, enter }: { n: number; kind: Kind; list: Play
       </h2>
       {list.length ? (
         <dl className="mt-3 flex gap-x-7 sm:max-w-[55%]">
-          {sumsOf(list, who).filter((_, i) => i !== 1 && i !== 3).map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm">{k}</dt><dd className="display text-3xl leading-none tabular-nums">{v}</dd></div>)}
+          {sumsOf(list, who).filter((_, i) => i !== 1 && i !== 3).map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="text-sm">{k}</dt><dd className="display text-3xl leading-none tabular-nums">{v}</dd></div>)}
         </dl>
       ) : <p className="mt-2">{t.stats.emptyKind[kind]}</p>}
     </section>
@@ -151,26 +151,26 @@ export default function StatsHub() {
   const squad = [...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map(sideOf);
   const ranked = squad.sort((a, b) => (overall(b.games, "rating", b.who) ?? -1) - (overall(a.games, "rating", a.who) ?? -1)); // best first
   const teamPic = faceOf(teamFace((mePlayer ? played.at(-1)?.game.team : mine) ?? "")), title = mePlayer?.name ?? (mine || t.stats.myTeam);
-  const select = "h-11 max-w-44 rounded-lg border border-edge bg-bg px-3 font-bold outline-none hover:border-accent focus:border-accent";
+  const select = "h-11 max-w-44 max-sm:h-12 max-sm:min-w-28 max-sm:max-w-none max-sm:flex-1 rounded-lg border border-edge bg-bg px-3 font-bold outline-none hover:border-accent focus:border-accent";
   return (
     <div className="px-4 pb-10 pt-6 md:px-10 lg:[@media(max-height:700px)]:pb-4 lg:[@media(max-height:700px)]:pt-4">
       {dropping}
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 max-lg:gap-x-4 max-sm:gap-2">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 max-lg:gap-x-4 max-sm:contents">
           <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.stats.title}</h1>
           <div role="group" aria-label={t.stats.track} className="flex rounded-lg border border-edge p-0.5">
-            {(["team", "me"] as const).map((x) => <button key={x} aria-pressed={as === x} aria-keyshortcuts={x[0]} title={`${x === "me" ? t.stats.trackMe : t.stats.trackTeam} (${x[0].toUpperCase()})`} onClick={() => setAs(x)} className={`min-h-11 rounded-md px-5 font-bold transition-colors ${as === x ? "bg-accent text-bg" : "text-muted hover:text-accent"}`}>{x === "me" ? t.stats.trackMe : t.stats.trackTeam}</button>)}
+            {(["team", "me"] as const).map((x) => <button key={x} aria-pressed={as === x} aria-keyshortcuts={x[0]} title={`${x === "me" ? t.stats.trackMe : t.stats.trackTeam} (${x[0].toUpperCase()})`} onClick={() => setAs(x)} className={`min-h-11 rounded-md px-5 max-lg:px-4 font-bold transition-colors ${as === x ? "bg-accent text-bg" : "text-muted hover:text-accent"}`}>{x === "me" ? t.stats.trackMe : t.stats.trackTeam}</button>)}
           </div>
           {as === "me" ? me && <select aria-label={t.stats.you} title={t.stats.you} value={me} onChange={(e) => { if (e.target.value === "new") setMaking("me"); else iAm(e.target.value); }} className={select}>{profiles.own.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}<option value="new">{t.stats.newProfile}</option></select>
             : <TeamPick teams={teams} value={mine} onPick={setTeam} onNew={() => setMaking("team")} className={select} />}
         </div>
-        <div className="flex flex-row-reverse items-center gap-2 max-sm:w-full">
+        <div className="flex flex-row-reverse items-center gap-2 max-sm:grow">
           <StatsMenu>
           <button className={menuItem} disabled={asking} title={t.stats.csvHelp} onClick={() => setExporting(true)}><Icon name="download" className="size-5 text-muted" />{t.stats.export}</button>
           {!asking && <Link href="/stats/edit" className={menuItem}><Icon name="edit" className="size-5 text-muted" />{t.stats.edit}</Link>}
           <PasteButton className={menuItem} onFiles={add} onError={setErr} />
           </StatsMenu>
-          <FileButton onFiles={add} className="cta max-sm:min-h-12! max-sm:flex-1">{t.stats.add}</FileButton>
+          <FileButton onFiles={add} className="cta max-lg:px-5! max-sm:min-h-12! max-sm:flex-1 max-sm:px-4!">{t.stats.add}</FileButton>
         </div>
       </div>
       {exporting && <StatsExport name={title} list={played} players={players} who={me} me={me} field={field} onClose={() => setExporting(false)} />}
@@ -199,7 +199,7 @@ export default function StatsHub() {
               <p className="flex min-h-6 items-center gap-3 text-muted"><Flag land={(mePlayer ? faceOf(me) : teamPic).land} />{mePlayer && <TeamLogo face={teamPic} className="size-7" />}{mePlayer ? (played.length ? played.at(-1)!.game.team || t.stats.myTeam : t.stats.emptyProfile) : !played.length ? t.stats.emptyHere : fill(t.stats.squad, { n: squad.length })}</p>
               <div className="mt-1 flex min-w-0 items-center gap-4">{!mePlayer && <TeamLogo face={teamPic} className="size-[clamp(3rem,5.5vw,5.5rem)]" />}<h2 id="who" className="display -mb-1 min-w-0 truncate pb-1 text-[clamp(3rem,5.5vw,5.5rem)] leading-none">{title}</h2></div>
               <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-4 max-sm:mt-4 max-sm:grid max-sm:grid-cols-3 max-sm:gap-3">
-                {[...sumsOf(played, me), [t.stats.fields.rating, show(overall(played.map((p) => p.game), "rating", me), "rating", false, true)], ...(me ? [[t.stats.ofTeam, share(played)]] : [])].map(([k, v]) => <div key={k} className="flex flex-col-reverse"><dt className="text-sm">{k}</dt><dd className="display text-4xl max-sm:text-3xl leading-none tabular-nums">{v}</dd></div>)}
+                {[...sumsOf(played, me), [t.stats.fields.rating, show(overall(played.map((p) => p.game), "rating", me), "rating", false, true)], ...(me ? [[t.stats.ofTeam, share(played)]] : [])].map(([k, v]) => <div key={k} className="flex flex-col-reverse justify-end"><dt className="text-sm">{k}</dt><dd className="display text-4xl max-sm:text-3xl leading-none tabular-nums">{v}</dd></div>)}
               </dl>
             </div>
             {mePlayer ? played.length > 0 && <div className="relative flex items-center max-xl:hidden"><Shape shapes={[{ values: valuesOf(sideOf(me)), color: tone.a }]} top={topOf([...new Set(played.flatMap((p) => p.game.rows.map((r) => r.p)))].filter((id) => players.some((p) => p.id === id)).map((id) => valuesOf(sideOf(id))))} label={`${title}: ${t.stats.shape}`} className="mx-auto w-full max-w-96 p-4" /><div className="absolute right-4 top-4"><Info right about={t.stats.shapeName} text={t.stats.shapeInfo} /></div></div> : (

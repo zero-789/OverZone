@@ -188,7 +188,7 @@ export default function SavedPage() {
             <ul className="mt-5 grid gap-3 md:grid-cols-3 md:gap-5">
               {mapCards.map((m) => (
                 <li key={m.id} className={`${card} flex md:max-lg:flex-col`}>
-                  <div className="relative aspect-square w-36 shrink-0 overflow-hidden bg-[#123a4d] sm:w-44 md:aspect-[4/3] md:w-full lg:aspect-square lg:w-[62%]">
+                  <div className="relative aspect-square w-36 shrink-0 overflow-hidden bg-[#123a4d] sm:w-44 md:aspect-[4/3] md:w-full lg:aspect-square lg:w-1/2 xl:w-[62%]">
                     <BoardPreview data={mapBoard!.data} map={m.id} metres={m.metres} art={m.art} />
                     {m.lost && <LostPicture />}
                   </div>

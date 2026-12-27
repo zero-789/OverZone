@@ -174,7 +174,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
       )}
 
       {/* Bottom dock, same as Maps: hint, style panel, tools. Above the game player. */}
-      <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-sm:bottom-[6.75rem] thumb:bottom-[7.5rem]" : "bottom-3"} z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
+      <div className={`pointer-events-none absolute inset-x-0 ${playing ? "bottom-[4.75rem] max-[799px]:bottom-[8rem] max-[799px]:pointer-fine:bottom-[7rem] thumb:bottom-[7.5rem]" : "bottom-3"} z-20 has-[[role=dialog]]:z-40 flex flex-col items-center gap-2 px-3 pb-[env(safe-area-inset-bottom)]`}>
         <div data-bars className="flex max-w-full flex-col items-center gap-2 empty:hidden">
         <HandHint b={b} />
         <StylePanel b={b} />
@@ -196,7 +196,7 @@ export default function StreamBoard({ src, frameKey, title, board, videoOn, onVi
           } />
       </div>
 
-      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-h-[calc(100%-13rem)] pointer-coarse:bottom-[9.5rem] max-sm:bottom-[11rem] max-sm:max-h-[calc(100%-15rem)] thumb:bottom-[12rem]" />}
+      {layersOpen && <LayersWindow b={b} circles={false} onClose={() => setLayersOpen(false)} className="bottom-[9rem] right-3 max-h-[calc(100%-13rem)] pointer-coarse:bottom-[9.5rem] max-[799px]:bottom-[12rem] max-[799px]:max-h-[calc(100%-16rem)] thumb:bottom-[12rem]" />}
       <KeysWindow page="feed">
         <SwitchRow label={t.keys.oneUse} note={b.oneUse ? t.keys.oneUseOn : t.keys.oneUseOff} on={b.oneUse} toggle={() => b.setOneUse(!b.oneUse)} />
       </KeysWindow>

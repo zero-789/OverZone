@@ -401,6 +401,7 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
 .hype-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; transform-origin: 50% 40%; }
 .hype-in[data-on] .hype-shot img { animation: say-near 14s linear both; }
 @keyframes say-near { to { transform: scale(1.045); } }
+@media (pointer: coarse) { .hype-in[data-on] .hype-shot img { animation: none; } } /* a phone would cut the soft edge anew in every frame, for a zoom nobody sees */
 /* a real moment on YouTube takes the place of the photo: nothing over it, and never smaller than YouTube allows */
 .hype-pic { justify-content: flex-end; --room: min(40cqh, 48cqh - var(--foot) + 3rem); }
 @container (max-aspect-ratio: 1/1) {

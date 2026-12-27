@@ -211,7 +211,7 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
           <span className="mr-0.5 border-r border-line pr-0.5">{clear}</span>
           {select}
           {tools.filter((x) => quick.includes(x.id)).map(({ id, icon }) => (
-            <span key={id} className={id === quick.at(-1) ? "max-[389px]:hidden" : ""}><IconBtn icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={toolLabel(id)} /></span>
+            <span key={id} className={id === quick.at(-1) ? "max-[389px]:hidden" : id === quick.at(-2) ? "max-[349px]:hidden" : ""}><IconBtn icon={icon} active={b.toolOn(id)} onClick={() => b.run(id)} label={toolLabel(id)} /></span>
           ))}
           <IconBtn icon={inHand?.icon ?? "more"} active={!!inHand || sheet} label={t.map.allTools} onClick={() => setSheet(!sheet)} />
           <span className="flex border-l border-line pl-0.5">{undo}<span className="max-[429px]:hidden">{redo}</span></span>

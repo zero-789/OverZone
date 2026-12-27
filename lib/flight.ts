@@ -9,8 +9,8 @@ const UNI = "uniform vec2 res, tap, eye; uniform float t, kick, ring, all, tapAg
 // how a place in the scene lands on the screen. x = left to right, y = up, z = away from you
 const CAM = `vec4 cam(vec3 p) { float asp = res.x / res.y; p.x += sin(t * .21) * .12 + eye.x * .22; p.y -= .62 + sin(t * .33) * .04; float roll = sin(t * .17) * .025; p.xy = vec2(p.x - p.y * roll, p.y + p.x * roll); return vec4(p.x * 1.15 / asp, p.y * 1.15 + line * p.z, p.z - .2, p.z); }`;
 const SKY_V = "attribute vec2 a; varying vec2 u; void main() { u = a; gl_Position = vec4(a, 0., 1.); }";
-const SKY = `precision highp float; ${UNI} varying vec2 u; uniform float bar[${BARS}]; ${NOISE}
-float tones(float x) { float at = min(abs(x), .999) * ${BARS - 1}., k = floor(at), h0 = 0., h1 = 0.; for (int i = 0; i < ${BARS}; i++) { if (float(i) == k) h0 = bar[i]; if (float(i) == k + 1.) h1 = bar[i]; } return mix(h0, h1, smoothstep(0., 1., at - k)); }
+const SKY = `precision highp float; ${UNI} varying vec2 u; uniform sampler2D bar; ${NOISE}
+float tones(float x) { float at = min(abs(x), .999) * ${BARS - 1}., k = floor(at); return texture2D(bar, vec2((k + smoothstep(0., 1., at - k) + .5) / ${BARS}., .5)).r; } // the tones lie in a picture of 24 points: far cheaper for a phone than a list it has to walk through at every point
 // EVERY SECTION HAS ITS OWN MOMENT (fx, see EFFECTS), age = seconds since it began. Nothing of it is worked out after 5 s
 vec2 seen(vec2 g) { return vec2(g.x * 1.15 / g.y, line - .713 / g.y); } // a place on the water, on the screen
 float ripple(vec2 g, vec2 at, float a) { if (a < 0.) return 0.; float q = length(g - at) - a * 1.7; return sin(q * 10.) * exp(-q * q * (q > 0. ? 14. : 1.1)) * exp(-a * .55) * smoothstep(0., .12, a); }
@@ -107,6 +107,7 @@ function chute() {
   return cv;
 }
 
+let less = 1; // how much softer this device needs the picture. It stays known until the site is loaded again
 export function flight(cv: HTMLCanvasElement) {
   const gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
   if (!gl) return null; // the plain colour of the page stays
@@ -125,20 +126,23 @@ export function flight(cv: HTMLCanvasElement) {
   if (!sky.ok || !points.ok) return null;
   gl.enableVertexAttribArray(0); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, chute());
-  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
-  let less = 1, w = 0, h = 0;
+  const plain = () => { for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); };
+  plain(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); plain(); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); // 0 = the parachute, 1 = the tones
+  const tones = new Uint8Array(BARS);
+  let w = 0, h = 0;
   return {
-    size() { const k = Math.min(devicePixelRatio, Math.sqrt((matchMedia("(pointer: coarse)").matches ? 4e5 : 6e5) / (cv.clientWidth * cv.clientHeight || 1))) * less; w = cv.width = Math.max(1, Math.round(cv.clientWidth * k)); h = cv.height = Math.max(1, Math.round(cv.clientHeight * k)); },
+    size() { const k = Math.min(devicePixelRatio, Math.sqrt((matchMedia("(pointer: coarse)").matches ? 2.4e5 : 6e5) / (cv.clientWidth * cv.clientHeight || 1))) * less; w = cv.width = Math.max(1, Math.round(cv.clientWidth * k)); h = cv.height = Math.max(1, Math.round(cv.clientHeight * k)); },
     softer() { if (less > 0.45) { less *= 0.75; this.size(); } },
     // a point on the screen (-1 to 1) to a place on the water
     ground(x: number, y: number) { const z = Math.min(5, y < LINE - 0.05 ? 0.713 / (LINE - y) : 3); return [(x * z * (w / h)) / 1.15, Math.max(0.6, z)]; },
     draw(l: Light) {
-      gl.viewport(0, 0, w, h);
+      gl.viewport(0, 0, w, h); for (let i = 0; i < BARS; i++) tones[i] = l.bars[i] * 255;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, BARS, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, tones);
       for (const g of [sky, points]) {
         const u = g.at; gl.useProgram(g.p); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.vertexAttribPointer(0, g.size, gl.FLOAT, false, 0, 0);
         gl.uniform2f(u.res, w, h); gl.uniform2fv(u.tap, l.tap); gl.uniform1f(u.tapAge, l.tapAge); gl.uniform1f(u.line, LINE);
         gl.uniform1f(u.t, l.time % 3600); gl.uniform1f(u.kick, l.kick); gl.uniform1f(u.ring, l.ring); gl.uniform1f(u.all, l.all); gl.uniform1f(u.day, l.day); gl.uniform1f(u.fx, l.fx); gl.uniform1f(u.age, l.age);
-        gl.uniform3fv(u.c, l.c); gl.uniform3fv(u.b, l.b); gl.uniform3fv(u.k, l.k); gl.uniform2fv(u.eye, l.eye); gl.uniform1fv(u.bar, l.bars); gl.uniform1i(u.art, 0);
+        gl.uniform3fv(u.c, l.c); gl.uniform3fv(u.b, l.b); gl.uniform3fv(u.k, l.k); gl.uniform2fv(u.eye, l.eye); gl.uniform1i(u.bar, 1); gl.uniform1i(u.art, 0);
         if (g === sky) { gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, 3); } else { gl.enable(gl.BLEND); gl.drawArrays(gl.POINTS, 0, dots.length / 3); }
       }
     },
