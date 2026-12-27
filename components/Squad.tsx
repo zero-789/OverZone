@@ -61,7 +61,7 @@ function UnitDot({ unit, x, y, label, scale, selected }: {
       {unit.kind === "team" ? (
         <Rect x={-r} y={-r} width={2 * r} height={2 * r} cornerRadius={6 * k}
           stroke={unit.color} strokeWidth={3} strokeScaleEnabled={false} {...fill}
-          fillPatternX={0} fillPatternY={0} />
+          fillPatternX={r} fillPatternY={r} />
       ) : (
         <Circle radius={r} stroke={unit.color} strokeWidth={3} strokeScaleEnabled={false} {...fill} />
       )}
