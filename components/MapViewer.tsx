@@ -637,7 +637,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
       {/* Compact floating window: drag by the title, F folds it */}
       <FloatWin saveKey="zxfps.mapWin" side="right" open={panelShown} onToggle={() => { aside.flip(); if (phone) setVehOpen(false); }}
         foldKey={panelKey} foldLabel={t.map.fold} openLabel={t.map.panel} tabs={tabs} tab={tab} onTab={(id) => setTab(id as Tab)}
-        title={<span className="display truncate ps-2 text-2xl leading-none max-sm:text-xl">{map.name}</span>}
+        title={<span className="display truncate ps-2 text-2xl leading-normal max-sm:text-xl">{map.name}</span>}
         className={`transition-opacity duration-500 ${panelReady ? "opacity-100" : "pointer-events-none opacity-0"}`}>
                 {tab === "map" && (
                   <Section title={t.map.tabMap}>
@@ -651,7 +651,7 @@ export default function MapViewer({ openMap, openPlan }: { openMap?: string; ope
                             <NextImage src={m.url ?? tileUrl(m.id, 0, 0, 0)} unoptimized alt="" fill sizes="96px" className="object-cover" />
                             <span className="absolute inset-0 bg-linear-to-t from-bg/90 to-transparent" />
                             <span className="absolute inset-x-1.5 bottom-1">
-                              <span className={`display block truncate text-lg leading-none ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>
+                              <span className={`display block truncate text-lg leading-tight ${m.id === mapId ? "text-accent" : "text-text"}`}>{m.name}</span>
                               <span className="block text-xs text-text"><bdi>{m.km}×{m.km} km</bdi></span>
                             </span>
                           </button>

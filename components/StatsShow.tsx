@@ -34,7 +34,7 @@ export default function StatsShow({ bare = false }: { bare?: boolean }) {
       </figure>
       <div className={`flex-col rounded-xl border border-line bg-panel p-4 ${bare ? "hidden md:flex" : "flex"}`}>
         <div className="flex items-start justify-between gap-3">
-          <h3 key={who} className="view-in display truncate text-3xl leading-none">{names[who]}</h3>
+          <h3 key={who} className="view-in display truncate text-3xl leading-tight">{names[who]}</h3>
           <p className="display text-3xl leading-none text-accent tabular-nums">{show(rating, "rating")}</p>
         </div>
         {/* phones: the shape and its numbers side by side, so the section stays on one screen */}
