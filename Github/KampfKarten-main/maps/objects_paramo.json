@@ -1,0 +1,52 @@
+{
+  "objects": [
+    {
+      "id": "S901",
+      "type": "secret_room",
+      "coordinates": [1050, 6090],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S902",
+      "type": "secret_room",
+      "coordinates": [2265, 2040],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S903",
+      "type": "secret_room",
+      "coordinates": [3255, 1595],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S904",
+      "type": "secret_room",
+      "coordinates": [3550, 6040],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S905",
+      "type": "secret_room",
+      "coordinates": [4240, 7425],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S906",
+      "type": "secret_room",
+      "coordinates": [5115, 3950],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S907",
+      "type": "secret_room",
+      "coordinates": [6700, 5270],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S908",
+      "type": "secret_room",
+      "coordinates": [4950, 5675],
+      "icon": "icon_key"
+    }
+  ]
+}

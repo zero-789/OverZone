@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Disallow map tiles from being indexed
+Disallow: /assets/
+Disallow: /maps/
+Disallow: /tiles/
+

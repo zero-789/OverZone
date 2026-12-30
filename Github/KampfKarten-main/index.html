@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>KampfKarten.de - Dynamic PUBG© Maps & Information</title>
+    <link rel="stylesheet" href="styles.css" type="text/css" />
+    <link rel="stylesheet" href="map-styles.css" type="text/css" />
+    <link rel="stylesheet" href="leaflet/leaflet.css" type="text/css" />
+    <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" href="favicon.png" sizes="64x64" />
+    <meta name="theme-color" content="#223945" />
+    <meta name="author" content="Jan Jastrow" />
+    <meta name="description" content="KampfKarten.de is an interactive web map for PUBG (the game). It provides POI marker, map cycle status and additional meta information." />
+</head>
+<body>
+    <div class="container">
+        <button class="menu-toggle" id="menuToggle" aria-label="Menü open/close">☰</button>
+        <aside class="sidebar collapsed" id="sidebar">
+            <div class="sidebar-info"><a href="#" class="nav-link" data-page="changelog">v0.8.6</a></div>
+            <div class="sidebar-header">
+                <h1>KampfKarten</h1>
+                <h2>Dynamic PUBG© Maps</h2>
+            </div>
+            <nav>
+                <div class="map-selector">
+                    <button class="map-button" data-map="map01">Erangel</button>
+                    <button class="map-button" data-map="map02">Miramar</button>
+                    <button class="map-button" data-map="map03">Vikendi</button>
+                    <button class="map-button" data-map="map04">Taego</button>
+                    <button class="map-button" data-map="map05">Deston</button>
+                    <button class="map-button" data-map="map06">Rondo</button>
+                    <button class="map-button" data-map="map07">Sanhok</button>
+                    <button class="map-button" data-map="map08">Karakin</button>
+                    <button class="map-button" data-map="map09">Paramo</button>
+                    <button class="map-button" data-map="map10">Haven</button>
+                </div>
+
+                <div class="map-controls">
+                    <div class="control-group object-controls">
+                        <!-- Checkboxes for POI -->
+                    </div>
+
+                    <button id="reset-view" class="selection-button">
+                        <span class="button-icon">⟲</span><span class="button-text">Reset Map</span>
+                    </button>
+
+                    <div class="control-group">
+                        <div class="zoom-info">
+                            <span class="coordinates-label">Coordinates:</span>
+                            <span id="coordinates-display">0, 0</span><br />
+                            <span class="zoom-label">Zoom level:</span>
+                            <span id="zoom-level">1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="nav-link-group">
+                    <a href="#" class="nav-link" data-page="about">About</a>
+                    <a href="https://jan.jastrow.me/impressum/" class="nav-link" target="_blank">Impressum</a>
+                </div>
+            </nav>
+        </aside>
+        <main>
+            <div id="maps-page" class="page always-active active">
+                <div id="map">
+                </div>
+            </div>
+
+            <div id="about-page" class="overlay-page">
+                <div class="about-content">
+                    <button class="close-overlay" data-close="about">✖</button>
+                    <h2>About KampfKarten</h2>
+                    <p>Welcome to KampfKarten (engl. «Battle Maps»), your most up-to-date PUBG maps information hub.</p>
+                    <p>I tried to gather as much information from different sources like Reddit and Steam Community post – especially for the secret room locations.<br />
+                        And of course the countless hours of manual work and map exploration by me and my teammates.</p>
+                    <p>Some of the code on this website was «vibe coded», because I couldn't be bothered to learn Javascript. Any Pull Request to improve the Javascript are very welcome.</p>
+                    <p>I also tried to structur the data as much as I had ideas for now. Maybe addional fields?</p>
+                    <p>You can find the <a href="https://github.com/JanJastrow/KampfKarten" taget="_blank">source code for this project</a> on my GitHub page.</p>
+                    <p>Have fun, explore the maps and<br/>
+                        Good Luck - Have Fun!</p>
+                    <h2>Disclaimer</h2>
+                    <p>This website is not affiliated with PUBG: Battlegrounds, PUBG Studios or Krafton Inc. All trademarks and copyrights are the property of their respective owners.</p>
+                </div>
+            </div>
+
+            <div id="changelog-page" class="overlay-page">
+                <div class="about-content">
+                    <button class="close-overlay" data-close="changelog">✖</button>
+                    <h2>Changelog</h2>
+                    <pre id="changelog-content">Loading Changelog…</pre>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="leaflet/leaflet.js"></script>
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

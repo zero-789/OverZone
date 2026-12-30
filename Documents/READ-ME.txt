@@ -1,0 +1,10 @@
+OverZone press kit
+https://overzone.vercel.app
+overzone.contact@gmail.com
+
+overzone-brand-guide.pdf   how to use the name, logo, colours and fonts
+logo/                      the logo in amber, white and dark (SVG and PNG)
+screenshots/               Maps, Stats, Spawns and Saved. Player names are made up.
+
+Unofficial fan project. Not made, sponsored or approved by PUBG MOBILE, KRAFTON or Tencent.
+Map images and game names belong to KRAFTON, Inc.

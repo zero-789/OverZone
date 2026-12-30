@@ -1,0 +1,504 @@
+{
+  "objects": [
+    {
+      "id": "G401",
+      "type": "glider",
+      "coordinates": [4238, 481],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G402",
+      "type": "glider",
+      "coordinates": [1777, 1034],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G403",
+      "type": "glider",
+      "coordinates": [3706, 1787],
+      "rotation": "65",
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G404",
+      "type": "glider",
+      "coordinates": [1302, 4256],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G405",
+      "type": "glider",
+      "coordinates": [2969, 7654],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G406",
+      "type": "glider",
+      "coordinates": [6465, 7359],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G407",
+      "type": "glider",
+      "coordinates": [4016, 5384],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G408",
+      "type": "glider",
+      "coordinates": [5010, 3266],
+      "rotation": "100",
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G409",
+      "type": "glider",
+      "coordinates": [6364, 1983],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G410",
+      "type": "glider",
+      "coordinates": [7646, 1277],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "S401",
+      "type": "secret_room",
+      "coordinates": [4855, 840],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S402",
+      "type": "secret_room",
+      "coordinates": [2605, 645],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S403",
+      "type": "secret_room",
+      "coordinates": [1405, 560],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S404",
+      "type": "secret_room",
+      "coordinates": [1025, 2800],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S405",
+      "type": "secret_room",
+      "coordinates": [960, 6200],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S406",
+      "type": "secret_room",
+      "coordinates": [2430, 7365],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S407",
+      "type": "secret_room",
+      "coordinates": [4985, 7340],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S408",
+      "type": "secret_room",
+      "coordinates": [4445, 5765],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S409",
+      "type": "secret_room",
+      "coordinates": [6370, 7730],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S410",
+      "type": "secret_room",
+      "coordinates": [6445, 6595],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S411",
+      "type": "secret_room",
+      "coordinates": [7150, 2775],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S412",
+      "type": "secret_room",
+      "coordinates": [6945, 1100],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S413",
+      "type": "secret_room",
+      "coordinates": [6070, 3680],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S414",
+      "type": "secret_room",
+      "coordinates": [3595, 1015],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S415",
+      "type": "secret_room",
+      "coordinates": [1265, 1740],
+      "icon": "icon_key"
+    },
+    {
+      "id": "R401",
+      "type": "revive_station",
+      "coordinates": [1636, 716],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R402",
+      "type": "revive_station",
+      "coordinates": [1046, 1444],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R403",
+      "type": "revive_station",
+      "coordinates": [2973, 796],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R404",
+      "type": "revive_station",
+      "coordinates": [3941, 530],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R405",
+      "type": "revive_station",
+      "coordinates": [4875, 829],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R406",
+      "type": "revive_station",
+      "coordinates": [4517, 1509],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R407",
+      "type": "revive_station",
+      "coordinates": [2366, 1405],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R408",
+      "type": "revive_station",
+      "coordinates": [1680, 2482],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R409",
+      "type": "revive_station",
+      "coordinates": [2708, 2424],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R410",
+      "type": "revive_station",
+      "coordinates": [3073, 3301],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R411",
+      "type": "revive_station",
+      "coordinates": [745, 4960],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R412",
+      "type": "revive_station",
+      "coordinates": [1405, 5292],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R413",
+      "type": "revive_station",
+      "coordinates": [2381, 6079],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R414",
+      "type": "revive_station",
+      "coordinates": [1877, 6846],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R415",
+      "type": "revive_station",
+      "coordinates": [2513, 7522],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R416",
+      "type": "revive_station",
+      "coordinates": [3225, 7316],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R417",
+      "type": "revive_station",
+      "coordinates": [4017, 7500],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R418",
+      "type": "revive_station",
+      "coordinates": [4727, 7422],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R419",
+      "type": "revive_station",
+      "coordinates": [5604, 7585],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R420",
+      "type": "revive_station",
+      "coordinates": [5834, 7032],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R421",
+      "type": "revive_station",
+      "coordinates": [5792, 6085],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R422",
+      "type": "revive_station",
+      "coordinates": [5023, 5925],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R423",
+      "type": "revive_station",
+      "coordinates": [4073, 6552],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R424",
+      "type": "revive_station",
+      "coordinates": [3412, 5973],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R425",
+      "type": "revive_station",
+      "coordinates": [2554, 4467],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R426",
+      "type": "revive_station",
+      "coordinates": [4690, 4745],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R427",
+      "type": "revive_station",
+      "coordinates": [4657, 3301],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R428",
+      "type": "revive_station",
+      "coordinates": [5470, 2541],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R429",
+      "type": "revive_station",
+      "coordinates": [6394, 4914],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R430",
+      "type": "revive_station",
+      "coordinates": [7194, 3984],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R431",
+      "type": "revive_station",
+      "coordinates": [7262, 2286],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R432",
+      "type": "revive_station",
+      "coordinates": [6486, 2515],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R433",
+      "type": "revive_station",
+      "coordinates": [6385, 1251],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R434",
+      "type": "revive_station",
+      "coordinates": [6045, 734],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "C401",
+      "type": "garage",
+      "coordinates": [5194, 685],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C402",
+      "type": "garage",
+      "coordinates": [3827, 473],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C403",
+      "type": "garage",
+      "coordinates": [1630, 770],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C404",
+      "type": "garage",
+      "coordinates": [1272, 1513],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C405",
+      "type": "garage",
+      "coordinates": [2381, 1387],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C406",
+      "type": "garage",
+      "coordinates": [2585, 1449],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C407",
+      "type": "garage",
+      "coordinates": [3533, 1961],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C408",
+      "type": "garage",
+      "coordinates": [4693, 1457],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C409",
+      "type": "garage",
+      "coordinates": [3187, 3544],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C410",
+      "type": "garage",
+      "coordinates": [3366, 6056],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C411",
+      "type": "garage",
+      "coordinates": [2657, 4490],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C412",
+      "type": "garage",
+      "coordinates": [666, 5013],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C413",
+      "type": "garage",
+      "coordinates": [1829, 6904],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C414",
+      "type": "garage",
+      "coordinates": [3187, 7449],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C415",
+      "type": "garage",
+      "coordinates": [4022, 7591],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C416",
+      "type": "garage",
+      "coordinates": [5517, 7601],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C417",
+      "type": "garage",
+      "coordinates": [5883, 6947],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C418",
+      "type": "garage",
+      "coordinates": [5216, 6220],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C419",
+      "type": "garage",
+      "coordinates": [6477, 4948],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C420",
+      "type": "garage",
+      "coordinates": [7305, 2389],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C421",
+      "type": "garage",
+      "coordinates": [7025, 798],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C422",
+      "type": "garage",
+      "coordinates": [6298, 709],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C423",
+      "type": "garage",
+      "coordinates": [4668, 3236],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C424",
+      "type": "garage",
+      "coordinates": [3490, 5774],
+      "icon": "icon_garage"
+    }
+  ]
+}

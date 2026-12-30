@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>PUBG 战术地图 · Tactical Map</title>
+<link rel="stylesheet" href="vendor/leaflet.css" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- 侧栏 -->
+<aside id="sidebar" class="sidebar open">
+  <div class="brand">
+    <div class="brand-mark"></div>
+    <div class="brand-text">
+      <h1>PUBG <span>TACTICAL</span></h1>
+      <p>战术地图辅助</p>
+    </div>
+  </div>
+
+  <button id="navToggle" class="nav-toggle" title="收起/展开" aria-label="侧栏开关">
+    <span class="bars"></span>
+  </button>
+
+  <div class="side-scroll">
+    <section class="block">
+      <div class="block-title">地图选择 <em>MAP</em></div>
+      <div id="mapList" class="map-list"></div>
+    </section>
+
+    <section class="block">
+      <div class="block-title">点位图层 <em>POINTS</em></div>
+      <div id="layerList" class="layer-list"></div>
+      <div class="view-actions">
+        <button id="viewAll" class="mini-btn">显示全部点位</button>
+        <button id="viewReset" class="mini-btn">重置</button>
+      </div>
+      <button id="viewClear" class="mini-btn clear">清空所有标记</button>
+      <div class="hint">左键标记测距点 · 点同处取消 · 右键清除测距</div>
+    </section>
+
+    <section class="block">
+      <div class="block-title">开发者选项 <em>DEV</em></div>
+
+      <!-- 未解锁：密码输入 -->
+      <div id="devLock" class="dev-lock">
+        <div class="dev-sub">需要开发者密码</div>
+        <div class="dev-pwd-row">
+          <div class="dev-pwd-wrap">
+            <input id="devPwd" type="password" class="dev-pwd" placeholder="输入开发者密码" autocomplete="off" />
+            <button id="devPwdToggle" class="pwd-toggle" type="button" title="显示/隐藏密码" aria-label="显示/隐藏密码">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <button id="devUnlock" class="mini-btn">解锁</button>
+        </div>
+        <div id="pwdErr" class="pwd-err" hidden></div>
+        <div class="hint">开发者功能用于维护点位数据，普通使用者无需解锁，可直接查看点位与测距。</div>
+      </div>
+
+      <!-- 已解锁：采集控制 -->
+      <div id="devPanel" hidden>
+        <div class="dev-switch-row">
+          <span>点位采集模式</span>
+          <button id="devToggle" class="switch" aria-pressed="false" title="开/关采集模式"><i></i></button>
+        </div>
+        <div id="devBody" class="dev-body" hidden>
+          <div class="dev-sub">选择点位类型</div>
+          <div id="typeChips" class="type-chips"></div>
+          <div class="add-type">
+            <input id="newTypeName" type="text" placeholder="新类型名称" class="dev-pwd" autocomplete="off" />
+            <input id="newTypeColor" type="color" value="#ff5fa2" class="color-in" title="选择标记颜色" />
+            <button id="addTypeBtn" class="mini-btn solid">新增类型</button>
+          </div>
+          <div class="hint">左键点击地图添加所选类型的点位 · 点击已有点位可删除 · 自定义类型带 ✕ 可删除 · 每次操作自动保存到项目文件 points.js</div>
+          <div class="dev-stat">当前地图已采集 <b id="devCount">0</b> 个点位</div>
+          <div class="dev-save">保存状态 <b id="saveState" class="save-idle">—</b></div>
+          <div class="dev-actions">
+            <button id="devUndo" class="mini-btn">撤销上一个</button>
+            <button id="devClear" class="mini-btn danger">清空本地图</button>
+          </div>
+        </div>
+        <div class="dev-actions dev-lock-row">
+          <button id="devLockBtn" class="mini-btn">重新锁定</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="block-title">实测距离 <em>RANGE</em></div>
+      <div id="measurePanel" class="measure-panel empty">
+        <div class="mp-row"><span>点 A</span><b id="mA">—</b></div>
+        <div class="mp-row"><span>点 B</span><b id="mB">—</b></div>
+        <div class="mp-row big"><span>直线距离</span><b id="mDist">—</b></div>
+        <button id="clearMeasure" class="mini-btn">清除测距</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="side-foot">点位数据随项目文件保存 · 开发者功能需密码</div>
+</aside>
+
+<!-- 主区 -->
+<main id="stage">
+  <div id="map"></div>
+
+  <!-- 顶栏 -->
+  <div class="topbar">
+    <div class="readout">
+      <span class="lbl">坐标</span>
+      <span id="coord" class="val">—</span>
+    </div>
+    <div class="readout">
+      <span class="lbl">缩放</span>
+      <span id="zlvl" class="val">—</span>
+    </div>
+    <div class="readout map-name">
+      <span class="lbl">当前地图</span>
+      <span id="curMap" class="val">—</span>
+    </div>
+    <button id="infoBtn" class="info-btn" title="关于 / 版本">ⓘ</button>
+  </div>
+
+  <!-- 右下缩放控件 -->
+  <div class="zoom-ctl">
+    <button id="zoomIn" title="放大">+</button>
+    <button id="zoomOut" title="缩小">−</button>
+    <button id="zoomReset" title="重置视角">⌂</button>
+  </div>
+
+  <!-- 浮动提示 -->
+  <div id="toast" class="toast"></div>
+</main>
+
+<!-- 信息弹窗 -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card">
+    <button class="modal-x" id="modalX" aria-label="关闭">✕</button>
+    <div class="modal-head">
+      <h2>PUBG 战术地图辅助</h2>
+      <p>Tactical Map Toolkit</p>
+    </div>
+    <div class="modal-body">
+      <div class="about-author">
+        <img class="author-avatar" src="avatars/avatars.jpg" alt="作者头像" />
+        <div class="author-info">
+          <div class="author-name">项目作者</div>
+          <a class="author-line" href="mailto:2144246801@qq.com">QQ / 邮箱：2144246801@qq.com</a>
+          <a class="author-gh" href="https://github.com/ziphow/pubg-map-toolkit"
+             target="_blank" rel="noopener">GitHub 开源仓库 ↗</a>
+        </div>
+      </div>
+      <div class="kv"><span>版本</span><b>v1.4.5</b></div>
+      <div class="kv"><span>最后更新</span><b>2026-08-28</b></div>
+      <div class="kv"><span>地图素材</span><b>9 张 8192² 高清主图（瓦片化）</b></div>
+      <div class="kv"><span>点位数据</span><b>内置点位 · 开发者可增删，保存到项目文件 points.js</b></div>
+      <div class="kv"><span>标记样式</span><b>各类型使用对应图标区分 · 图层面板可开关</b></div>
+      <div class="kv"><span>测距方式</span><b>左键标记 · 点同处取消 · 右键清除</b></div>
+      <div class="kv"><span>卡拉金专属</span><b>地下隧道连通性标注（青色区域）</b></div>
+      <div class="note">
+        <strong>点位说明</strong>：内置密室、卡拉金地下室、雪地熊洞等点位数据（参考
+        pubgmap.top、kampfkarten.de 校正）；开发者亦可在"开发者选项"中手动新增 / 删除点位，
+        与内置数据一同写入项目文件 <b>points.js</b> —— 分享整个项目文件夹时点位一并可见。<br/><br/>
+        <strong>开发者功能</strong>：受密码保护（密码由项目维护者保管，代码中仅存哈希），普通使用者
+        只能查看点位与测距。编辑需先运行 <b>python server.py</b>，再访问
+        http://127.0.0.1:8123；直接打开 index.html 只能查看，无法保存修改。<br/><br/>
+        距离按各地图真实尺寸（km）换算，为近似值，仅供战术参考。<br/><br/>
+        本工具与 PUBG: Battlegrounds、PUBG Studios、Krafton Inc. 无任何隶属关系，
+        商标与版权均归各自所有。无需登录，不收集任何信息。
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="karakin_tunnels.js"></script>
+<script src="points.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

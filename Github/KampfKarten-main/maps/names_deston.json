@@ -1,0 +1,118 @@
+{
+  "objects": [
+    {
+      "id": "N501",
+      "name_official": "Concert",
+      "scale": 1.0,
+      "coordinates": [5244, 794]
+    },
+    {
+      "id": "N502",
+      "name_official": "Carpenter's\nEnd",
+      "scale": 1.0,
+      "coordinates": [5380, 386]
+    },
+    {
+      "id": "N503",
+      "name_official": "Swamp",
+      "scale": 1.5,
+      "coordinates": [3924, 584]
+    },
+    {
+      "id": "N504",
+      "name_official": "Ten Forts",
+      "scale": 1.0,
+      "coordinates": [2760, 263]
+    },
+    {
+      "id": "N505",
+      "name_official": "Assembly",
+      "scale": 1.0,
+      "coordinates": [6660, 782]
+    },
+    {
+      "id": "N506",
+      "name_official": "Wind\nFarm",
+      "scale": 1.0,
+      "coordinates": [7132, 2951]
+    },
+    {
+      "id": "N507",
+      "name_official": "Los Arcos",
+      "scale": 1.5,
+      "coordinates": [2184, 631]
+    },
+    {
+      "id": "N508",
+      "name_official": "Buxley",
+      "scale": 1.5,
+      "coordinates": [4692, 1466]
+    },
+    {
+      "id": "N509",
+      "name_official": "Barclift",
+      "scale": 1.5,
+      "coordinates": [1816, 2815]
+    },
+    {
+      "id": "N510",
+      "name_official": "Contruction\nSite",
+      "scale": 1.0,
+      "coordinates": [3128, 2153]
+    },
+    {
+      "id": "N511",
+      "name_official": "Turrita",
+      "scale": 1.5,
+      "coordinates": [2904, 3202]
+    },
+    {
+      "id": "N512",
+      "name_official": "Arena",
+      "scale": 1.0,
+      "coordinates": [4664, 3761]
+    },
+    {
+      "id": "N513",
+      "name_official": "Lodge",
+      "scale": 1.0,
+      "coordinates": [3848, 4914]
+    },
+    {
+      "id": "N514",
+      "name_official": "Sancarna",
+      "scale": 1.5,
+      "coordinates": [3604, 6470]
+    },
+    {
+      "id": "N515",
+      "name_official": "Holston\nMeadows",
+      "scale": 1.5,
+      "coordinates": [5804, 7491]
+    },
+    {
+      "id": "N516",
+      "name_official": "Ripton",
+      "scale": 2.0,
+      "coordinates": [5916, 6570]
+    },
+    {
+      "id": "N517",
+      "name_official": "Cavala",
+      "scale": 1.5,
+      "coordinates": [1848, 4526]
+    },
+    {
+      "id": "N518",
+      "name_official": "Hydroelectric\nDamn",
+      "scale": 1.0,
+      "coordinates": [2364, 5832]
+    },
+    {
+      "id": "N519",
+      "name_official": "El Koro",
+      "scale": 1.5,
+      "coordinates": [1208, 7037]
+    }
+  ]
+}

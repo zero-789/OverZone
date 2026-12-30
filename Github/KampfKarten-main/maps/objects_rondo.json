@@ -1,0 +1,613 @@
+{
+  "objects": [
+    {
+      "id": "G601",
+      "type": "glider",
+      "coordinates": [1520, 640],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G602",
+      "type": "glider",
+      "coordinates": [530, 1130],
+      "rotation": "90",
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G603",
+      "type": "glider",
+      "coordinates": [3255, 300],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G604",
+      "type": "glider",
+      "coordinates": [5950, 275],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G605",
+      "type": "glider",
+      "coordinates": [7560, 500],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G606",
+      "type": "glider",
+      "coordinates": [7775, 1345],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G607",
+      "type": "glider",
+      "coordinates": [7825, 3540],
+      "rotation": "90",
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G608",
+      "type": "glider",
+      "coordinates": [3990, 7700],
+      "rotation": "90",
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G609",
+      "type": "glider",
+      "coordinates": [2200, 7735],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "G610",
+      "type": "glider",
+      "coordinates": [900, 7180],
+      "icon": "icon_glider"
+    },
+    {
+      "id": "S601",
+      "type": "secret_room",
+      "coordinates": [1480, 640],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S602",
+      "type": "secret_room",
+      "coordinates": [3030, 6040],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S603",
+      "type": "secret_room",
+      "coordinates": [3400, 7650],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S604",
+      "type": "secret_room",
+      "coordinates": [1435, 2535],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S605",
+      "type": "secret_room",
+      "coordinates": [1470, 5485],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S606",
+      "type": "secret_room",
+      "coordinates": [1285, 7380],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S607",
+      "type": "secret_room",
+      "coordinates": [4970, 7785],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S608",
+      "type": "secret_room",
+      "coordinates": [5615, 7095],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S609",
+      "type": "secret_room",
+      "coordinates": [4690, 4750],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S610",
+      "type": "secret_room",
+      "coordinates": [7070, 1805],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S611",
+      "type": "secret_room",
+      "coordinates": [5065, 1085],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S612",
+      "type": "secret_room",
+      "coordinates": [5825, 455],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S613",
+      "type": "secret_room",
+      "coordinates": [3050, 465],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S614",
+      "type": "secret_room",
+      "coordinates": [3815, 1690],
+      "icon": "icon_key"
+    },
+    {
+      "id": "S615",
+      "type": "secret_room",
+      "coordinates": [6660, 4500],
+      "icon": "icon_key"
+    },
+    {
+      "id": "R601",
+      "type": "revive_station",
+      "coordinates": [1677, 516],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R602",
+      "type": "revive_station",
+      "coordinates": [1001, 904],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R603",
+      "type": "revive_station",
+      "coordinates": [2937, 652],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R604",
+      "type": "revive_station",
+      "coordinates": [3931, 422],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R605",
+      "type": "revive_station",
+      "coordinates": [5335, 333],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R606",
+      "type": "revive_station",
+      "coordinates": [5841, 751],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R607",
+      "type": "revive_station",
+      "coordinates": [7137, 727],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R608",
+      "type": "revive_station",
+      "coordinates": [6353, 1204],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R609",
+      "type": "revive_station",
+      "coordinates": [3953, 1608],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R610",
+      "type": "revive_station",
+      "coordinates": [2837, 1436],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R611",
+      "type": "revive_station",
+      "coordinates": [1832, 1311],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R612",
+      "type": "revive_station",
+      "coordinates": [1412, 2127],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R613",
+      "type": "revive_station",
+      "coordinates": [3113, 2918],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R614",
+      "type": "revive_station",
+      "coordinates": [4877, 3501],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R615",
+      "type": "revive_station",
+      "coordinates": [5929, 2326],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R616",
+      "type": "revive_station",
+      "coordinates": [6459, 2794],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R617",
+      "type": "revive_station",
+      "coordinates": [7459, 2710],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R618",
+      "type": "revive_station",
+      "coordinates": [6780, 5370],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R619",
+      "type": "revive_station",
+      "coordinates": [6972, 6670],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R620",
+      "type": "revive_station",
+      "coordinates": [5706, 6822],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R621",
+      "type": "revive_station",
+      "coordinates": [5013, 5370],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R622",
+      "type": "revive_station",
+      "coordinates": [4237, 4776],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R623",
+      "type": "revive_station",
+      "coordinates": [2944, 4937],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R624",
+      "type": "revive_station",
+      "coordinates": [1379, 4691],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R625",
+      "type": "revive_station",
+      "coordinates": [1019, 6566],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R626",
+      "type": "revive_station",
+      "coordinates": [1435, 7620],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R627",
+      "type": "revive_station",
+      "coordinates": [2753, 7701],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R628",
+      "type": "revive_station",
+      "coordinates": [3755, 7364],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R629",
+      "type": "revive_station",
+      "coordinates": [5042, 7707],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R630",
+      "type": "revive_station",
+      "coordinates": [6563, 7708],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R631",
+      "type": "revive_station",
+      "coordinates": [4638, 7299],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R632",
+      "type": "revive_station",
+      "coordinates": [3367, 6729],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "R633",
+      "type": "revive_station",
+      "coordinates": [2145, 5955],
+      "icon": "icon_revive"
+    },
+    {
+      "id": "C601",
+      "type": "garage",
+      "coordinates": [6405, 2857],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C602",
+      "type": "garage",
+      "coordinates": [7060, 720],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C603",
+      "type": "garage",
+      "coordinates": [1480, 2700],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C604",
+      "type": "garage",
+      "coordinates": [2130, 5900],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C605",
+      "type": "garage",
+      "coordinates": [2435, 530],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C606",
+      "type": "garage",
+      "coordinates": [3875, 480],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C607",
+      "type": "garage",
+      "coordinates": [7030, 6670],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C608",
+      "type": "garage",
+      "coordinates": [4760, 7710],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C609",
+      "type": "garage",
+      "coordinates": [3675, 7370],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C610",
+      "type": "garage",
+      "coordinates": [2770, 7695],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C611",
+      "type": "garage",
+      "coordinates": [3335, 4985],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C612",
+      "type": "garage",
+      "coordinates": [1885, 2785],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C613",
+      "type": "garage",
+      "coordinates": [1050, 885],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C614",
+      "type": "garage",
+      "coordinates": [4775, 3350],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "C615",
+      "type": "garage",
+      "coordinates": [4830, 6055],
+      "icon": "icon_garage"
+    },
+    {
+      "id": "A601",
+      "type": "car_fixed",
+      "coordinates": [4945, 7455],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A602",
+      "type": "car_fixed",
+      "coordinates": [7110, 7270],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A603",
+      "type": "car_fixed",
+      "coordinates": [6565, 5635],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A604",
+      "type": "car_fixed",
+      "coordinates": [6540, 2755],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A605",
+      "type": "car_fixed",
+      "coordinates": [6320, 1030],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A606",
+      "type": "car_fixed",
+      "coordinates": [6930, 685],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A607",
+      "type": "car_fixed",
+      "coordinates": [3000, 285],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A608",
+      "type": "car_fixed",
+      "coordinates": [3725, 1185],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A609",
+      "type": "car_fixed",
+      "coordinates": [1300, 890],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A610",
+      "type": "car_fixed",
+      "coordinates": [2980, 4585],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "A611",
+      "type": "car_fixed",
+      "coordinates": [2760, 6370],
+      "icon": "icon_car_fixed"
+    },
+    {
+      "id": "P601",
+      "type": "gas_station",
+      "coordinates": [2305, 5315],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P602",
+      "type": "gas_station",
+      "coordinates": [3490, 3400],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P603",
+      "type": "gas_station",
+      "coordinates": [2625, 2065],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P604",
+      "type": "gas_station",
+      "coordinates": [905, 6250],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P605",
+      "type": "gas_station",
+      "coordinates": [2110, 7410],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P606",
+      "type": "gas_station",
+      "coordinates": [4260, 7355],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P607",
+      "type": "gas_station",
+      "coordinates": [4750, 6255],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P608",
+      "type": "gas_station",
+      "coordinates": [7260, 5740],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P609",
+      "type": "gas_station",
+      "coordinates": [7480, 2675],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P610",
+      "type": "gas_station",
+      "coordinates": [7585, 800],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P611",
+      "type": "gas_station",
+      "coordinates": [7120, 295],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P612",
+      "type": "gas_station",
+      "coordinates": [2965, 630],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P613",
+      "type": "gas_station",
+      "coordinates": [1835, 425],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P614",
+      "type": "gas_station",
+      "coordinates": [650, 3765],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P615",
+      "type": "gas_station",
+      "coordinates": [1615, 3045],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P616",
+      "type": "gas_station",
+      "coordinates": [6930, 7315],
+      "icon": "icon_pump"
+    },
+    {
+      "id": "P617",
+      "type": "gas_station",
+      "coordinates": [5445, 465],
+      "icon": "icon_pump"
+    }
+  ]
+}

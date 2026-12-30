@@ -1,0 +1,166 @@
+# Default values for pubg-map.
+
+# -- Number of replicas; the site is fully static and stateless, scale freely.
+# Ignored when autoscaling.enabled is true.
+replicaCount: 1
+
+image:
+  # -- Container image repository
+  repository: registry.adz.pm/adzpm/pubg-map
+  # -- Image pull policy
+  pullPolicy: IfNotPresent
+  # -- Image tag; defaults to the chart appVersion when empty
+  tag: ""
+
+# -- Secrets for pulling the image from a private registry (registry.adz.pm needs one)
+imagePullSecrets: []
+
+# -- Override the chart name used in resource names
+nameOverride: ""
+
+# -- Override the fully qualified resource name
+fullnameOverride: ""
+
+serviceAccount:
+  # -- Create a dedicated ServiceAccount. Off by default: a static site never
+  # talks to the Kubernetes API, the namespace default account is enough.
+  create: false
+  # -- ServiceAccount name to use; when empty and create is false, "default" is used
+  name: ""
+
+# -- Extra annotations for the pod
+podAnnotations: {}
+
+# -- Extra labels for the pod
+podLabels: {}
+
+# -- Pod-level security context; uid/gid 65532 is the nonroot user of the
+# distroless image
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container-level security context. The root filesystem is read-only: the
+# server writes nothing to disk (its access log goes to stdout).
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  # -- Kubernetes Service type
+  type: ClusterIP
+  # -- Service port; traffic is forwarded to container port 8080 ("http")
+  port: 80
+
+ingress:
+  # -- Expose the site through an Ingress
+  enabled: false
+  # -- IngressClass name (e.g. nginx, traefik)
+  className: ""
+  # -- Extra Ingress annotations (e.g. cert-manager.io/cluster-issuer)
+  annotations: {}
+  # -- Ingress host rules
+  hosts:
+    - host: pubg-map.local
+      paths:
+        - path: /
+          pathType: Prefix
+  # -- Ingress TLS configuration
+  tls: []
+
+# -- Requests/limits sized for a small Go server of static files. No cpu limit on
+# purpose: a cpu limit only adds throttling latency for a bursty static server,
+# the memory limit already bounds the pod.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+probes:
+  # -- Liveness probe; restarts the container when the process stops answering.
+  # It asks the health listener (port 8081, "health"), which is outside the
+  # connection cap: a flood that fills maxConns does not get the pod restarted.
+  liveness:
+    httpGet:
+      path: /healthz
+      port: health
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  # -- Readiness probe; gates Service traffic. It asks the main port, behind the
+  # connection cap: while a flood holds every slot it fails, the pod leaves the
+  # Service, the ingress answers 503 at once instead of queueing more
+  # connections, and the pod comes back by itself once the queue has drained.
+  readiness:
+    httpGet:
+      path: /healthz
+      port: http
+    initialDelaySeconds: 2
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 3
+  # -- Optional startup probe; the server starts in milliseconds so it is empty by
+  # default, set a probe spec here to enable it
+  startup: {}
+
+autoscaling:
+  # -- Enable a HorizontalPodAutoscaler; replicaCount is ignored when on
+  enabled: false
+  # -- Minimum replicas
+  minReplicas: 1
+  # -- Maximum replicas
+  maxReplicas: 3
+  # -- Target average CPU utilization (percent of requests)
+  targetCPUUtilizationPercentage: 80
+
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget; only useful with more than one replica
+  enabled: false
+  # -- Minimum pods that must stay available during voluntary disruptions
+  minAvailable: 1
+
+# -- Node labels the pods must match
+nodeSelector: {}
+
+# -- Tolerations for the pods
+tolerations: []
+
+# -- Affinity rules for the pods
+affinity: {}
+
+# -- Topology spread constraints for the pods
+topologySpreadConstraints: []
+
+# -- GOMEMLIMIT of the server; keep it below resources.limits.memory, so the Go
+# collector works harder before the kernel kills the pod.
+goMemLimit: 100MiB
+
+# -- Connections the server serves at once (MAX_CONNS; 0 for no cap). Further
+# connections wait until one closes. Each costs up to about 125 KiB of the
+# memory limit when its client stops reading; at 256 a flood of 2,500 to
+# 5,000 such clients peaked at 65 to 86 MiB across runs, up to about 90 MiB of
+# the 128Mi limit. Raise it together with resources.limits.memory. Keep it
+# above what the ingress keeps open idle: traefik replicas times its
+# maxIdleConnsPerHost (200 by default), plus room for new connections and the
+# readiness probe.
+maxConns: 256
+
+# -- Extra environment variables for the container (the server reads LISTEN
+# and WEB_DIR, the image sets both; MAX_CONNS comes from maxConns). Do not set
+# HEALTH_LISTEN here: the chart sets it to :8081, which the liveness probe asks;
+# set twice, Kubernetes keeps the last one, and on another port the probe fails
+# and the pod is restarted in a loop.
+extraEnv: []
+
+# -- PriorityClass name for the pods
+priorityClassName: ""

@@ -1,0 +1,24 @@
+# Cloudflare Pages configuration for PUBG Tactical Map Toolkit.
+#
+# Steps to deploy (see README "部署到 Cloudflare Pages"):
+#   1) npm i -g wrangler            (or use your existing wrangler)
+#   2) wrangler login
+#   3) Create a KV namespace once:
+#        wrangler kv namespace create POINTS_KV
+#      -> copy the printed `id` into the [[kv_namespaces]] block below.
+#   4) python tools/prepare_pages.py  -> writes ./pages-release/ (src + tiles + functions)
+#   5) Seed initial point data into KV (one-time):
+#        python tools/export_kv_bulk.py  -> writes ./dist/kv_points_bulk.json
+#        wrangler kv bulk put --binding=POINTS_KV ./dist/kv_points_bulk.json
+#   6) wrangler pages deploy pages-release  --project-name=pubg-map-toolkit
+
+name = "pubg-map-toolkit"
+compatibility_date = "2026-08-30"
+
+# Only used for git-integrated builds; Direct Upload copies pages-release/ instead.
+pages_build_output_dir = "pages-release"
+
+# KV namespace holding the point database (same contract as local points.js).
+[[kv_namespaces]]
+binding = "POINTS_KV"
+id = "8bfdb3e33340412085e43a6237344dbf"
