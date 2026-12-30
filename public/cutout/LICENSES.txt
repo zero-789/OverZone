@@ -1,2 +1,0 @@
-modnet.onnx: MODNet by Zhanghan Ke and others (github.com/ZHKKKe/MODNet), ONNX version from huggingface.co/Xenova/modnet. Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0
-ort*: ONNX Runtime Web 1.31.1, Copyright (c) Microsoft Corporation (github.com/microsoft/onnxruntime). MIT License, https://opensource.org/license/mit
