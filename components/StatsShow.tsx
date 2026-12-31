@@ -34,14 +34,15 @@ export default function StatsShow({ bare = false }: { bare?: boolean }) {
       </figure>
       <div className={`flex-col rounded-xl border border-line bg-panel p-4 ${bare ? "hidden md:flex" : "flex"}`}>
         <div className="flex items-start justify-between gap-3">
-          <h3 key={who} className="view-in display truncate text-3xl leading-tight">{names[who]}</h3>
-          <p className="display text-3xl leading-none text-accent tabular-nums">{show(rating, "rating")}</p>
+          <h3 key={who} className={`view-in display truncate text-3xl leading-tight ${bare ? "lg:max-xl:text-xl" : ""}`}>{names[who]}</h3>
+          <p className={`display text-3xl leading-none text-accent tabular-nums ${bare ? "lg:max-xl:text-xl" : ""}`}>{show(rating, "rating")}</p>
         </div>
         {/* phones: the shape and its numbers side by side, so the section stays on one screen */}
         <div className="flex flex-1 flex-col max-md:flex-row max-md:mt-2 max-md:items-center max-md:gap-3">
         <Shape ms={SLOW} shapes={[{ values: values[who], color: tone.a }]} top={top} label={`${names[who]}: ${t.stats.shape}`} className="mx-auto my-auto w-full min-w-0 max-w-[26rem] py-2 max-md:flex-1" />
-        <dl className="grid grid-cols-3 border-t border-line pt-3 text-center max-md:shrink-0 max-md:grid-cols-1 max-md:gap-2 max-md:border-s max-md:border-t-0 max-md:ps-4 max-md:pt-0">
-          {([["elims", Math.round(elims)], ["damage", Math.round(damage)], ["survived", survived]] as const).map(([f, v]) => <div key={f} className="flex flex-col-reverse"><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="display text-2xl leading-tight tabular-nums">{show(v, f)}</dd></div>)}
+        {/* beside the login form the card is narrow from lg to xl: one number per row there */}
+        <dl className={`grid grid-cols-3 gap-x-2 border-t border-line pt-3 text-center ${bare ? "lg:max-xl:grid-cols-1" : ""} max-md:shrink-0 max-md:grid-cols-1 max-md:gap-2 max-md:border-s max-md:border-t-0 max-md:ps-4 max-md:pt-0`}>
+          {([["elims", Math.round(elims)], ["damage", Math.round(damage)], ["survived", survived]] as const).map(([f, v]) => <div key={f} className={`flex flex-col-reverse ${bare ? "lg:max-xl:flex-row-reverse lg:max-xl:items-baseline lg:max-xl:justify-between" : ""}`}><dt className="text-sm text-muted">{t.stats.fields[f]}</dt><dd className="display text-2xl leading-tight tabular-nums">{show(v, f)}</dd></div>)}
         </dl>
         </div>
       </div>
