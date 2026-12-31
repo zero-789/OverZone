@@ -100,13 +100,17 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - AccountPanel is part of the header file on purpose: fetched later, the menu stood empty on a slow phone.
 
 ## VOD review (/feed/vod)
-- The section is called "Map Feed + VOD". Up to 4 recordings of one match: files from the computer (never uploaded), YouTube links or Google Drive links. The idea is Vodon Pro's, the code is ours: theirs is GPL-3, copy nothing from it.
-- lib/vod.ts holds the rules (line up, layout, which picture a point is on), lib/tape.ts the kinds of video. YtDeck makes a YouTube embed answer like a `<video>`. useVods.ts is the one clock: the player you hear leads, the others change speed a little or jump to keep up.
+- The section is called "Map Feed + VOD". Up to 4 recordings of one match: files from the computer (never uploaded) or links: YouTube, TikTok, Google Drive, a video file anywhere (readLink in lib/tape.ts). The idea is Vodon Pro's, the code is ours: theirs is GPL-3, copy nothing from it.
+- lib/vod.ts holds the rules (line up, layout, which picture a point is on), lib/tape.ts the kinds of video. YtDeck and TikTokDeck make an embed answer like a `<video>`. TikTok has one speed, so the speed button is off while one is open. useVods.ts is the one clock: the player you hear leads, the others change speed a little or jump to keep up.
 - VideoBoard.tsx is the shared frame (zoom, tools, dock, windows) of StreamBoard and VodReview; PlayerBar.tsx is the bar of both. Fix them there.
 - Drawings belong to a bookmark: its id is the board's `map` value. Loose ones are "live" and go into the next bookmark. Playing on leaves the bookmark.
 - Saved per review as `vod:<id>`. A browser may not reopen a file by itself, so files are picked again after a reload and matched by name and size. Links come back alone.
+- No Twitch: its player stops as soon as anything lies on it (tested 2026-12-31) and its rules forbid it, so nobody could draw. No Kick: no official player for past streams. Both links get a message that says what to do instead.
+- One player can be paused or played alone (`held` in useVods.ts; button on each picture, a click on the big one, key K). Playing it again brings it back to the others. Space, the bar and every jump are for all.
+- With a mouse the pictures get the whole window. Where the tools lie on them (Frame `under`), they step aside while the video plays and the mouse rests, and while you draw under them (data-idle in globals.css). Touch keeps room for the tools.
+- No Rivals and no Flight path here (`only` in lib/keymap.ts, `b.has`). mohammed asked for this.
 - A phone plays only the big picture, the others wait.
-- Google Drive needs NEXT_PUBLIC_DRIVE_KEY (free Google Cloud key, Drive API only, limited to our web addresses). Without it Drive links say they are not switched on. Drive's normal download links refuse to play on other sites. next.config.ts allows www.googleapis.com under media-src for this.
+- Google Drive needs NEXT_PUBLIC_DRIVE_KEY (free Google Cloud key, Drive API only, limited to our web addresses). Without it Drive links say they are not switched on. Drive's normal download links refuse to play on other sites. media-src in next.config.ts allows every https address, for links to a video file.
 - `only` in lib/keymap.ts is a list of pages: "maps", "feed", "vod".
 
 ## Stats (/stats)

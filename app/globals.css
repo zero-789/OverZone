@@ -103,6 +103,9 @@ html[data-motion="on"] main { scroll-behavior: smooth; }
   :is([data-bars], [data-keep], [data-win], [data-map-tools]) { transition: opacity 0.2s, visibility 0.2s; }
   [data-watch] :is([data-bars], [data-keep], [data-win], [data-map-tools]) { opacity: 0; visibility: hidden; }
 }
+/* The tools lie on the video (VOD review): they step aside while nothing moves and while you draw under them */
+[data-idle] [data-bars] { transition: opacity 0.2s, visibility 0.2s; }
+[data-idle="true"] [data-bars] { opacity: 0; visibility: hidden; }
 .float-head {
   background: #1f2a40;
   border-top: 3px solid var(--color-accent);

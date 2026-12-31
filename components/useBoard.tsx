@@ -7,7 +7,7 @@ import {
   BoardState, Obj, Sel, Space, Zone, addSel, copySel, countSel, dropSel, endsAt, inSel, moveSel, nearest, noSel, objectsOf, removeSel, reorder, setGroup, sameSpot, setHidden, square, tipsOf, toSel, withGroups, zid,
 } from "@/lib/board";
 import { t } from "@/lib/i18n";
-import { Page, comboOf, findKey, findMouse } from "@/lib/keymap";
+import { Page, comboOf, findKey, findMouse, has } from "@/lib/keymap";
 import { Marker, MarkerType } from "@/lib/markers";
 import { usePref } from "@/lib/prefs";
 import { ReplayShow, routeTime, routeUp, sameMoment, timeline } from "@/lib/replay";
@@ -1048,6 +1048,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
 
   return {
     metric: page === "maps", // a video has no true scale: no distances, angles or times there
+    has: (id: string) => has(page, id), // is this action on this page?
     space, unit, metres, draw, units, player, tl, replaying, hist, runs, items, pins, zones, zonesAll, shownUnits,
     hideSel: (what: Sel, h: boolean) => apply((s) => setHidden(s, mapId, what, h)), // in the replay
     sel, setSel, clearSel, selCount, hasSel, grouped, selItem, selUnit, selBox, deleteSel, duplicateSel, stackSel, groupSel, ungroupSel,

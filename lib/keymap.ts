@@ -12,8 +12,9 @@ export const actions: Action[] = [
   { id: "away", group: "tools", mouse: "right" }, { id: "last", group: "tools", mouse: "middle" },
   ...Object.entries({
     select: "s", pen: "p", highlight: "h", line: "w", arrow: "a", rect: "r", circle: "o", text: "t", rings: "i",
-    cone: "n", flight: "k", laser: "l", erase: "e", pin: "d",
+    cone: "n", laser: "l", erase: "e", pin: "d",
   }).map(([id, key]): Action => ({ id, group: "tools", key })),
+  { id: "flight", group: "tools", key: "k", only: ["maps", "feed"] }, // a recording shows its own plane
   { id: "ruler", group: "tools", key: "m", only: ["maps"] },
   { id: "undo", group: "edit", key: "ctrl+z" }, { id: "redo", group: "edit", key: "ctrl+y" },
   { id: "copy", group: "edit", key: "ctrl+d" }, { id: "del", group: "edit", key: "Delete" }, { id: "all", group: "edit", key: "ctrl+a" },
@@ -23,7 +24,7 @@ export const actions: Action[] = [
   { id: "rotl", group: "edit", key: "shift+ArrowLeft" }, { id: "rotr", group: "edit", key: "shift+ArrowRight" },
   { id: "clear", group: "edit" },
   { id: "crew1", group: "place", key: "1" }, { id: "crew2", group: "place", key: "2" }, { id: "crew3", group: "place", key: "3" }, { id: "crew4", group: "place", key: "4" },
-  { id: "addCrew", group: "place", key: "5" }, { id: "addRival", group: "place", key: "6" }, { id: "route", group: "place", key: "7" },
+  { id: "addCrew", group: "place", key: "5" }, { id: "addRival", group: "place", key: "6", only: ["maps", "feed"] }, { id: "route", group: "place", key: "7" },
   { id: "circles", group: "place", key: "z", only: ["maps"] },
   { id: "keys", group: "view", key: "c" }, { id: "numbers", group: "view", key: "x", only: ["maps"] }, { id: "layers", group: "view", key: "y" },
   { id: "panel", group: "view", key: "f" }, { id: "dock", group: "view", key: "u" },
@@ -37,6 +38,7 @@ export const actions: Action[] = [
   { id: "play", group: "video", key: " ", only: ["feed", "vod"] }, { id: "back10", group: "video", key: "ArrowLeft", only: ["feed", "vod"] }, { id: "fwd10", group: "video", key: "ArrowRight", only: ["feed", "vod"] },
   { id: "mute", group: "video", key: "v", only: ["feed", "vod"] }, { id: "louder", group: "video", key: "ArrowUp", only: ["feed", "vod"] }, { id: "quieter", group: "video", key: "ArrowDown", only: ["feed", "vod"] },
   { id: "prevGame", group: "video", key: ",", only: ["feed"] }, { id: "nextGame", group: "video", key: ".", only: ["feed"] }, { id: "video", group: "video", key: "b", only: ["feed"] },
+  { id: "playOne", group: "video", key: "k", only: ["vod"] },
   { id: "allFour", group: "video", key: "q", only: ["vod"] },
   ...[1, 2, 3, 4].map((n): Action => ({ id: `view${n}`, group: "video", key: `alt+${n}`, only: ["vod"] })),
   { id: "mark", group: "video", key: "m", only: ["vod"] }, { id: "prevMark", group: "video", key: ",", only: ["vod"] }, { id: "nextMark", group: "video", key: ".", only: ["vod"] },
@@ -44,6 +46,7 @@ export const actions: Action[] = [
 ];
 const spare: Record<string, string> = { Backspace: "del", "ctrl+shift+z": "redo", "=": "zoomIn" }; // second keys, while nobody took them
 export const on = (a: Action, page: Page) => !a.only || a.only.includes(page);
+export const has = (page: Page, id: string) => actions.some((a) => a.id === id && on(a, page));
 
 export const bound = (c: Changes, a: Action, slot: Slot) => c[slot === "key" ? a.id : `${a.id}:mouse`] ?? a[slot] ?? "";
 

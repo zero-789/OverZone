@@ -2,7 +2,7 @@
 // the videos themselves run in components/useVods.ts
 export const MAX = 4;
 export type Rect = { x: number; y: number; w: number; h: number };
-// off: file time = shared time + off. file and size only recognise the same recording next time; the video itself is never kept. link: YouTube or Drive (lib/tape.ts)
+// off: file time = shared time + off. file and size only recognise the same recording next time; the video itself is never kept. link: see lib/tape.ts
 export type VodPlayer = { name: string; off: number; file?: string; size?: number; link?: string };
 // a bookmark with its own drawings (their `map` is its id) and the picture it was made in: a player, or -1 = all of them
 export type Moment = { id: string; t: number; text: string; who: number };
@@ -26,9 +26,11 @@ export function spanOf(tapes: { off: number; dur: number }[]) {
 export const inTape = (at: number, dur: number) => at >= 0 && at < dur - 0.05;
 
 // A video that runs beside the leading one: a small gap is closed by playing a little faster or slower (it has no sound), a big one by a jump
+// fixed (TikTok) = it has one speed: too early it waits, too late it jumps
 // loose (YouTube) = it has steps of 0.25 only and tells its time roughly: `now` is its speed at this moment, so it stays on its way until the gap is closed
-export function follow(gap: number, speed: number, loose?: { now: number }): { jump: true } | { jump: false; rate: number } {
+export function follow(gap: number, speed: number, loose?: { now: number; fixed?: boolean }): { jump: true } | { jump: false; rate: number; wait?: boolean } {
   if (Math.abs(gap) > 1.5) return { jump: true };
+  if (loose?.fixed) return gap > 0.6 ? { jump: true } : { jump: false, rate: speed, wait: gap < -0.3 };
   if (loose) {
     if (Math.abs(gap) < (loose.now === speed ? 0.2 : 0.06)) return { jump: false, rate: speed };
     if (gap > 0 && speed >= 2) return Math.abs(gap) > 0.5 ? { jump: true } : { jump: false, rate: speed }; // it can't go faster

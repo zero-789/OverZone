@@ -11,7 +11,7 @@ import miramar from "@/public/live/miramar.webp";
 import pochinki from "@/public/live/pochinki.webp";
 import rondo from "@/public/live/rondo.webp";
 import { useKept } from "@/lib/store";
-import { YT, YtDeck, driveOn, linkOf, srcOf } from "@/lib/tape";
+import { embedDeck, embedSrc, hasOneSpeed, isEmbed, readLink, srcOf } from "@/lib/tape";
 import type { UnitKind } from "@/lib/units";
 import { FRAME_H, FRAME_W, Moment, Rect, Review, frameAt, frameOf, fresh, inTape, isReview, layout, reviewKey, seats } from "@/lib/vod";
 import Icon from "./Icons";
@@ -66,10 +66,9 @@ const dropFiles = (go: (files: File[]) => void) => ({
 function LinkBox({ onLinks, small }: { onLinks: (links: string[]) => void; small?: boolean }) {
   const [text, setText] = useState(""), [err, setErr] = useState(""), id = useId();
   const go = (raw: string) => {
-    const words = raw.split(/[\s,]+/).filter(Boolean), links = words.map(linkOf);
-    if (!links.length || links.includes(null)) { setErr(t.vod.badLink); return false; }
-    if (!driveOn && links.some((l) => l!.startsWith("drive:"))) { setErr(t.vod.noDrive); return false; }
-    onLinks(links as string[]);
+    const found = raw.split(/\s+/).filter(Boolean).map(readLink), bad = found.find((x) => "no" in x);
+    if (!found.length || bad) { setErr(t.vod[bad && "no" in bad ? bad.no : "badLink"]); return false; }
+    onLinks(found.flatMap((x) => ("link" in x ? [x.link] : [])));
     setText(""); setErr("");
     return true;
   };
@@ -77,12 +76,13 @@ function LinkBox({ onLinks, small }: { onLinks: (links: string[]) => void; small
     <form onSubmit={(e) => { e.preventDefault(); go(text); }} className={small ? "w-full" : "mt-7 max-w-xl"}>
       <label htmlFor={id} className={small ? "sr-only" : "block font-semibold"}>{t.vod.link}</label>
       <div className={`flex gap-2 ${small ? "" : "mt-2"}`}>
-        <input id={id} type="text" value={text} inputMode="url" autoComplete="off" spellCheck={false} dir="ltr" placeholder={small ? t.vod.link : "https://youtu.be/...   https://drive.google.com/file/d/..."}
+        <input id={id} type="text" value={text} inputMode="url" autoComplete="off" spellCheck={false} dir="ltr" placeholder={small ? t.vod.link : "https://youtu.be/..."}
           onChange={(e) => { setText(e.target.value); setErr(""); }}
-          onPaste={(e) => { const raw = e.clipboardData.getData("text").trim(); if (raw.split(/[\s,]+/).every((x) => linkOf(x)) && go(raw)) e.preventDefault(); }}
+          onPaste={(e) => { const raw = e.clipboardData.getData("text").trim(); if (raw.split(/\s+/).every((x) => "link" in readLink(x)) && go(raw)) e.preventDefault(); }}
           className={`min-w-0 flex-1 rounded-lg border border-edge bg-bg px-3 text-text outline-none placeholder:text-muted focus:border-accent ${small ? "h-9 text-sm" : "h-11"}`} />
         <button className={`rounded-lg border border-edge px-3 font-bold hover:border-accent hover:text-accent ${small ? "h-9 text-sm" : "h-11"}`}>{t.vod.addLink}</button>
       </div>
+      {!small && <p className="mt-2 text-sm text-muted">{t.vod.linkHelp}</p>}
       <p role="status" className={err ? "mt-2 text-sm font-bold text-red-400" : "sr-only"}>{err}</p>
     </form>
   );
@@ -151,7 +151,7 @@ const useClock = (v: Vods) => {
   return useSyncExternalStore((fn) => { clock.current.readers.add(fn); return () => clock.current.readers.delete(fn); }, () => clock.current.t, () => 0);
 };
 
-type Tab = "players" | "marks" | "crew" | "rivals";
+type Tab = "players" | "marks" | "crew";
 function Room({ id, first }: { id: string; first?: { files: File[]; links: string[] } }) {
   const key = reviewKey(id);
   const [init] = useState(fresh);
@@ -172,7 +172,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const [slots, setSlots] = useState(() => [] as { off: number; on: boolean }[]);
   const want = review.players.map((p, i) => ({ off: p.off, on: !!urls[i] && (!lite || !big || i === who) }));
   if (JSON.stringify(want) !== JSON.stringify(slots)) setSlots(want); // the same list while nothing changed
-  const v = useVods(slots, who);
+  const v = useVods(slots, who, urls.some((u) => !!u && hasOneSpeed(u)));
   const board = useRef<Board | null>(null);
   const tip = useTip(), panelKey = useKeyText("panel");
 
@@ -234,6 +234,12 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const leave = () => { if (moment) { board.current?.dropAll(); setMoment(null); } };
   const seek = (to: number) => { leave(); v.seek(to); };
   const toggle = () => { if (!filled.length) return; if (!v.playing) { leave(); if (window.innerWidth < 640) setWin(false); } v.toggle(); };
+  const oneAlone = (i: number) => {
+    if (!urls[i]) return;
+    if (!v.playing) leave();
+    if (!v.runs(i)) setWho(i); // you hear who you start
+    v.toggleOne(i);
+  };
   const goTo = (m: Moment) => {
     v.pause();
     board.current?.dropAll();
@@ -246,7 +252,9 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
     setTab("marks");
     if (moment) return;
     v.pause();
-    const m: Moment = { id: uid(), t: v.clock.current.t, text: "", who: big ? who : -1 };
+    const now = v.timeOf(who);
+    v.seek(now); // a player paused alone: the bookmark is the picture you see there
+    const m: Moment = { id: uid(), t: now, text: "", who: big ? who : -1 };
     board.current?.dropAll();
     board.current?.moveMap(LOOSE, m.id);
     setMoment(m.id);
@@ -266,17 +274,25 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
 
   // ---------- where the pictures stand
   const small = big ? filled.filter((i) => i !== who) : [];
+  const [coarse] = useState(() => matchMedia("(pointer: coarse)").matches);
   const places = ({ size, pinned }: Bars) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), narrow = size.width < 800, low = size.height < 26 * rem;
     const m = 0.75 * rem, top = narrow ? 4 * rem : m;
-    const under = (narrow ? 8 : 4.75) * rem + (pinned && !low ? 3.9 * rem : 0); // the player and the tool bar never lie on the picture
+    const under = (narrow ? 8 : 4.75) * rem + (pinned && !low ? 3.9 * rem : 0); // room for the player and the tool bar
+    const clear = aside.shown && size.width >= 1024 ? 19.25 * rem : 0;
+    if (!coarse && !narrow) { // a mouse: the pictures get the whole window, and tools that lie on them step aside (VideoBoard)
+      const all = layout({ x: 0, y: 0, w: size.width, h: size.height }, small.length, { gap: 0.25 * rem, clear }), parts = [all.area, ...all.strip];
+      const lo = Math.min(...parts.map((r) => r.y)), high = Math.max(...parts.map((r) => r.y + r.h)) - lo, room = size.height - under;
+      const up = (r: Rect) => ({ ...r, y: r.y - lo + Math.max(0, (room - high) / 2) });
+      return { area: up(all.area), strip: all.strip.map(up), under: high > room };
+    }
     const box = { x: m, y: top, w: Math.max(1, size.width - 2 * m), h: Math.max(1, size.height - top - under) };
-    return layout(box, small.length, { gap: 0.5 * rem, bar: lite ? 2.75 * rem : undefined, clear: aside.shown && size.width >= 1024 ? 19.25 * rem : 0 });
+    return layout(box, small.length, { gap: 0.5 * rem, bar: lite ? 2.75 * rem : undefined, clear });
   };
-  const frame = (b: Bars): Frame => ({ area: places(b).area, part: big ? frames[who] : whole });
+  const frame = (b: Bars): Frame => { const p = places(b); return { area: p.area, part: big ? frames[who] : whole, under: "under" in p && p.under && filled.length > 0 }; };
 
   const failed = (i: number, url: string) => setErrors((l) => { const n = [...l]; n[i] = url; return n; });
-  const why = (link?: string) => (!link ? t.vod.broken : link.startsWith("yt:") ? t.vod.brokenYt : t.vod.brokenDrive);
+  const why = (link?: string) => (!link ? t.vod.broken : link.startsWith("yt:") ? t.vod.brokenYt : link.startsWith("tt:") ? t.vod.brokenTok : link.startsWith("url:") ? t.vod.brokenUrl : t.vod.brokenDrive);
   const picture = ({ view, zoom, size, pinned }: Place) => {
     const { strip } = places({ size, pinned }), base = view.scale / zoom;
     return urls.map((url, i) => {
@@ -287,7 +303,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
       return (
         <div key={i + url} className={`pointer-events-none absolute overflow-hidden ${off ? (lite ? "invisible" : "z-[11] rounded-md bg-black") : ""}`}
           style={off && spot ? { left: spot.x, top: spot.y, width: spot.w, height: spot.h } : { inset: 0 }}>
-          {url.startsWith("yt:") ? <YouTubeTape id={url.slice(3)} i={i} v={v} title={nameOf(review, i)} onError={() => failed(i, url)} box={look} /> : <video ref={(el) => v.hold(i, el)} src={url} playsInline preload="auto" tabIndex={-1} disablePictureInPicture disableRemotePlayback
+          {isEmbed(url) ? <EmbedTape src={url} i={i} v={v} title={nameOf(review, i)} onError={() => failed(i, url)} box={look} /> : <video ref={(el) => v.hold(i, el)} src={url} playsInline preload="auto" tabIndex={-1} disablePictureInPicture disableRemotePlayback
             onLoadedMetadata={(e) => {
               const el = e.currentTarget;
               if (!el.videoWidth) return failed(i, url); // only its sound can be played
@@ -308,6 +324,11 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
       {i === who && !v.silent && <Icon name="volume" className="size-3.5 shrink-0 text-accent" />}
     </span>
   );
+  // one player alone: the picture stands, the others go on
+  const one = (i: number, className: string) => {
+    const runs = v.runs(i), label = (runs ? t.vod.pauseOne : t.vod.playOne).replace("{name}", () => nameOf(review, i));
+    return <button onClick={() => oneAlone(i)} aria-label={label} data-tip={i === who ? tip(label, "playOne") : label} className={`glow pointer-events-auto grid size-8 shrink-0 place-items-center rounded-md bg-black/80 text-text hover:text-accent pointer-coarse:size-11 ${className}`}><Icon name={runs ? "pause" : "play"} className="size-4" /></button>;
+  };
   const covers = ({ view, size, pinned }: Place) => {
     if (!filled.length) return <Again review={review} onFiles={add} onLinks={addLinks} />;
     const { strip } = places({ size, pinned });
@@ -319,9 +340,10 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
             <div key={i} className={`pointer-events-none absolute z-[11] ${big ? "" : `border ${i === who && urls[i] ? "border-accent" : "border-line"}`}`}
               style={{ left: view.x + f.x * view.scale, top: view.y + f.y * view.scale, width: f.w * view.scale, height: f.h * view.scale }}>
               {urls[i] ? (
-                <div className="flex max-w-full items-center gap-1 p-1.5">
-                  {tag(i)}
+                <div dir="ltr" className="flex max-w-full items-center justify-end gap-1 p-1.5">
                   <Away v={v} i={i} off={review.players[i].off} />
+                  {tag(i)}
+                  {!lite && filled.length > 1 && one(i, "")}
                 </div>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-2">
@@ -336,6 +358,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
             </div>
           );
         })}
+        {!lite && small.map((i, n) => strip[n] && <div key={i} className="pointer-events-none absolute z-[13]" style={{ left: strip[n].x + strip[n].w, top: strip[n].y }}>{one(i, "absolute right-1.5 top-1.5")}</div>)}
         {small.map((i, n) => strip[n] && (
           <button key={i} onClick={() => show(i)} data-tip={tip(t.vod.show.replace("{name}", () => nameOf(review, i)), `view${i + 1}`)} aria-label={t.vod.show.replace("{name}", () => nameOf(review, i))}
             className={`absolute z-[12] flex overflow-hidden rounded-md border border-edge hover:border-accent ${lite ? "items-center justify-center bg-panel px-1.5" : "items-start p-1.5"}`}
@@ -351,7 +374,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const overlay = (roster: (kind: UnitKind) => React.ReactNode) => (
     <FloatWin saveKey="zxfps.vodWin" side="left" start={{ x: 12, y: 12 }}
       open={aside.shown} onToggle={aside.flip} foldKey={panelKey} foldLabel={t.vod.hideBar} openLabel={t.vod.showBar}
-      tabs={[{ id: "players", label: t.vod.tabPlayers }, { id: "marks", label: t.vod.tabMarks }, { id: "crew", label: t.crew.tab }, { id: "rivals", label: t.rivals.tab }]}
+      tabs={[{ id: "players", label: t.vod.tabPlayers }, { id: "marks", label: t.vod.tabMarks }, { id: "crew", label: t.crew.tab }]}
       tab={tab} onTab={(x) => setTab(x as Tab)} bottom={132}
       title={
         <>
@@ -378,7 +401,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
           </ul>
           {filled.length < 4 && <LinkBox small onLinks={(l) => addLinks(l)} />}
           <p role="status" className={note ? "text-xs font-bold text-accent" : "sr-only"}>{note}</p>
-          {filled.length > 1 && urls[who] && <LineUp v={v} name={nameOf(review, who)} off={review.players[who].off} dur={v.durs[who]} onOff={(off) => { leave(); setPlayer(who, { off }); }} />}
+          {filled.length > 1 && urls[who] && <LineUp v={v} name={nameOf(review, who)} off={review.players[who].off} dur={v.durs[who]} onOff={(off) => { leave(); v.release(); setPlayer(who, { off }); }} />}
         </div>
       )}
       {tab === "marks" && (
@@ -402,7 +425,6 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
         </div>
       )}
       {tab === "crew" && roster("player")}
-      {tab === "rivals" && roster("team")}
     </FloatWin>
   );
 
@@ -411,11 +433,11 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
     <div className="h-full">
       <h1 className="sr-only">{review.name || t.vod.title}</h1>
       <VideoBoard page="vod" board={`${key}:board`} mapId={moment ?? LOOSE} space={space} metres={16000} within={big ? frames[who] : undefined}
-        frame={frame} frameKey={big ? String(who) : ""} picture={picture} covers={covers} playing={filled.length > 0}
+        frame={frame} frameKey={big ? String(who) : ""} picture={picture} covers={covers} playing={filled.length > 0} moving={v.playing}
         onBoard={(b) => { board.current = b; }} onPanel={aside.flip} onBusy={setBusy} overlay={overlay} rootProps={dropFiles((l) => add(l))}
-        onTap={(p) => { if (big) toggle(); else show(frameAt(p)); }}
+        onTap={(p) => { if (big) (lite ? toggle : () => oneAlone(who))(); else show(frameAt(p)); }}
         own={{
-          play: toggle, back10: () => seek(v.clock.current.t - 10), fwd10: () => seek(v.clock.current.t + 10), mute: v.mute, louder: () => v.louder(10), quieter: () => v.louder(-10),
+          play: toggle, playOne: () => (lite ? toggle() : oneAlone(who)), back10: () => seek(v.clock.current.t - 10), fwd10: () => seek(v.clock.current.t + 10), mute: v.mute, louder: () => v.louder(10), quieter: () => v.louder(-10),
           allFour: showAll, view1: () => show(0), view2: () => show(1), view3: () => show(2), view4: () => show(3),
           mark, prevMark: () => step(-1), nextMark: () => step(1), slower: () => v.faster(-1), faster: () => v.faster(1),
         }}
@@ -454,8 +476,8 @@ function Bar({ v, review, moment, toggle, seek, near, step, mark, all, zoom, onZ
         <>
           <IconBtn icon="bookmark" active={!!moment} label={tip(t.vod.mark, "mark")} onClick={mark} />
           {all && <button onClick={all.go} aria-pressed={all.on} className={`${chip(all.on)} whitespace-nowrap`}>{t.vod.allFour}</button>}
-          <select aria-label={t.vod.speed} data-tip={tip(t.vod.speed, "faster")} value={v.speed} onChange={(e) => { v.setSpeed(Number(e.target.value)); e.currentTarget.blur(); }}
-            className="glow h-9 shrink-0 cursor-pointer rounded-lg bg-transparent px-1 text-sm font-bold tabular-nums text-muted hover:text-text [&_option]:bg-panel">
+          <select aria-label={t.vod.speed} data-tip={v.oneSpeed ? t.vod.oneSpeed : tip(t.vod.speed, "faster")} disabled={v.oneSpeed} value={v.speed} onChange={(e) => { v.setSpeed(Number(e.target.value)); e.currentTarget.blur(); }}
+            className="glow h-9 shrink-0 cursor-pointer rounded-lg bg-transparent px-1 text-sm font-bold tabular-nums text-muted hover:text-text disabled:opacity-40 [&_option]:bg-panel">
             {speeds.map((s) => <option key={s} value={s}>{s}×</option>)}
           </select>
         </>
@@ -463,18 +485,18 @@ function Bar({ v, review, moment, toggle, seek, near, step, mark, all, zoom, onZ
   );
 }
 
-// It starts without sound and is stopped at its first picture: only then YouTube tells how long it is
-function YouTubeTape({ id, i, v, title, onError, box }: { id: string; i: number; v: Vods; title: string; onError: () => void; box: React.CSSProperties }) {
+// A player of YouTube or TikTok. It starts without sound and is stopped at its first picture: only then it tells how long it is
+function EmbedTape({ src, i, v, title, onError, box }: { src: string; i: number; v: Vods; title: string; onError: () => void; box: React.CSSProperties }) {
   const frame = useRef<HTMLIFrameElement>(null), say = useRef({ known: v.known, onError });
   useEffect(() => { say.current = { known: v.known, onError }; });
   const { hold } = v;
   useEffect(() => {
-    const deck = new YtDeck(frame.current!, (sec) => say.current.known(i, sec), () => say.current.onError());
+    const deck = embedDeck(src, frame.current!, (sec) => say.current.known(i, sec), () => say.current.onError());
     hold(i, deck);
     return () => { deck.close(); hold(i, null); };
-  }, [i, hold]);
+  }, [src, i, hold]);
   return <iframe ref={frame} title={title} tabIndex={-1} referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" className="absolute left-0 top-0 max-w-none border-0 bg-black" style={box}
-    src={`${YT}/embed/${id}?autoplay=1&mute=1&rel=0&playsinline=1&controls=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`} />;
+    src={embedSrc(src)} />;
 }
 
 // "Not started yet" or "Ended" on a picture that stands still while the others play

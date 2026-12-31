@@ -24,7 +24,7 @@ type Size = { width: number; height: number };
 type Zoom = { z: number; px: number; py: number };
 export type Bars = { size: Size; pinned: boolean };
 // Where the picture stands before any zoom: the part of the window it belongs to, and the part of the drawing space it shows
-export type Frame = { area: Rect; part: Rect; cover?: boolean }; // cover: fills the area and crops the long side, else all of it shows
+export type Frame = { area: Rect; part: Rect; cover?: boolean; under?: boolean }; // cover: fills the area and crops the long side, else all of it shows. under: the tools lie on it, so they step aside while it plays and the mouse rests
 export type Zooming = { zoom: number; zoomBy: (f: number) => void; resetZoom: () => void };
 export type Place = Bars & { view: View; zoom: number }; // the picture right now. view / zoom = without the zoom
 
@@ -44,13 +44,14 @@ function viewOf(f: Frame, v: Zoom): View {
 // They bring the picture, where it stands and the player bar; zoom, keys, tool bar and windows are here.
 // Watch = no tool: wheel zooms, drag pans when zoomed, a click on nothing does onTap.
 // No distances or angles here: a video has no true scale.
-export default function VideoBoard({ page, board, mapId = board, space, metres, within, frame, frameKey = "", picture, covers, onTap, own, playing, lead, player, onPanel, onBusy, overlay, onBoard, rootProps }: {
+export default function VideoBoard({ page, board, mapId = board, space, metres, within, frame, frameKey = "", picture, covers, onTap, own, playing, moving, lead, player, onPanel, onBusy, overlay, onBoard, rootProps }: {
   page: Page; board: string; mapId?: string; space: Space; metres: number; within?: Rect;
   frame: (b: Bars) => Frame; frameKey?: string; // another key = another picture: the zoom starts over
   picture: (p: Place) => React.ReactNode; // under the drawings, takes no clicks
   covers?: (p: Place) => React.ReactNode; // over them
   onTap: (p: Point) => void; own: Record<string, () => unknown>; // the page's own actions, see lib/keymap.ts
   playing: boolean; // there is a player bar, so the tools stand above it
+  moving?: boolean; // the video runs now
   lead: (b: Board) => React.ReactNode; player: (z: Zooming) => React.ReactNode;
   onPanel: () => void; onBusy: (busy: boolean) => void; // a tool is in hand on a phone
   overlay?: (roster: (kind: UnitKind) => React.ReactNode) => React.ReactNode;
@@ -130,6 +131,21 @@ export default function VideoBoard({ page, board, mapId = board, space, metres, 
     return () => box.removeEventListener("wheel", on);
   }, []);
 
+  const [idle, setIdle] = useState(false), under = !!frameNow.under;
+  useEffect(() => {
+    if (!under) return;
+    const root = rootRef.current!;
+    let timer = 0;
+    const rest = () => { if (root.querySelector("[data-bars]:hover, [data-bars] :focus-visible, [role=dialog]")) wake(); else setIdle(true); };
+    const wake = () => { window.clearTimeout(timer); setIdle(false); if (moving) timer = window.setTimeout(rest, 2500); };
+    const move = (e: PointerEvent) => { if (e.buttons && boxRef.current!.contains(e.target as Node)) { window.clearTimeout(timer); setIdle(true); } else wake(); }; // a line can go on below the tools
+    wake();
+    root.addEventListener("pointermove", move);
+    root.addEventListener("pointerup", wake);
+    window.addEventListener("keydown", wake);
+    return () => { window.clearTimeout(timer); root.removeEventListener("pointermove", move); root.removeEventListener("pointerup", wake); window.removeEventListener("keydown", wake); };
+  }, [under, moving]);
+
   const toggleFull = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else rootRef.current!.requestFullscreen?.();
@@ -145,7 +161,7 @@ export default function VideoBoard({ page, board, mapId = board, space, metres, 
   const place = { view, zoom: zoom.z, size, pinned };
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="relative h-full min-h-0 select-none overflow-hidden bg-black outline-none"
+    <div ref={rootRef} tabIndex={-1} data-idle={under ? idle : undefined} className="relative h-full min-h-0 select-none overflow-hidden bg-black outline-none"
       onContextMenu={(e) => e.preventDefault()}
       {...tips} {...rootProps}>
       <div className="absolute inset-0 overflow-hidden">
