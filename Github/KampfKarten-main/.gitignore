@@ -1,6 +1,0 @@
-node_modules/
-.DS_Store
-scripts/map*.png
-scripts/tiles/
-tiles/*
-design/*
