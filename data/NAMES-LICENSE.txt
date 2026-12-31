@@ -1,0 +1,2 @@
+Official location names and positions taken from https://github.com/ (KampfKarten, maps/names_*.json), MIT License, Copyright (c) 2025 Jan Jastrow. Game content belongs to KRAFTON.
+Positions: read from the labels on the official PUBG map pictures (github.com/pubg/api-assets, Assets/Maps). One place = [name, x, y, 1 = always shown], x and y = 0..1 across the map.
