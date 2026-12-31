@@ -101,8 +101,8 @@ assert.deepEqual(both.lost, [{ id: "spawns", now: "p" }, { id: "mute", now: "p" 
 assert.deepEqual(k.rebind({}, "grid", "key", "q").next, { grid: "q", lock: "g" });
 assert.deepEqual(k.rebind({}, "replay", "key", "p").lost, [{ id: "pen", now: "" }], "Space already plays the video on Map Feed");
 assert.equal(k.rebind({}, "mute", "key", "g").lost.length, 0, "Maps and Map Feed can use one key for two things");
-for (const page of ["maps", "feed"]) for (const slot of ["key", "mouse"]) {
-  const used = k.actions.filter((a) => !a.only || a.only === page).map((a) => a[slot]).filter(Boolean);
+for (const page of ["maps", "feed", "vod"]) for (const slot of ["key", "mouse"]) {
+  const used = k.actions.filter((a) => !a.only || a.only.includes(page)).map((a) => a[slot]).filter(Boolean);
   assert.equal(new Set(used).size, used.length, `two default actions share a ${slot} on ${page}`);
 }
 assert.equal(k.keyText("ctrl+shift+g"), "Ctrl+Shift+G");
@@ -189,4 +189,31 @@ for (const map of ["erangel", "miramar", "rondo"]) {
   const on = { ...s, items: [p, q], pins: [{ id: "aaaaaaac1", map: M, type: "enemy", x: 0.15, y: 0.1 }] };
   const moved = b.moveSel(on, M, 8000, { ...b.noSel, pins: ["aaaaaaac1"] }, 10, 20).items;
   assert.deepEqual([moved[0].points, moved[1].points], [[100, 100, 160, 120], [160, 120, 200, 100]], "lines follow their marker");
+}
+
+// VOD review: shared time, following, places of files, and where the pictures stand
+{
+  const v = load("vod");
+  assert.deepEqual(v.spanOf([{ off: 0, dur: 60 }, { off: 5, dur: 50 }, { off: -3, dur: 0 }]), { lo: -5, hi: 60 }, "a video that is not loaded does not count");
+  assert.equal(v.follow(2, 1).jump, true);
+  assert.equal(v.follow(0.01, 0.5).rate, 0.5);
+  assert.ok(v.follow(0.5, 1).rate > 1 && v.follow(-0.5, 1).rate < 1, "late plays faster, early plays slower");
+  assert.deepEqual([v.follow(0.15, 1, { now: 1 }).rate, v.follow(0.15, 1, { now: 1.25 }).rate], [1, 1.25], "YouTube goes on until the gap is closed");
+  const p = v.fresh().players, a = { name: "a.mp4", size: 1 }, c = { name: "c.mp4", size: 3 };
+  const was = p.map((x, i) => (i === 2 ? { ...x, file: "a.mp4", size: 1 } : x));
+  assert.deepEqual(v.seats(was, [false, false, false, false], [c, a]), [0, 2], "a known file goes back to its own place");
+  assert.deepEqual(v.seats(p, [true, true, true, false], [a, c]), [3, null], "only four fit");
+  assert.deepEqual(v.seats(p, [true, true, false, false], [a], 0), [0], "swapped in its place");
+  for (const box of [{ x: 0, y: 0, w: 1880, h: 540 }, { x: 0, y: 0, w: 800, h: 900 }, { x: 0, y: 60, w: 400, h: 500 }]) for (const n of [0, 1, 3]) for (const bar of [undefined, 44]) {
+    const { area, strip } = v.layout(box, n, { gap: 8, bar, clear: 300 });
+    assert.equal(strip.length, bar && box.w > box.h ? 0 : n);
+    assert.ok(Math.abs(area.w / area.h - 16 / 9) < 0.01);
+    for (const r of [area, ...strip]) assert.ok(r.x >= box.x - 0.01 && r.y >= box.y - 0.01 && r.x + r.w <= box.x + box.w + 0.01 && r.y + r.h <= box.y + box.h + 0.01, "inside the window");
+    for (const r of strip) assert.ok(r.x >= area.x + area.w || r.y >= area.y + area.h, "never on the big picture");
+  }
+  const link = load("tape", { "./tournaments": { youtubeId: (u) => /(?:youtu\.be\/|[?&]v=)([\w-]{11})/.exec(u)?.[1] ?? null } }).linkOf;
+  assert.equal(link("https://youtu.be/M7lc1UVf-VE?t=3"), "yt:M7lc1UVf-VE");
+  assert.equal(link("https://drive.google.com/file/d/1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ/view?usp=sharing"), "drive:1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ");
+  assert.equal(link("https://drive.google.com/open?id=1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ"), "drive:1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ");
+  for (const bad of ["https://drive.google.com/drive/folders/1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ", "https://evil.example/?v=M7lc1UVf-VE", "hello"]) assert.equal(link(bad), null, bad);
 }

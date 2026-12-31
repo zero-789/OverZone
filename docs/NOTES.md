@@ -91,13 +91,23 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Watch = no tool: wheel or pinch zooms, drag pans when zoomed, a click on nothing plays or pauses.
 - Scale: tap both ends of one grid square = 1 km. Metres show only once it is set; rings and Measure ask for it first.
 - Hiding the video only pauses it and puts it out of sight (StreamBoard `loaded`, ClipPlayer `hidden`); taking the iframe away would start it from the beginning.
-- ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (StreamBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
+- ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (VideoBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
 - useToolPage.ts (Maps and Map Feed): the browser window stands still, a pinch never zooms the page, and the map wakes up when you come back to the tab. Other pages keep browser zoom.
 - A finger with no tool always moves the map, also when it lands on a drawing. A tap picks the drawing, then a finger can drag it. The mouse drags at once.
 - Scroller.tsx: a row wider than the screen, with an arrow at the edge while there is more (tool bar, style panel, map buttons). On touch, Undo stands beside it and never scrolls away. On phones the zoom buttons are in the row of map buttons.
 
 - useTips (MapUi.tsx): names of picture buttons on Maps and Map Feed. A mouse shows them by pointing, a finger for 1.4 s after the tap.
 - AccountPanel is part of the header file on purpose: fetched later, the menu stood empty on a slow phone.
+
+## VOD review (/feed/vod)
+- The section is called "Map Feed + VOD". Up to 4 recordings of one match: files from the computer (never uploaded), YouTube links or Google Drive links. The idea is Vodon Pro's, the code is ours: theirs is GPL-3, copy nothing from it.
+- lib/vod.ts holds the rules (line up, layout, which picture a point is on), lib/tape.ts the kinds of video. YtDeck makes a YouTube embed answer like a `<video>`. useVods.ts is the one clock: the player you hear leads, the others change speed a little or jump to keep up.
+- VideoBoard.tsx is the shared frame (zoom, tools, dock, windows) of StreamBoard and VodReview; PlayerBar.tsx is the bar of both. Fix them there.
+- Drawings belong to a bookmark: its id is the board's `map` value. Loose ones are "live" and go into the next bookmark. Playing on leaves the bookmark.
+- Saved per review as `vod:<id>`. A browser may not reopen a file by itself, so files are picked again after a reload and matched by name and size. Links come back alone.
+- A phone plays only the big picture, the others wait.
+- Google Drive needs NEXT_PUBLIC_DRIVE_KEY (free Google Cloud key, Drive API only, limited to our web addresses). Without it Drive links say they are not switched on. Drive's normal download links refuse to play on other sites. next.config.ts allows www.googleapis.com under media-src for this.
+- `only` in lib/keymap.ts is a list of pages: "maps", "feed", "vod".
 
 ## Stats (/stats)
 - Stats.tsx (page and chart), StatsAdd.tsx (screenshots, checking, changing a game), lib/stats.ts (sums, names), lib/readCard.ts (reading). `node scripts/check-stats.mjs` checks them with the example card.
@@ -168,7 +178,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Phones: the three maps on Home are one row to swipe, Saved shows maps as small rows and strategies two in a row. Check 430 x 932, 360 x 740, 932 x 430, 820 x 1180, 1180 x 820, 1500 x 596 and 1920 x 1080.
 - After changing a picture in public/live, make its -small version again; browsers keep the old one for a day.
 - Gliders: data/spawns.json holds community glider spots only. mohammed had the Motorglider (20%) and Esports Motorglider (100%) spots removed; don't add them back.
-- Map Feed: under 800 px the video player is two rows and the tool bar stands higher (the 799px and 800px classes in ClipPlayer.tsx and StreamBoard.tsx belong together).
+- Map Feed: under 800 px the video player is two rows and the tool bar stands higher (the 799px and 800px classes in PlayerBar.tsx and VideoBoard.tsx belong together).
 - The sea of Motivation is drawn with 240,000 points on touch screens (600,000 with a mouse) and gets softer by itself on a slow device (lib/flight.ts).
 
 ## Motivation (/motivation)

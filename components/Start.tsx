@@ -115,6 +115,7 @@ export default function Start() {
           <p className="mt-2">{t.start.feed}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {latest && <Link href={`/feed/${latest.id}`} className={quick}>{latest.name}</Link>}
+            <Link href="/feed/vod" className={quick}>{t.start.vod}</Link>
             <Link href="/feed/custom" className={quick}>{t.start.own}</Link>
           </div>
         </section>

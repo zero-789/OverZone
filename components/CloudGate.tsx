@@ -13,6 +13,7 @@ import Loading from "./Loading";
 type Tool = { text: string; icon?: IconName; load?: () => Promise<unknown> };
 const toolAt = (path: string): Tool | null =>
   path === "/maps" ? { text: t.map.loading, load: () => import("./MapViewer") }
+    : path === "/feed/vod" ? { text: t.vod.loading, icon: "video", load: () => import("./VodReview") }
     : path.startsWith("/feed/") ? { text: t.feed.loading, icon: "video", load: () => import("./MatchReview") }
       : path.startsWith("/stats") ? { text: t.stats.loading, icon: "chart" } : null;
 

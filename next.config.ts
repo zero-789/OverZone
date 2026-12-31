@@ -16,6 +16,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
+  "media-src 'self' blob: https://www.googleapis.com", // VOD review: files from the visitor's own disk, and Google Drive links
   // Audius (songs of Motivation) sends the sound on from its own storage
   `connect-src 'self' https://api.audius.co https://creatornode.audius.co https://validator.eeba4a6ca56a0d87af802270217c2a51.r2.cloudflarestorage.com ${supabaseUrl}${dev ? " ws: wss:" : ""}`,
   "frame-src https://www.youtube-nocookie.com https://open.spotify.com https://embed.music.apple.com",
