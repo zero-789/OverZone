@@ -211,7 +211,18 @@ for (const map of ["erangel", "miramar", "rondo"]) {
     for (const r of [area, ...strip]) assert.ok(r.x >= box.x - 0.01 && r.y >= box.y - 0.01 && r.x + r.w <= box.x + box.w + 0.01 && r.y + r.h <= box.y + box.h + 0.01, "inside the window");
     for (const r of strip) assert.ok(r.x >= area.x + area.w || r.y >= area.y + area.h, "never on the big picture");
   }
-  const read = load("tape", { "./gdrive": { DRIVE_KEY: "" }, "./tournaments": { youtubeId: (u) => /(?:youtu\.be\/|[?&]v=)([\w-]{11})/.exec(u)?.[1] ?? null } }).readLink;
+  const tape = load("tape", { "./gdrive": { DRIVE_KEY: "" }, "./tournaments": { youtubeId: (u) => /(?:youtu\.be\/|[?&]v=)([\w-]{11})/.exec(u)?.[1] ?? null } });
+  const read = tape.readLink;
+  // YouTube plays for a moment to get its first picture: no sound before it is asked to play
+  const sent = [], yt = { postMessage: (m) => sent.push(JSON.parse(m).func) }, hears = [], real = globalThis.window;
+  globalThis.window = { addEventListener: (_, fn) => hears.push(fn), removeEventListener() {}, setInterval: () => 0, clearInterval() {} };
+  const deck = new tape.YtDeck({ contentWindow: yt }, () => {}, () => {});
+  deck.muted = false;
+  hears[0]({ origin: "https://www.youtube-nocookie.com", source: yt, data: JSON.stringify({ event: "infoDelivery", info: { playerState: 1, duration: 60 } }) });
+  assert.ok(sent.includes("pauseVideo") && !sent.includes("unMute"), "quiet until it plays");
+  deck.play();
+  assert.deepEqual(sent.slice(-2), ["unMute", "playVideo"], "then with sound");
+  globalThis.window = real;
   for (const [text, link] of [["https://youtu.be/M7lc1UVf-VE?t=3", "yt:M7lc1UVf-VE"], ["www.youtube.com/watch?v=M7lc1UVf-VE", "yt:M7lc1UVf-VE"], ["https://a.example/x/clip.MP4?ex=1", "url:https://a.example/x/clip.MP4?ex=1"]]) assert.equal(read(text).link, link, text);
   for (const [text, no] of [["https://drive.google.com/file/d/1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ/view", "noDrive"], ["https://drive.google.com/drive/folders/1l_5RK28JRL19wpT22B-DY9We3TVXnnQQ", "badLink"], ["https://www.twitch.tv/videos/335921245", "noTwitch"], ["https://kick.com/a/videos/b", "noKick"], ["https://www.tiktok.com/@a.b/video/6718335390845095173", "badLink"], ["https://evil.example/?v=M7lc1UVf-VE", "badLink"], ["http://a.example/x.mp4", "badLink"], ["javascript:alert(1)//.mp4", "badLink"], ["hello", "badLink"]]) assert.equal(read(text).no, no, text);
 }

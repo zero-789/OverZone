@@ -63,6 +63,7 @@ export async function choose(email?: string): Promise<string[]> {
 const sizes = new Map<string, number>();
 async function sizeOf(id: string) {
   const r = await fetch(`${API}${encodeURIComponent(id)}?fields=size&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } });
+  if (r.status === 401) set(""); // taken back: the page offers to connect again
   if (!r.ok) throw new Error(String(r.status));
   const size = Number(((await r.json()) as { size?: string }).size);
   if (size) sizes.set(id, size);

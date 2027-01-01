@@ -58,7 +58,7 @@ export class YtDeck implements Deck {
     if (n.error) return this.onError();
     if (!this.heard) {
       this.heard = true;
-      this.send("volume", this.loud); this.send(this.quiet ? "mute" : "unmute"); this.send("rate", this.rate);
+      this.send("volume", this.loud); this.sound(); this.send("rate", this.rate);
       if (!this.wants) this.send("play"); // without sound, only to get its first picture and its length
     }
     if (n.state !== undefined) { this.at = this.now(); this.when = performance.now(); this.state = n.state; }
@@ -75,14 +75,16 @@ export class YtDeck implements Deck {
   get seeking() { return !!this.goal; }
   get paused() { return !this.wants; }
   get readyState() { return !this.heard ? 0 : this.wants && this.state !== 1 ? 1 : 4; }
-  play() { this.wants = true; this.nudged = performance.now(); this.send("play"); return Promise.resolve(); }
+  play() { this.wants = true; this.nudged = performance.now(); this.sound(); this.send("play"); return Promise.resolve(); }
   pause() { this.wants = false; this.send("pause"); }
   get muted() { return this.quiet; }
-  set muted(v: boolean) { if (v === this.quiet) return; this.quiet = v; this.send(v ? "mute" : "unmute"); }
+  set muted(v: boolean) { if (v === this.quiet) return; this.quiet = v; this.sound(); }
   get volume() { return this.loud; }
   set volume(v: number) { this.loud = v; this.send("volume", v); }
   get playbackRate() { return this.rate; }
   set playbackRate(v: number) { this.at = this.now(); this.when = performance.now(); this.rate = v; this.send("rate", v); }
+  // it plays for a moment to get its first picture: no sound until it is asked to play
+  private sound() { this.send(this.quiet || !this.wants ? "mute" : "unmute"); }
   private greet() { this.post(JSON.stringify({ event: "listening", id: 1, channel: "widget" })); }
   private send(order: Order, value = 0) {
     const [func, ...args] = ({ play: ["playVideo"], pause: ["pauseVideo"], seek: ["seekTo", value, true], mute: ["mute"], unmute: ["unMute"], volume: ["setVolume", value * 100], rate: ["setPlaybackRate", value] } as Record<Order, unknown[]>)[order];
