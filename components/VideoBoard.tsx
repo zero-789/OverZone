@@ -95,7 +95,7 @@ export default function VideoBoard({ page, board, mapId = board, space, metres, 
   const centre = { x: frameNow.area.x + frameNow.area.w / 2, y: frameNow.area.y + frameNow.area.h / 2 };
   const zoomBy = (f: number) => moveView(centre, centre, f);
   const resetZoom = () => setZoom({ z: 1, px: 0, py: 0 });
-  useLayoutEffect(() => { if (zoomRef.current.z !== 1) resetZoom(); }, [frameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- before it is painted
+  useLayoutEffect(() => { const { z, px, py } = zoomRef.current; if (z !== 1 || px || py) resetZoom(); }, [frameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- before it is painted
 
   const b = useBoard({
     page, board, mapId, space, metres, within,
