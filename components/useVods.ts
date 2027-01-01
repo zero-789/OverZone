@@ -7,15 +7,14 @@ const TICK = 100; // ms
 const PATIENCE = 6000; // ms: a slow video no longer holds up the others
 export const speeds = [0.25, 0.5, 1, 1.5, 2];
 
-type Slot = { off: number; on: boolean }; // on = its picture is on the screen (a phone plays only the big one)
+type Slot = { off: number; on: boolean; vol: number }; // on = its picture is on the screen (a phone plays only the big one)
 
 // One clock for up to four videos. The one you hear leads, the others follow it without sound.
 // A player can also be paused alone (held): the picture stands while the others go on. Playing it again brings it back to the others.
 // After a jump all of them wait until every picture is there, then they start together.
 const nobody = [false, false, false, false];
 
-// oneSpeed: one of them can only play at normal speed
-export function useVods(slots: Slot[], who: number, oneSpeed: boolean) {
+export function useVods(slots: Slot[], who: number) {
   const els = useRef<(Deck | null)[]>([]);
   const asked = useRef<number[]>([]); // the time each video was last sent to: a browser may round what it reports
   const jumped = useRef<number[]>([]);
@@ -25,8 +24,7 @@ export function useVods(slots: Slot[], who: number, oneSpeed: boolean) {
   const [durs, setDurs] = useState<number[]>([0, 0, 0, 0]);
   const [playing, setPlaying] = useState(false);
   const [held, setHeld] = useState(nobody);
-  const [wish, setSpeed] = usePref("vodSpeed", 1);
-  const speed = oneSpeed ? 1 : wish;
+  const [speed, setSpeed] = usePref("vodSpeed", 1);
   const [volume, setVolume] = usePref("volume", 100);
   const [muted, setMuted] = usePref("muted", false);
   const span = useMemo(() => spanOf(slots.map((s, i) => ({ off: s.off, dur: durs[i] }))), [slots, durs]);
@@ -63,7 +61,8 @@ export function useVods(slots: Slot[], who: number, oneSpeed: boolean) {
       for (const v of all) {
         const { el, i } = v, target = at(v), inside = inTape(target, v.dur);
         el.muted = n.silent || i !== n.who;
-        if (el.volume !== n.volume / 100) el.volume = n.volume / 100;
+        const loud = (n.volume / 100) * ((n.slots[i]?.vol ?? 100) / 100);
+        if (Math.abs(el.volume - loud) > 0.001) el.volume = loud;
         if (!v.on || v.held) { if (!el.paused) el.pause(); continue; }
         if (!run || !inside) {
           if (!el.paused) el.pause();
@@ -73,16 +72,14 @@ export function useVods(slots: Slot[], who: number, oneSpeed: boolean) {
           continue;
         }
         if (el.paused) {
-          const early = el.currentTime - target;
-          if (el.fixed && early > 0.05 && early < 1.5) continue; // it waits for the others
           if (!el.seeking && Math.abs(el.currentTime - target) > 0.15) send(i, el, target);
           el.playbackRate = n.speed;
           el.play().catch((e: Error) => { if (e.name === "NotAllowedError") setPlaying(false); });
         } else if (i === lead) { if (el.playbackRate !== n.speed) el.playbackRate = n.speed; }
         else if (!el.seeking && el.readyState >= 2) {
-          const f = follow(target - el.currentTime, n.speed, el.loose ? { now: el.playbackRate, fixed: el.fixed } : undefined);
-          if (!f.jump) { if (f.wait) el.pause(); else if (Math.abs(el.playbackRate - f.rate) > 0.01) el.playbackRate = f.rate; }
-          else if (time - (jumped.current[i] ?? 0) > (el.loose ? 4000 : 1500)) send(i, el, target + (el.fixed ? 0.3 : 0)); // it loses some time on the way
+          const f = follow(target - el.currentTime, n.speed, el.loose ? { now: el.playbackRate } : undefined);
+          if (!f.jump) { if (Math.abs(el.playbackRate - f.rate) > 0.01) el.playbackRate = f.rate; }
+          else if (time - (jumped.current[i] ?? 0) > (el.loose ? 4000 : 1500)) send(i, el, target);
         }
         asked.current[i] = -1; // it moved on by itself
       }
@@ -116,7 +113,7 @@ export function useVods(slots: Slot[], who: number, oneSpeed: boolean) {
     clock, durs, span, playing, seek, toggle, runs, toggleOne, release: () => setHeld(nobody),
     timeOf: (i: number) => (held[i] && els.current[i] ? els.current[i].currentTime - slots[i].off : clock.current.t), // what its picture shows
     pause: () => setPlaying(false),
-    speed, oneSpeed, setSpeed, faster: (d: 1 | -1) => setSpeed(speeds[Math.max(0, Math.min(speeds.length - 1, speeds.indexOf(speed) + d))]),
+    speed, setSpeed, faster: (d: 1 | -1) => setSpeed(speeds[Math.max(0, Math.min(speeds.length - 1, speeds.indexOf(speed) + d))]),
     volume, silent, setSound, louder: (d: number) => setSound((muted ? 0 : volume) + d), mute: () => (silent ? setSound(volume || 50) : setMuted(true)),
     // one video came, went or got its length
     hold: useCallback((i: number, el: Deck | null) => { els.current[i] = el; asked.current[i] = -1; }, []),

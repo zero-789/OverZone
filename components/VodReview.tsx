@@ -1,33 +1,28 @@
 "use client";
 
-import Image from "next/image";
 import Link from "@/components/Link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { cloudGet, cloudKeys, cloudRemove } from "@/lib/cloud";
+import { cloudGet, cloudKeys, cloudRemove, cloudWho } from "@/lib/cloud";
+import { choose, connect, driveReady, mineOn, warm, watchDrive } from "@/lib/gdrive";
 import { locale, t } from "@/lib/i18n";
-import erangel from "@/public/live/erangel.webp";
-import miramar from "@/public/live/miramar.webp";
-import pochinki from "@/public/live/pochinki.webp";
-import rondo from "@/public/live/rondo.webp";
 import { useKept } from "@/lib/store";
-import { embedDeck, embedSrc, hasOneSpeed, isEmbed, readLink, srcOf } from "@/lib/tape";
+import { YtDeck, embedSrc, isEmbed, readLink, srcOf, driveOn } from "@/lib/tape";
 import type { UnitKind } from "@/lib/units";
 import { FRAME_H, FRAME_W, Moment, Rect, Review, frameAt, frameOf, fresh, inTape, isReview, layout, reviewKey, seats } from "@/lib/vod";
 import Icon from "./Icons";
 import { useKeyText, useTip } from "./Keymap";
 import { FloatWin, IconBtn, chip, useAside } from "./MapUi";
-import PlayerBar, { fmtTime } from "./PlayerBar";
+import PlayerBar, { canSetVolume, fmtTime } from "./PlayerBar";
 import { uid } from "./Drawing";
 import type { Board } from "./useBoard";
 import { Vods, speeds, useVods } from "./useVods";
 import VideoBoard, { Bars, Frame, Place } from "./VideoBoard";
+import VodScene, { colors } from "./VodScene";
 
 const space = { w: 2 * FRAME_W, h: 2 * FRAME_H };
 const whole: Rect = { x: 0, y: 0, ...space };
 const frames = [0, 1, 2, 3].map(frameOf); // made once: useBoard wants the same objects
-const colors = ["#ffb020", "#7db4ff", "#4ade80", "#f472b6"];
-const art = [pochinki, miramar, rondo, erangel];
 const LOOSE = "live"; // drawings that belong to no bookmark
 type Urls = (string | null)[];
 // The files opened on this visit, so a look at Maps does not close them. Only addresses: the videos stay on the disk
@@ -36,6 +31,7 @@ const none: Urls = [null, null, null, null];
 const nameOf = (r: Review, i: number) => r.players[i].name || t.vod.player.replace("{n}", String(i + 1));
 const dayOf = (at: number) => t.vod.untitled.replace("{date}", () => new Date(at).toLocaleDateString(locale(undefined), { dateStyle: "medium" }));
 const video = "video/*,.mkv,.mov,.m4v";
+const isMine = (link?: string) => !!link?.startsWith("mine:"); // from their own Google Drive: plays once Google said yes on this visit
 
 // Your own recordings of one match, up to four at once: /feed/vod shows your reviews, ?r=<id> opens one
 export default function VodReview() {
@@ -82,9 +78,34 @@ function LinkBox({ onLinks, small }: { onLinks: (links: string[]) => void; small
           className={`min-w-0 flex-1 rounded-lg border border-edge bg-bg px-3 text-text outline-none placeholder:text-muted focus:border-accent ${small ? "h-9 text-sm" : "h-11"}`} />
         <button className={`rounded-lg border border-edge px-3 font-bold hover:border-accent hover:text-accent ${small ? "h-9 text-sm" : "h-11"}`}>{t.vod.addLink}</button>
       </div>
-      {!small && <p className="mt-2 text-sm text-muted">{t.vod.linkHelp}</p>}
+      {!small && <p className="mt-2 text-sm text-pretty text-muted">{t.vod.linkHelp} {driveOn && !(mineOn && cloudWho().google) && t.vod.driveHelp}</p>}
       <p role="status" className={err ? "mt-2 text-sm font-bold text-red-400" : "sr-only"}>{err}</p>
     </form>
+  );
+}
+
+// Who logged in with Google opens their own Drive. Everybody else pastes a link to a shared video.
+// Without onLinks the videos were picked before, and only Google's yes is missing
+function DriveButton({ onLinks, small }: { onLinks?: (links: string[]) => void; small?: boolean }) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(false), who = cloudWho();
+  const show = mineOn && who.google;
+  useEffect(() => { if (show) warm().catch(() => {}); }, [show]);
+  if (!show) return null;
+  const go = async () => {
+    setBusy(true); setErr(false);
+    try {
+      if (!onLinks) await connect(who.email);
+      else { const ids = await choose(who.email); if (ids.length) onLinks(ids.map((id) => `mine:${id}`)); }
+    } catch (e) { setErr(!/popup_closed|access_denied/.test((e as Error).message)); }
+    setBusy(false);
+  };
+  return (
+    <span className={small ? "pointer-events-auto block" : "contents"}>
+      <button type="button" onClick={() => void go()} disabled={busy} className={`inline-flex items-center justify-center gap-2 rounded-lg border border-edge bg-panel font-bold hover:border-accent hover:text-accent disabled:opacity-60 ${small ? "min-h-11 w-full px-3 text-sm" : "min-h-14 px-5"}`}>
+        <Icon name="folder" className="size-5 shrink-0" /> {onLinks ? t.vod.driveMine : t.vod.driveOpen}
+      </button>
+      <span role="status" className={err ? "mt-2 block w-full text-sm font-bold text-red-400" : "sr-only"}>{err ? t.vod.driveFail : ""}</span>
+    </span>
   );
 }
 
@@ -99,22 +120,16 @@ function Lobby({ onFiles, onLinks }: { onFiles: (files: File[]) => void; onLinks
   return (
     <div className="h-full overflow-y-auto" {...dropFiles(onFiles)}>
       <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] short:sm:grid-cols-2">
-      {/* four pictures with one time line, like the review itself */}
-      <div aria-hidden dir="ltr" className="relative grid grid-cols-4 gap-1 bg-bg max-lg:h-28 lg:order-last lg:grid-cols-2 lg:grid-rows-2 short:sm:order-last short:sm:h-auto short:sm:grid-cols-2 short:sm:grid-rows-2">
-        {art.map((a, i) => (
-          <span key={i} className="relative overflow-hidden">
-            <Image src={a} alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" className="object-cover transition-transform duration-300 hover:scale-105" />
-            <b className="display absolute left-3 top-3 grid size-9 place-items-center rounded text-xl text-bg max-lg:left-1.5 max-lg:top-1.5 max-lg:size-6 max-lg:text-sm" style={{ background: colors[i] }}>{i + 1}</b>
-          </span>
-        ))}
-        <span className="absolute inset-x-0 bottom-0 h-1.5 bg-line"><span className="grow-bar block h-full w-2/3 bg-accent" /></span>
-      </div>
+      <div className="flex items-center bg-panel/40 lg:order-last lg:p-8 short:sm:order-last short:sm:p-4"><VodScene stacked /></div>
       <div className="flex w-full flex-col justify-center gap-10 px-4 py-10 md:px-10 max-sm:py-6 short:gap-6 short:py-6">
         <div>
           <Link href="/feed" className="inline-flex min-h-11 items-center gap-1 text-muted hover:text-text"><Icon name="prev" className="size-4 rtl:-scale-x-100" /> {t.feed.title}</Link>
           <h1 className="display mt-2 text-5xl leading-none max-sm:text-4xl">{t.vod.title}</h1>
           <p className="mt-3 text-pretty text-muted md:text-lg">{t.vod.about}</p>
-          <PickFiles onFiles={onFiles} className="cta mt-7">{t.vod.choose}</PickFiles>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <PickFiles onFiles={onFiles} className="cta">{t.vod.choose}</PickFiles>
+            <DriveButton onLinks={onLinks} />
+          </div>
           <p className="mt-4 text-sm text-muted">{t.vod.stays} <span className="pointer-coarse:hidden">{t.vod.drop}</span></p>
           <LinkBox onLinks={onLinks} />
         </div>
@@ -146,6 +161,10 @@ function Lobby({ onFiles, onLinks }: { onFiles: (files: File[]) => void; onLinks
   );
 }
 
+// a phone or tablet held upright: there is room under the pictures, so the window with the players stands there
+const upright = "(pointer: coarse) and (orientation: portrait)";
+const useUpright = () => useSyncExternalStore((fn) => { const m = matchMedia(upright); m.addEventListener("change", fn); return () => m.removeEventListener("change", fn); }, () => matchMedia(upright).matches, () => false);
+
 const useClock = (v: Vods) => {
   const { clock } = v;
   return useSyncExternalStore((fn) => { clock.current.readers.add(fn); return () => clock.current.readers.delete(fn); }, () => clock.current.t, () => 0);
@@ -157,7 +176,8 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const [init] = useState(fresh);
   const [review, setReview] = useKept<Review>(key, init);
   const [files, setFilesNow] = useState<Urls>(() => tapes.get(id) ?? none);
-  const urls = review.players.map((p, i) => (p.link ? srcOf(p.link) : files[i])); // where each picture comes from: a file of this visit or a link
+  const drive = useSyncExternalStore(watchDrive, driveReady, () => false);
+  const urls = review.players.map((p, i) => (p.link ? (isMine(p.link) && !drive ? null : srcOf(p.link)) : files[i])); // where each picture comes from: a file of this visit or a link
   const [errors, setErrors] = useState<string[]>([]); // the address of a file this browser can't show, by place
   const [lite] = useState(() => matchMedia("(pointer: coarse)").matches && Math.min(window.innerWidth, window.innerHeight) < 640); // a phone plays one at a time
   const open = urls.map((u) => !!u), filled = open.flatMap((o, i) => (o ? [i] : []));
@@ -166,13 +186,14 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const [moment, setMoment] = useState<string | null>(null); // the open bookmark: its drawings show
   const [tab, setTab] = useState<Tab>("players");
   const [note, setNote] = useState("");
-  const [win, setWin] = useState(() => window.innerWidth >= 768 && window.innerHeight > 560);
+  const stand = useUpright();
+  const [win, setWin] = useState(() => stand || (window.innerWidth >= 768 && window.innerHeight > 560 && !matchMedia("(pointer: coarse)").matches));
   const [busy, setBusy] = useState(false);
-  const aside = useAside(win, setWin, busy);
-  const [slots, setSlots] = useState(() => [] as { off: number; on: boolean }[]);
-  const want = review.players.map((p, i) => ({ off: p.off, on: !!urls[i] && (!lite || !big || i === who) }));
+  const aside = useAside(win, setWin, busy && !stand);
+  const [slots, setSlots] = useState(() => [] as { off: number; on: boolean; vol: number }[]);
+  const want = review.players.map((p, i) => ({ off: p.off, on: !!urls[i] && (!lite || !big || i === who), vol: p.vol ?? 100 }));
   if (JSON.stringify(want) !== JSON.stringify(slots)) setSlots(want); // the same list while nothing changed
-  const v = useVods(slots, who, urls.some((u) => !!u && hasOneSpeed(u)));
+  const v = useVods(slots, who);
   const board = useRef<Board | null>(null);
   const tip = useTip(), panelKey = useKeyText("panel");
 
@@ -188,12 +209,12 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
     const taken = [...open], players = review.players.map((p) => ({ ...p })), next = [...files];
     let left = false;
     for (const link of links) {
-      let i = into !== undefined && links.length === 1 ? into : players.findIndex((p, n) => !taken[n] && !p.file);
+      let i = into !== undefined && links.length === 1 ? into : players.findIndex((p, n) => !taken[n] && !p.file && !p.link);
       if (i < 0) i = taken.indexOf(false);
       if (i < 0) { left = true; break; }
       taken[i] = true;
       next[i] = null;
-      players[i] = { name: players[i].name, off: 0, link };
+      players[i] = { name: players[i].name, vol: players[i].vol, off: 0, link };
       v.known(i, 0);
     }
     setNote(left ? t.vod.onlyFour : "");
@@ -233,7 +254,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   // ---------- bookmarks
   const leave = () => { if (moment) { board.current?.dropAll(); setMoment(null); } };
   const seek = (to: number) => { leave(); v.seek(to); };
-  const toggle = () => { if (!filled.length) return; if (!v.playing) { leave(); if (window.innerWidth < 640) setWin(false); } v.toggle(); };
+  const toggle = () => { if (!filled.length) return; if (!v.playing) { leave(); if (window.innerWidth < 640 && !stand) setWin(false); } v.toggle(); };
   const oneAlone = (i: number) => {
     if (!urls[i]) return;
     if (!v.playing) leave();
@@ -277,7 +298,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const [coarse] = useState(() => matchMedia("(pointer: coarse)").matches);
   const places = ({ size, pinned }: Bars) => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), narrow = size.width < 800, low = size.height < 26 * rem;
-    const m = 0.75 * rem, top = narrow ? 4 * rem : m;
+    const m = 0.75 * rem, top = !stand && (narrow || (coarse && !low)) ? 4 * rem : m; // the folded window stands there
     const under = (narrow ? 8 : 4.75) * rem + (pinned && !low ? 3.9 * rem : 0); // room for the player and the tool bar
     const clear = aside.shown && size.width >= 1024 ? 19.25 * rem : 0;
     if (!coarse && !narrow) { // a mouse: the pictures get the whole window, and tools that lie on them step aside (VideoBoard)
@@ -292,7 +313,7 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const frame = (b: Bars): Frame => { const p = places(b); return { area: p.area, part: big ? frames[who] : whole, under: "under" in p && p.under && filled.length > 0 }; };
 
   const failed = (i: number, url: string) => setErrors((l) => { const n = [...l]; n[i] = url; return n; });
-  const why = (link?: string) => (!link ? t.vod.broken : link.startsWith("yt:") ? t.vod.brokenYt : link.startsWith("tt:") ? t.vod.brokenTok : link.startsWith("url:") ? t.vod.brokenUrl : t.vod.brokenDrive);
+  const why = (link?: string) => (!link ? t.vod.broken : link.startsWith("yt:") ? t.vod.brokenYt : link.startsWith("url:") ? t.vod.brokenUrl : isMine(link) ? t.vod.brokenMine : t.vod.brokenDrive);
   const picture = ({ view, zoom, size, pinned }: Place) => {
     const { strip } = places({ size, pinned }), base = view.scale / zoom;
     return urls.map((url, i) => {
@@ -321,9 +342,25 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   const tag = (i: number, onPicture = true) => (
     <span className={`flex min-w-0 items-center gap-1.5 text-xs font-bold ${onPicture ? "rounded-md bg-black/80 px-2 py-1" : ""}`}>
       <span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i] }} /><span className="truncate">{nameOf(review, i)}</span>
-      {i === who && !v.silent && <Icon name="volume" className="size-3.5 shrink-0 text-accent" />}
+      {!onPicture && i === who && !v.silent && <Icon name="volume" className="size-3.5 shrink-0 text-accent" />}
     </span>
   );
+  // its sound: one click hears this player instead of another, the slider is its own loudness
+  const heard = (i: number) => i === who && !v.silent;
+  const hear = (i: number) => { if (i !== who) { setWho(i); if (v.silent) v.mute(); } else v.mute(); };
+  const loudness = (i: number, className: string) => (
+    <input type="range" aria-label={t.vod.volumeOf.replace("{name}", () => nameOf(review, i))} data-tip={`${t.vod.volumeOf.replace("{name}", () => nameOf(review, i))}: ${review.players[i].vol ?? 100}%`} min={0} max={100} step={5} value={review.players[i].vol ?? 100}
+      onChange={(e) => { if (i !== who || v.silent) hear(i); setPlayer(i, { vol: Number(e.target.value) }); }} onPointerUp={(e) => e.currentTarget.blur()} className={`h-6 cursor-pointer accent-[#ffb020] ${className}`} />
+  );
+  const sound = (i: number) => {
+    const label = heard(i) ? t.feed.mute : t.vod.hear.replace("{name}", () => nameOf(review, i));
+    return (
+      <span className="group pointer-events-auto flex items-center rounded-md bg-black/80">
+        {canSetVolume() && <span className={`hidden ps-2 ${heard(i) ? "pointer-coarse:flex" : ""} group-hover:flex group-focus-within:flex`}>{loudness(i, "w-20")}</span>}
+        <button onClick={() => hear(i)} aria-pressed={heard(i)} aria-label={label} data-tip={label} className={`grid size-8 shrink-0 place-items-center rounded-md hover:text-accent pointer-coarse:size-11 ${heard(i) ? "text-accent" : "text-text"}`}><Icon name={heard(i) ? "volume" : "mute"} className="size-4" /></button>
+      </span>
+    );
+  };
   // one player alone: the picture stands, the others go on
   const one = (i: number, className: string) => {
     const runs = v.runs(i), label = (runs ? t.vod.pauseOne : t.vod.playOne).replace("{name}", () => nameOf(review, i));
@@ -343,15 +380,18 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
                 <div dir="ltr" className="flex max-w-full items-center justify-end gap-1 p-1.5">
                   <Away v={v} i={i} off={review.players[i].off} />
                   {tag(i)}
+                  {!lite && sound(i)}
                   {!lite && filled.length > 1 && one(i, "")}
                 </div>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-3 p-2">
+                  {isMine(review.players[i].link) ? <DriveButton small /> : <>
                   <PickFiles onFiles={(l) => add(l, l.length === 1 ? i : undefined)} label={t.vod.add} className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-lg bg-panel px-4 text-sm font-bold text-muted hover:bg-line hover:text-text">
                     <Icon name="plus" className="size-5" /><span className="max-sm:sr-only">{t.vod.add}</span>
                   </PickFiles>
                   {review.players[i].file ? <span dir="ltr" className="max-w-full truncate px-2 text-xs text-muted">{review.players[i].file}</span>
                     : <div className="pointer-events-auto w-full max-w-xs max-md:hidden short:hidden"><LinkBox small onLinks={(l) => addLinks(l, i)} /></div>}
+                  </>}
                 </div>
               )}
               {urls[i] && errors[i] === urls[i] && <p role="alert" className="absolute inset-0 -z-10 grid place-items-center overflow-hidden bg-panel p-6 text-center text-sm text-pretty">{why(review.players[i].link)}</p>}
@@ -371,9 +411,12 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
   };
 
   const btn = "glow grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:text-text";
-  const overlay = (roster: (kind: UnitKind) => React.ReactNode) => (
-    <FloatWin saveKey="zxfps.vodWin" side="left" start={{ x: 12, y: 12 }}
-      open={aside.shown} onToggle={aside.flip} foldKey={panelKey} foldLabel={t.vod.hideBar} openLabel={t.vod.showBar}
+  const overlay = (roster: (kind: UnitKind) => React.ReactNode, { size, pinned }: Place) => {
+    const at = stand && filled.length && size.width ? places({ size, pinned }) : null;
+    const dock = at ? { x: 12, y: Math.round(Math.max(...[at.area, ...at.strip].map((r) => r.y + r.h)) + 10) } : undefined;
+    return (
+    <FloatWin saveKey="zxfps.vodWin" side="left" start={{ x: 12, y: 12 }} dock={dock} className={dock && aside.shown ? "w-full!" : ""}
+      open={aside.shown && (!stand || !!dock)} onToggle={aside.flip} foldKey={panelKey} foldLabel={t.vod.hideBar} openLabel={t.vod.showBar}
       tabs={[{ id: "players", label: t.vod.tabPlayers }, { id: "marks", label: t.vod.tabMarks }, { id: "crew", label: t.crew.tab }]}
       tab={tab} onTab={(x) => setTab(x as Tab)} bottom={132}
       title={
@@ -387,19 +430,21 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
         <div className="space-y-3">
           <ul className="space-y-1">
             {review.players.map((p, i) => (
-              <li key={i} className={`flex items-center gap-1 rounded-lg border p-1 ${i === who && urls[i] ? "border-accent" : "border-line"}`}>
+              <li key={i} className={`flex flex-wrap items-center gap-1 rounded-lg border p-1 ${i === who && urls[i] ? "border-accent" : "border-line"}`}>
                 <button onClick={() => setWho(i)} disabled={!urls[i]} aria-pressed={i === who} aria-label={t.vod.hear.replace("{name}", () => nameOf(review, i))} data-tip={t.vod.hear.replace("{name}", () => nameOf(review, i))}
                   className="glow grid size-8 shrink-0 place-items-center rounded-md font-bold text-bg disabled:opacity-40" style={{ background: colors[i] }}>
                   {i === who && urls[i] ? <Icon name="volume" className="size-4" /> : i + 1}
                 </button>
                 <input value={p.name} maxLength={24} type="text" aria-label={t.vod.name.replace("{n}", String(i + 1))} placeholder={t.vod.player.replace("{n}", String(i + 1))} onChange={(e) => setPlayer(i, { name: e.target.value })}
-                  className="w-full min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1.5 text-sm font-bold text-text outline-none placeholder:text-muted focus:bg-bg focus-visible:ring-2 focus-visible:ring-accent" />
+                  className="w-0 min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1.5 text-sm font-bold text-text outline-none placeholder:text-muted focus:bg-bg focus-visible:ring-2 focus-visible:ring-accent" />
                 <PickFiles multiple={false} onFiles={(l) => add(l, i)} label={urls[i] ? t.vod.swap : t.vod.add} className={`${btn} pointer-coarse:size-11`}><Icon name={urls[i] ? "folder" : "plus"} className="size-4" /></PickFiles>
-                {urls[i] && <button onClick={() => takeOut(i)} aria-label={t.vod.takeOut} data-tip={t.vod.takeOut} className={btn}><Icon name="close" className="size-4" /></button>}
+                {(urls[i] || p.link) && <button onClick={() => takeOut(i)} aria-label={t.vod.takeOut} data-tip={t.vod.takeOut} className={btn}><Icon name="close" className="size-4" /></button>}
+                {urls[i] && canSetVolume() && <span dir="ltr" className="flex w-full items-center gap-2 px-1"><Icon name="volume" className={`size-4 shrink-0 ${heard(i) ? "text-accent" : "text-muted"}`} />{loudness(i, "min-w-0 flex-1")}<span className="w-7 text-end text-xs tabular-nums text-muted">{p.vol ?? 100}</span></span>}
               </li>
             ))}
           </ul>
           {filled.length < 4 && <LinkBox small onLinks={(l) => addLinks(l)} />}
+          {filled.length < 4 && <DriveButton small onLinks={(l) => addLinks(l)} />}
           <p role="status" className={note ? "text-xs font-bold text-accent" : "sr-only"}>{note}</p>
           {filled.length > 1 && urls[who] && <LineUp v={v} name={nameOf(review, who)} off={review.players[who].off} dur={v.durs[who]} onOff={(off) => { leave(); v.release(); setPlayer(who, { off }); }} />}
         </div>
@@ -426,7 +471,8 @@ function Room({ id, first }: { id: string; first?: { files: File[]; links: strin
       )}
       {tab === "crew" && roster("player")}
     </FloatWin>
-  );
+    );
+  };
 
   const step = (dir: 1 | -1) => { const m = near(dir); if (m) goTo(m); };
   return (
@@ -475,9 +521,9 @@ function Bar({ v, review, moment, toggle, seek, near, step, mark, all, zoom, onZ
       extra={
         <>
           <IconBtn icon="bookmark" active={!!moment} label={tip(t.vod.mark, "mark")} onClick={mark} />
-          {all && <button onClick={all.go} aria-pressed={all.on} className={`${chip(all.on)} whitespace-nowrap`}>{t.vod.allFour}</button>}
-          <select aria-label={t.vod.speed} data-tip={v.oneSpeed ? t.vod.oneSpeed : tip(t.vod.speed, "faster")} disabled={v.oneSpeed} value={v.speed} onChange={(e) => { v.setSpeed(Number(e.target.value)); e.currentTarget.blur(); }}
-            className="glow h-9 shrink-0 cursor-pointer rounded-lg bg-transparent px-1 text-sm font-bold tabular-nums text-muted hover:text-text disabled:opacity-40 [&_option]:bg-panel">
+          {all && <button onClick={all.go} aria-pressed={all.on} className={`${chip(all.on)} whitespace-nowrap max-[399px]:px-1!`}>{t.vod.allFour}</button>}
+          <select aria-label={t.vod.speed} data-tip={tip(t.vod.speed, "faster")} value={v.speed} onChange={(e) => { v.setSpeed(Number(e.target.value)); e.currentTarget.blur(); }}
+            className="glow h-9 shrink-0 cursor-pointer rounded-lg bg-transparent px-1 max-sm:appearance-none max-sm:px-2 text-sm font-bold tabular-nums text-muted hover:text-text [&_option]:bg-panel">
             {speeds.map((s) => <option key={s} value={s}>{s}×</option>)}
           </select>
         </>
@@ -485,13 +531,13 @@ function Bar({ v, review, moment, toggle, seek, near, step, mark, all, zoom, onZ
   );
 }
 
-// A player of YouTube or TikTok. It starts without sound and is stopped at its first picture: only then it tells how long it is
+// A player of YouTube. It starts without sound and is stopped at its first picture: only then it tells how long it is
 function EmbedTape({ src, i, v, title, onError, box }: { src: string; i: number; v: Vods; title: string; onError: () => void; box: React.CSSProperties }) {
   const frame = useRef<HTMLIFrameElement>(null), say = useRef({ known: v.known, onError });
   useEffect(() => { say.current = { known: v.known, onError }; });
   const { hold } = v;
   useEffect(() => {
-    const deck = embedDeck(src, frame.current!, (sec) => say.current.known(i, sec), () => say.current.onError());
+    const deck = new YtDeck(frame.current!, (sec) => say.current.known(i, sec), () => say.current.onError());
     hold(i, deck);
     return () => { deck.close(); hold(i, null); };
   }, [src, i, hold]);
@@ -531,19 +577,20 @@ function LineUp({ v, name, off, dur, onOff }: { v: Vods; name: string; off: numb
 
 // A saved review without its videos: a website can't keep them, so they are picked again. All at once is fine, each finds its place
 function Again({ review, onFiles, onLinks }: { review: Review; onFiles: (files: File[]) => void; onLinks: (links: string[]) => void }) {
-  const files = review.players.flatMap((p, i) => (p.file ? [{ i, file: p.file }] : []));
+  const files = review.players.flatMap((p, i) => (p.file ? [{ i, file: p.file }] : [])), mine = review.players.some((p) => isMine(p.link));
   return (
     <div className="pointer-events-none absolute inset-0 z-[11] grid place-items-center p-4 pt-16 pb-24">
       <div className="float pointer-events-auto max-h-full w-full max-w-lg overflow-y-auto rounded-xl p-5">
-        <p className="display text-3xl leading-none">{files.length ? t.vod.again : t.vod.choose}</p>
-        <p className="mt-3 text-sm text-pretty text-muted">{files.length ? t.vod.againText : t.vod.stays}</p>
+        <p className="display text-3xl leading-none">{files.length || mine ? t.vod.again : t.vod.choose}</p>
+        <p className="mt-3 text-sm text-pretty text-muted">{files.length || mine ? t.vod.againText : t.vod.stays}</p>
         {files.length > 0 && (
           <ul className="mt-4 space-y-1.5 text-sm">
             {files.map(({ i, file }) => <li key={i} className="flex items-center gap-2"><span className="size-2.5 shrink-0 rounded-full" style={{ background: colors[i] }} /><b className="shrink-0">{nameOf(review, i)}</b><span dir="ltr" className="truncate text-muted">{file}</span></li>)}
           </ul>
         )}
-        <PickFiles onFiles={onFiles} className="cta mt-5 min-h-11! px-6! text-xl!">{t.vod.choose}</PickFiles>
-        {!files.length && <LinkBox onLinks={onLinks} />}
+        {mine && <div className="mt-5"><DriveButton small /></div>}
+        {(!mine || files.length > 0) && <PickFiles onFiles={onFiles} className="cta mt-5 min-h-11! px-6! text-xl!">{t.vod.choose}</PickFiles>}
+        {!files.length && !mine && <LinkBox onLinks={onLinks} />}
       </div>
     </div>
   );

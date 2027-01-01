@@ -7,6 +7,7 @@ import MapPanels from "@/components/MapPanels";
 import SiteFooter from "@/components/SiteFooter";
 import StatsShow from "@/components/StatsShow";
 import ToolShow from "@/components/ToolShow";
+import VodShow from "@/components/VodShow";
 import feed from "@/data/feed.json";
 import { getT } from "@/lib/getT";
 import { FeedEvent } from "@/lib/tournaments";
@@ -34,6 +35,7 @@ export default async function Home() {
       <div className="flex flex-col gap-14 pt-14 md:gap-24 md:pt-16 short:gap-14">
         <MapPanels />
         <ToolShow />
+        <VodShow />
         <StatsShow />
         <HypeShow />
         {latest && <EventBlock event={latest} />}

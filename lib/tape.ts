@@ -1,18 +1,16 @@
+import { DRIVE_KEY } from "./gdrive";
 import { youtubeId } from "./tournaments";
 
-// What the shared clock (components/useVods.ts) needs from a video. A <video> has all of it; YouTube and TikTok get it from an EmbedDeck.
-// loose: it only knows its time roughly. fixed: it has only one speed
-export type Deck = Pick<HTMLVideoElement, "currentTime" | "paused" | "seeking" | "readyState" | "muted" | "volume" | "playbackRate" | "pause"> & { play(): Promise<void>; loose?: boolean; fixed?: boolean };
+// What the shared clock (components/useVods.ts) needs from a video. A <video> has all of it; YouTube gets it from a YtDeck.
+// loose: it only knows its time roughly
+export type Deck = Pick<HTMLVideoElement, "currentTime" | "paused" | "seeking" | "readyState" | "muted" | "volume" | "playbackRate" | "pause"> & { play(): Promise<void>; loose?: boolean };
 
-export const YT = "https://www.youtube-nocookie.com", TIKTOK = "https://www.tiktok.com";
-// shortcut: Google plays Drive files on other sites only with a (free) key, limited to our address in Google Cloud. Without it Drive links say so
-const driveKey = process.env.NEXT_PUBLIC_DRIVE_KEY ?? "";
-export const driveOn = !!driveKey;
+export const YT = "https://www.youtube-nocookie.com";
+export const driveOn = !!DRIVE_KEY;
 
-// A pasted link as it is kept: "yt:<id>", "tt:<id>", "drive:<id>" or "url:<address of a video file>". Else why it can't play here:
-// Twitch stops its player when anything lies on it (and forbids it), so nobody could draw there. Kick has no player for past streams.
-// A short TikTok link does not say which video it is
-export type NoLink = "badLink" | "noTwitch" | "noKick" | "shortTok" | "noDrive";
+// A pasted link as it is kept: "yt:<id>", "drive:<id>" (shared with everybody), "mine:<id>" (picked from their own Drive, lib/gdrive.ts) or "url:<address of a video file>". Else why it can't play here:
+// Twitch stops its player when anything lies on it (and forbids it), so nobody could draw there. Kick has no player for past streams
+export type NoLink = "badLink" | "noTwitch" | "noKick" | "noDrive";
 export function readLink(text: string): { link: string } | { no: NoLink } {
   let u: URL;
   try { u = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`); } catch { return { no: "badLink" }; }
@@ -20,10 +18,6 @@ export function readLink(text: string): { link: string } | { no: NoLink } {
   if (u.protocol !== "https:" && u.protocol !== "http:") return { no: "badLink" };
   if (at("twitch.tv")) return { no: "noTwitch" };
   if (at("kick.com")) return { no: "noKick" };
-  if (at("tiktok.com")) {
-    const id = /\/(?:video|v1|v2|v)\/(\d{8,25})/.exec(u.pathname);
-    return id ? { link: `tt:${id[1]}` } : { no: /^v[mt]\./.test(u.hostname) || u.pathname.startsWith("/t/") ? "shortTok" : "badLink" };
-  }
   if (at("drive.google.com") || at("drive.usercontent.google.com")) {
     const id = /\/file\/(?:u\/\d+\/)?d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(u.href);
     return !id ? { no: "badLink" } : driveOn ? { link: `drive:${id[1] ?? id[2]}` } : { no: "noDrive" };
@@ -32,20 +26,15 @@ export function readLink(text: string): { link: string } | { no: NoLink } {
   if (yt) return { link: `yt:${yt}` };
   return u.protocol === "https:" && /\.(mp4|webm|mov|m4v|mkv)$/i.test(u.pathname) ? { link: `url:${u.href}` } : { no: "badLink" };
 }
-export const srcOf = (link: string) => (link.startsWith("drive:") ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(link.slice(6))}?alt=media&key=${driveKey}` : link.startsWith("url:") ? link.slice(4) : link);
-export const isEmbed = (src: string) => /^(yt|tt):/.test(src);
-export const hasOneSpeed = (src: string) => src.startsWith("tt:");
+export const srcOf = (link: string) => (link.startsWith("drive:") ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(link.slice(6))}?alt=media&key=${DRIVE_KEY}` : link.startsWith("mine:") ? `/vod-drive/${link.slice(5)}` : link.startsWith("url:") ? link.slice(4) : link);
+export const isEmbed = (src: string) => src.startsWith("yt:");
 
-// A player of another site through its embed messages, like ClipPlayer, but it says what a <video> would say.
-// Both sites count the same way: -1 not started, 0 ended, 1 playing, 2 paused, 3 loading
+// YouTube's player through its embed messages, like ClipPlayer, but it says what a <video> would say.
+// YouTube counts: -1 not started, 0 ended, 1 playing, 2 paused, 3 loading
 type News = { state?: number; time?: number; length?: number; error?: boolean } | null;
 type Order = "play" | "pause" | "seek" | "mute" | "unmute" | "volume" | "rate";
-abstract class EmbedDeck implements Deck {
-  loose = true; fixed = false;
-  protected abstract home: string; // the address its messages come from
-  protected abstract send(order: Order, value?: number): void;
-  protected abstract hear(data: unknown): News;
-  protected greet() {}
+export class YtDeck implements Deck {
+  loose = true;
   private long = false;
   private state = -1; private at = 0; private when = 0; private heard = false; private wants = false; private goal: { to: number; since: number } | null = null;
   private quiet = true; private loud = 1; private rate = 1; private timer: number; private nudged = 0;
@@ -54,7 +43,7 @@ abstract class EmbedDeck implements Deck {
     this.timer = window.setInterval(this.check, 400);
   }
   close() { window.removeEventListener("message", this.read); window.clearInterval(this.timer); }
-  protected post(m: unknown) { this.frame.contentWindow?.postMessage(m, this.home); }
+  private post(m: unknown) { this.frame.contentWindow?.postMessage(m, YT); }
   private check = () => {
     if (!this.heard) return this.greet();
     const now = performance.now();
@@ -63,7 +52,7 @@ abstract class EmbedDeck implements Deck {
     if (this.wants && !this.goal && this.state !== 1 && this.state !== 0 && now - this.nudged > 2000) { this.nudged = now; this.send("play"); }
   };
   private read = (e: MessageEvent) => {
-    if (e.origin !== this.home || e.source !== this.frame.contentWindow) return;
+    if (e.origin !== YT || e.source !== this.frame.contentWindow) return;
     const n = this.hear(e.data);
     if (!n) return;
     if (n.error) return this.onError();
@@ -94,16 +83,12 @@ abstract class EmbedDeck implements Deck {
   set volume(v: number) { this.loud = v; this.send("volume", v); }
   get playbackRate() { return this.rate; }
   set playbackRate(v: number) { this.at = this.now(); this.when = performance.now(); this.rate = v; this.send("rate", v); }
-}
-
-class YtDeck extends EmbedDeck {
-  protected home = YT;
-  protected greet() { this.post(JSON.stringify({ event: "listening", id: 1, channel: "widget" })); }
-  protected send(order: Order, value = 0) {
+  private greet() { this.post(JSON.stringify({ event: "listening", id: 1, channel: "widget" })); }
+  private send(order: Order, value = 0) {
     const [func, ...args] = ({ play: ["playVideo"], pause: ["pauseVideo"], seek: ["seekTo", value, true], mute: ["mute"], unmute: ["unMute"], volume: ["setVolume", value * 100], rate: ["setPlaybackRate", value] } as Record<Order, unknown[]>)[order];
     this.post(JSON.stringify({ event: "command", func, args }));
   }
-  protected hear(data: unknown): News {
+  private hear(data: unknown): News {
     let m: { event?: string; info?: { currentTime?: number; duration?: number; playerState?: number } } | null;
     try { m = typeof data === "string" ? JSON.parse(data) : (data as typeof m); } catch { return null; }
     if (m?.event === "onError") return { error: true };
@@ -111,28 +96,7 @@ class YtDeck extends EmbedDeck {
     return i && typeof i === "object" ? { state: num(i.playerState), time: num(i.currentTime), length: num(i.duration) } : null;
   }
 }
+
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
-// developers.tiktok.com/doc/embed-player: no speeds, and its loudness can only be on or off
-class TikTokDeck extends EmbedDeck {
-  fixed = true;
-  protected home = TIKTOK;
-  protected send(order: Order, value?: number) {
-    const type = { play: "play", pause: "pause", seek: "seekTo", mute: "mute", unmute: "unMute", volume: "", rate: "" }[order];
-    if (type) this.post({ type, value, "x-tiktok-player": true });
-  }
-  protected hear(data: unknown): News {
-    const m = data as { "x-tiktok-player"?: boolean; type?: string; value?: unknown } | null;
-    if (!m || typeof m !== "object" || !m["x-tiktok-player"]) return null;
-    if (m.type === "onPlayerError") return (m.value as { errorCode?: number } | null)?.errorCode === 3002 ? null : { error: true }; // 3002: it did not start by itself, we ask again
-    if (m.type === "onStateChange") return { state: num(m.value) };
-    const v = m.value as { currentTime?: number; duration?: number } | null;
-    if (m.type === "onCurrentTime") return { time: num(v?.currentTime), length: num(v?.duration) };
-    return m.type === "onPlayerReady" ? {} : null;
-  }
-}
-
-export const embedSrc = (src: string) => (src.startsWith("yt:")
-  ? `${YT}/embed/${src.slice(3)}?autoplay=1&mute=1&rel=0&playsinline=1&controls=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`
-  : `${TIKTOK}/player/v1/${src.slice(3)}?controls=0&rel=0&music_info=0&description=0&native_context_menu=0`);
-export const embedDeck = (src: string, ...rest: ConstructorParameters<typeof YtDeck>) => (src.startsWith("yt:") ? new YtDeck(...rest) : new TikTokDeck(...rest));
+export const embedSrc = (src: string) => `${YT}/embed/${src.slice(3)}?autoplay=1&mute=1&rel=0&playsinline=1&controls=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;

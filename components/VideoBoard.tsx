@@ -54,7 +54,7 @@ export default function VideoBoard({ page, board, mapId = board, space, metres, 
   moving?: boolean; // the video runs now
   lead: (b: Board) => React.ReactNode; player: (z: Zooming) => React.ReactNode;
   onPanel: () => void; onBusy: (busy: boolean) => void; // a tool is in hand on a phone
-  overlay?: (roster: (kind: UnitKind) => React.ReactNode) => React.ReactNode;
+  overlay?: (roster: (kind: UnitKind) => React.ReactNode, p: Place) => React.ReactNode;
   onBoard?: (b: Board) => void; // after every render: for a page that changes the board itself
   rootProps?: React.HTMLAttributes<HTMLDivElement>;
 }) {
@@ -182,7 +182,7 @@ export default function VideoBoard({ page, board, mapId = board, space, metres, 
 
       {size.width > 0 && covers?.(place)}
       <BoardOverlay b={b} view={view} size={size} />
-      {overlay?.((kind) => <RosterPanel kind={kind} b={b} />)}
+      {overlay?.((kind) => <RosterPanel kind={kind} b={b} />, place)}
 
       {player({ zoom: zoom.z, zoomBy, resetZoom })}
 

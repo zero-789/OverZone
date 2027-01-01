@@ -16,11 +16,12 @@ import { useKeys } from "@/lib/useKeys";
 import card from "@/public/stats-example.webp";
 import { mapArt } from "./MapPanels";
 import { Cover, when } from "./SavedCards";
+import { VodShot, credit } from "./VodScene";
 
 type Last = { name: string; href: string; at: string };
 const latest = (feed.events as unknown as FeedEvent[]).filter((e) => e.days.length).sort((a, b) => b.date.localeCompare(a.date))[0];
 const video = youtubeId(latest?.days[0].video ?? "");
-const doors = ["/maps", "/feed", "/stats", "/saved"];
+const doors = ["/maps", "/feed", "/feed/vod", "/stats", "/saved"];
 
 // what a saved row is and where it opens
 function lastOf(key: string, at: string): Last | null {
@@ -108,16 +109,23 @@ export default function Start() {
           </div>
         </section>
 
-        <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:col-span-2 lg:min-h-0`}>
+        <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:min-h-0`}>
           {video && <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><Cover id={video} /></div>}
           <div className={shade} />
           <Name n={1}>{t.nav.feed}</Name>
           <p className="mt-2">{t.start.feed}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {latest && <Link href={`/feed/${latest.id}`} className={quick}>{latest.name}</Link>}
-            <Link href="/feed/vod" className={quick}>{t.start.vod}</Link>
             <Link href="/feed/custom" className={quick}>{t.start.own}</Link>
           </div>
+        </section>
+
+        <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:min-h-0`}>
+          <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><VodShot i={0} sizes="(min-width: 1024px) 30vw, 100vw" /></div>
+          <div className={shade} />
+          <Name n={2}>{t.vod.title}</Name>
+          <p className="mt-2">{t.start.vod}</p>
+          <p className="mt-1 text-xs text-muted">{credit(0)}</p>
         </section>
 
         <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>
@@ -128,7 +136,7 @@ export default function Start() {
             </div>
           ) : <Image src={card} alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="-z-20 object-cover object-[50%_30%] transition-transform duration-300 group-hover:scale-105" />}
           {!mine.meet && <div className={shade} />}
-          <Name n={2}>{t.nav.stats}</Name>
+          <Name n={3}>{t.nav.stats}</Name>
           <p className={`mt-2 ${mine.meet ? "leading-snug md:max-w-1/2" : ""}`}>{mine.meet ? fill(t.start.lately, mine.meet) : t.start.stats}</p>
           <div className="mt-4"><Link href="/stats?add=1" className={quick}>{t.start.add}</Link></div>
         </section>
@@ -139,7 +147,7 @@ export default function Start() {
           <ul className="mb-auto grid grid-cols-1 justify-items-start gap-1 pb-3 md:pe-10 max-md:[&>:nth-child(3)]:hidden short:[&>:nth-child(3)]:hidden">
             {mine.plans.map((p) => <li key={p.id} className="max-w-full"><Link href={`/maps?plan=${encodeURIComponent(p.id)}`} className="relative z-10 block rounded-lg leading-snug [overflow-wrap:anywhere] border border-edge bg-bg/85 px-3 py-1 font-bold transition-colors hover:border-accent hover:text-accent">{p.name}</Link></li>)}
           </ul>
-          <Name n={3}>{t.nav.saved}</Name>
+          <Name n={4}>{t.nav.saved}</Name>
           <p className="mt-2">{last === undefined || mine.any || mine.plans.length ? t.start.saved : t.start.none}</p>
         </section>
       </div>

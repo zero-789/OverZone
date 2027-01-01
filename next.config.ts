@@ -12,14 +12,15 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 // ponytail: 'unsafe-inline' scripts are needed by Next's inline bootstrap; switch to nonces if you add a proxy/middleware
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://apis.google.com https://accounts.google.com/gsi/client${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' blob: https:", // VOD review: files from the visitor's own disk, Google Drive and links to a video file anywhere
+  // Google: choosing a file from your own Drive in VOD review (lib/gdrive.ts)
   // Audius (songs of Motivation) sends the sound on from its own storage
-  `connect-src 'self' https://api.audius.co https://creatornode.audius.co https://validator.eeba4a6ca56a0d87af802270217c2a51.r2.cloudflarestorage.com ${supabaseUrl}${dev ? " ws: wss:" : ""}`,
-  "frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://open.spotify.com https://embed.music.apple.com",
+  `connect-src 'self' https://www.googleapis.com https://accounts.google.com/gsi/ https://api.audius.co https://creatornode.audius.co https://validator.eeba4a6ca56a0d87af802270217c2a51.r2.cloudflarestorage.com ${supabaseUrl}${dev ? " ws: wss:" : ""}`,
+  "frame-src https://www.youtube-nocookie.com https://docs.google.com https://accounts.google.com https://open.spotify.com https://embed.music.apple.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

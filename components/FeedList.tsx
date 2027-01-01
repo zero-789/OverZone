@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "@/components/Link";
-import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import feed from "@/data/feed.json";
@@ -9,9 +8,9 @@ import { say, t } from "@/lib/i18n";
 import { FeedEvent, inRegion, regionParent, tournaments } from "@/lib/tournaments";
 import EventBlock from "./EventBlock";
 import Icon from "./Icons";
+import { VodShot, colors, credit } from "./VodScene";
 
 const events = [...(feed.events as FeedEvent[])].sort((a, b) => b.date.localeCompare(a.date));
-const shots = [{ pic: "erangel", color: "#ffb020" }, { pic: "miramar", color: "#7db4ff" }, { pic: "rondo", color: "#4ade80" }, { pic: "feed", color: "#f472b6" }];
 const select = "h-11 rounded border border-line bg-panel px-3 text-text hover:border-muted";
 
 export default function FeedList() {
@@ -57,13 +56,14 @@ export default function FeedList() {
         <span className="flex flex-col justify-center px-5 py-6 md:px-14 short:py-5">
           <span className="display text-4xl leading-none md:text-5xl short:text-3xl">{t.vod.title}</span>
           <span className="mt-3 text-pretty text-muted">{t.vod.banner}</span>
+          <span className="mt-1 text-xs text-muted">{credit(0, 1)}</span>
           <span className="mt-4 flex items-center gap-2 font-semibold text-accent">{t.vod.open} <Icon name="next" className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" /></span>
         </span>
-        <span aria-hidden dir="ltr" className="grid grid-cols-4 gap-1 bg-bg p-1 md:grid-cols-2">
-          {shots.map(({ pic, color }, i) => (
-            <span key={pic} className="relative h-20 overflow-hidden rounded md:h-28 short:h-20">
-              <Image src={`/menu/${pic}.webp`} alt="" width={520} height={320} unoptimized className="absolute inset-0 size-full object-cover transition-transform duration-300 hover:scale-110" />
-              <b className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded text-sm text-bg" style={{ background: color }}>{i + 1}</b>
+        <span dir="ltr" className="grid h-28 grid-cols-4 gap-1 bg-bg p-1 md:h-60 short:h-44">
+          {colors.map((color, i) => (
+            <span key={color} className="relative overflow-hidden rounded">
+              <VodShot i={i} sizes="(min-width: 768px) 30vw, 50vw" wide={11} />
+              <b aria-hidden className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded text-sm text-bg" style={{ background: color }}>{i + 1}</b>
             </span>
           ))}
         </span>
