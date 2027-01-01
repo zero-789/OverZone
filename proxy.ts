@@ -62,9 +62,6 @@ export async function proxy(req: NextRequest) {
     return rewrite;
   }
 
-  // PREVIEW ONLY, drop this commit before main: the VOD page opens without login on a Vercel preview, where Google login has no address
-  if (process.env.VERCEL_ENV === "preview" && pathname === "/feed/vod") return res;
-
   if (!user && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = new URL("/login", req.url);
     url.searchParams.set("next", pathname + search);
