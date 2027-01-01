@@ -56,7 +56,7 @@ export default function FeedList() {
         <span className="flex flex-col justify-center px-5 py-6 md:px-14 short:py-5">
           <span className="display text-4xl leading-none md:text-5xl short:text-3xl">{t.vod.title}</span>
           <span className="mt-3 text-pretty text-muted">{t.vod.banner}</span>
-          <span className="mt-1 text-xs text-muted">{credit(0, 1)}</span>
+          <span className="mt-1 text-xs text-muted">{credit(0, 1, 2)}</span>
           <span className="mt-4 flex items-center gap-2 font-semibold text-accent">{t.vod.open} <Icon name="next" className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" /></span>
         </span>
         <span dir="ltr" className="grid h-28 grid-cols-4 gap-1 bg-bg p-1 md:h-60 short:h-44">
