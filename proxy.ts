@@ -73,5 +73,5 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   // skip static files and images so the session check only runs for pages
-  matcher: ["/((?!_next/static|_next/image|tiles/|music/|ocr/|i18n/|cutout/|favicon.ico|drive-sw.js|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|tiles/|music/|ocr/|i18n/|cutout/|favicon.ico|drive-sw.js|drive-pick.html|.*\\.(?:png|jpg|jpeg|webp|svg|ico|json|txt)$).*)"],
 };

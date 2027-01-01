@@ -88,14 +88,16 @@ function LinkBox({ onLinks, small }: { onLinks: (links: string[]) => void; small
 // Without onLinks the videos were picked before, and only Google's yes is missing
 function DriveButton({ onLinks, small }: { onLinks?: (links: string[]) => void; small?: boolean }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState(false), who = cloudWho();
+  const add = useRef(onLinks); // the page goes on while the file window is open
+  useEffect(() => { add.current = onLinks; });
   const show = mineOn && who.google;
   useEffect(() => { if (show) warm().catch(() => {}); }, [show]);
   if (!show) return null;
   const go = async () => {
-    setBusy(true); setErr(false);
+    setBusy(!onLinks); setErr(false); // the file window can be closed without a word, so the button stays usable
     try {
       if (!onLinks) await connect(who.email);
-      else { const ids = await choose(who.email); if (ids.length) onLinks(ids.map((id) => `mine:${id}`)); }
+      else { const ids = await choose(who.email); if (ids.length) add.current?.(ids.map((id) => `mine:${id}`)); }
     } catch (e) { setErr(!/popup_closed|access_denied/.test((e as Error).message)); }
     setBusy(false);
   };

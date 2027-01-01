@@ -9,13 +9,10 @@ export const mineOn = !!DRIVE_KEY && !!CLIENT;
 
 const SCOPE = "https://www.googleapis.com/auth/drive.file", API = "https://www.googleapis.com/drive/v3/files/";
 type Answer = { access_token?: string; expires_in?: string | number; error?: string };
-type Picked = { action: string; docs?: { id: string }[] };
-type Builder = { [k in "addView" | "enableFeature" | "setOAuthToken" | "setDeveloperKey" | "setAppId" | "setOrigin" | "setMaxItems" | "setCallback"]: (v: unknown) => Builder } & { build(): { setVisible(on: boolean): void } };
 type Google = {
   accounts: { oauth2: { initTokenClient(o: object): { requestAccessToken(): void }; hasGrantedAllScopes(a: Answer, scope: string): boolean } };
-  picker: { PickerBuilder: new () => Builder; DocsView: new (id: string) => unknown; ViewId: { DOCS_VIDEOS: string }; Feature: { MULTISELECT_ENABLED: string } };
 };
-const win = () => window as unknown as { google: Google; gapi: { load(name: string, o: { callback: () => void; onerror: () => void }): void } };
+const win = () => window as unknown as { google: Google };
 
 const scripts = new Map<string, Promise<void>>();
 const script = (src: string) => {
@@ -29,7 +26,7 @@ const script = (src: string) => {
   return one;
 };
 // before the click: a browser opens Google's window only right after it
-export const warm = () => Promise.all([script("https://accounts.google.com/gsi/client"), script("https://apis.google.com/js/api.js")]).then(() => {});
+export const warm = () => script("https://accounts.google.com/gsi/client");
 
 // ---------- the permission
 let token = "", until = 0;
@@ -49,14 +46,26 @@ export async function connect(email?: string) {
   set(got.access_token, Number(got.expires_in ?? 3600) - 60);
 }
 
-// Their Drive in Google's own window: only videos, up to four
+// Their Drive in Google's own window, up to four videos. Not in a frame on our page: many browsers hide the Google login from a frame,
+// and then it only says "Sign in" and can't be closed. Google ends on public/drive-pick.html, which sends the answer here.
+// Nobody tells us when the window is just closed, so this may never answer: don't make anything wait for it
+let waiting: BroadcastChannel | undefined;
 export async function choose(email?: string): Promise<string[]> {
-  if (!token || Date.now() > until) await connect(email);
-  await new Promise<void>((ok, no) => win().gapi.load("picker", { callback: ok, onerror: () => no(new Error("google")) }));
-  const { picker } = win().google;
-  return new Promise((ok) => new picker.PickerBuilder().addView(new picker.DocsView(picker.ViewId.DOCS_VIDEOS)).enableFeature(picker.Feature.MULTISELECT_ENABLED).setMaxItems(4)
-    .setOAuthToken(token).setDeveloperKey(DRIVE_KEY).setAppId(CLIENT.split("-")[0]).setOrigin(location.origin)
-    .setCallback((m: Picked) => { if (m.action === "picked") ok((m.docs ?? []).map((d) => d.id)); else if (m.action === "cancel") ok([]); }).build().setVisible(true));
+  const state = crypto.randomUUID(), w = Math.min(1000, screen.availWidth), h = Math.min(760, screen.availHeight);
+  const ask = new URLSearchParams({
+    client_id: CLIENT, scope: SCOPE, redirect_uri: `${location.origin}/drive-pick.html`, response_type: "token", prompt: "consent", state, login_hint: email ?? "",
+    trigger_onepick: "true", allow_multiple: "true", mimetypes: "video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-m4v",
+  });
+  if (!window.open(`https://accounts.google.com/o/oauth2/v2/auth?${ask}`, "drive-pick", `popup,width=${w},height=${h},left=${(screen.availWidth - w) / 2},top=${(screen.availHeight - h) / 2}`)) throw new Error("blocked");
+  waiting?.close();
+  const here = (waiting = new BroadcastChannel("drive-pick"));
+  const got = await new Promise<URLSearchParams>((ok) => { here.onmessage = (e) => { const p = new URLSearchParams(String(e.data)); if (p.get("state") === state) ok(p); }; });
+  here.close();
+  if (got.get("error")) throw new Error(got.get("error")!);
+  const ids = (got.get("picked_file_ids") ?? "").split(",").filter((id) => /^[\w-]{10,}$/.test(id));
+  const pass = got.get("access_token") ?? got.get("code"); // Google's guide: "code" holds the access token when that was asked for
+  if (ids.length && pass) { await helper(); set(pass, Number(got.get("expires_in") ?? 3600) - 60); }
+  return ids;
 }
 
 // ---------- the helper between <video> and Google
