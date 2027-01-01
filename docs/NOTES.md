@@ -46,7 +46,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - `/feed/<id>?day=2&game=3` opens that game. `/maps?map=rondo` opens that map once.
 - Login: Supabase. proxy.ts sends signed-out visitors of /maps, /feed, /saved, /start and /stats to /login, and back to that page after it. Without one, login ends on /start (lib/safeNext.ts).
 - Google login: Supabase only accepts callback addresses on its list, so the address has no extra text (the next page is in the cookie "oz-next"). When the address is not on the list Supabase uses the home page; proxy.ts sends that on to /auth/callback.
-- Start (/start, components/Start.tsx): last saved thing (Enter), 1-4 open the tools.
+- Start (/start, components/Start.tsx): last saved thing (Enter), 1-5 open the tools.
 
 - docs/database.sql: locks the Supabase tables (own rows only, a limit for each account), then shows a check table. Paste it whole.
 - Login by email (components/EmailLogin.tsx, on /login under Google): a one-time code, no passwords, and a new email gets an account. Switched on with NEXT_PUBLIC_EMAIL_LOGIN=1 in Vercel (set 2026-12-27); without it Google is the only login. It needs a mail service, because Supabase's own mail only reaches its team, 2 an hour. To set it up, in Supabase under Authentication: add a mail service (SMTP), and put `{{ .Token }}` and no link in the templates "Magic link or OTP" and "Confirm sign up", also in the subject ("{{ .Token }} is your OverZone verification code"), so phones can offer to copy it. "Email OTP Length" (Sign In / Providers, Email) must be 6, the same as DIGITS in EmailLogin.tsx: the page logs in by itself after that many digits. Then set the variable in Vercel and deploy again. With an own mail service Supabase starts at 30 mails an hour. "Minimum interval per user" (Rate Limits) must be 30, the same as WAIT there; asked too early, the page counts down the seconds Supabase names.
@@ -91,13 +91,33 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Watch = no tool: wheel or pinch zooms, drag pans when zoomed, a click on nothing plays or pauses.
 - Scale: tap both ends of one grid square = 1 km. Metres show only once it is set; rings and Measure ask for it first.
 - Hiding the video only pauses it and puts it out of sight (StreamBoard `loaded`, ClipPlayer `hidden`); taking the iframe away would start it from the beginning.
-- ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (StreamBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
+- ClipPlayer.tsx: own player bar and sound through YouTube embed messages; the board runs it through `controlsRef`. On phones it must stay two rows (VideoBoard's max-sm:bottom offset matches that), so zoom - and + are hidden there.
 - useToolPage.ts (Maps and Map Feed): the browser window stands still, a pinch never zooms the page, and the map wakes up when you come back to the tab. Other pages keep browser zoom.
 - A finger with no tool always moves the map, also when it lands on a drawing. A tap picks the drawing, then a finger can drag it. The mouse drags at once.
 - Scroller.tsx: a row wider than the screen, with an arrow at the edge while there is more (tool bar, style panel, map buttons). On touch, Undo stands beside it and never scrolls away. On phones the zoom buttons are in the row of map buttons.
 
 - useTips (MapUi.tsx): names of picture buttons on Maps and Map Feed. A mouse shows them by pointing, a finger for 1.4 s after the tap.
 - AccountPanel is part of the header file on purpose: fetched later, the menu stood empty on a slow phone.
+
+## VOD review (/feed/vod)
+- The section is called "Map Feed + VOD". Up to 4 recordings of one match: files from the computer (never uploaded) or links: YouTube, Google Drive, a video file anywhere (readLink in lib/tape.ts). The idea is Vodon Pro's, the code is ours: theirs is GPL-3, copy nothing from it.
+- lib/vod.ts holds the rules (line up, layout, which picture a point is on), lib/tape.ts the kinds of video. YtDeck makes YouTube's player answer like a `<video>`. useVods.ts is the one clock: the player you hear leads, the others change speed a little or jump to keep up.
+- VideoBoard.tsx is the shared frame (zoom, tools, dock, windows) of StreamBoard and VodReview; PlayerBar.tsx is the bar of both. Fix them there.
+- Drawings belong to a bookmark: its id is the board's `map` value. Loose ones are "live" and go into the next bookmark. Playing on leaves the bookmark.
+- Saved per review as `vod:<id>`. A browser may not reopen a file by itself, so files are picked again after a reload and matched by name and size. Links come back alone.
+- Google Drive, two ways. Logged in with Google (cloudWho in lib/cloud.ts): "Choose from my Google Drive" opens Google's own window (lib/gdrive.ts, scope drive.file: only the picked files) and the link is kept as `mine:<id>`. Everybody else pastes a link to a video shared with "Anyone with the link" (`drive:<id>`, played with the key). A `<video>` can't send the permission for a private file, so public/drive-sw.js fetches `/vod-drive/<id>` for it. The permission lasts an hour and is never saved: after a reload one click opens the videos again.
+- The key and client ID in lib/gdrive.ts are public by design and limited in Google Cloud (project of the Google login) to our address and to the Drive and Picker services. Another address of the site must be added there: the key's Websites, and the login client's JavaScript origins.
+- Loudness: the slider in the bar is for all, each player has an own one (`vol`), and you hear one player at a time. iPhone and iPad ignore what a page sets, so the sliders are hidden there (canSetVolume).
+- A phone or tablet held upright: the window with the players stands under the pictures (`dock` of FloatWin).
+- VodScene.tsx is the picture on VOD review, Home and the login; VodShot one part of it (Start, Map Feed). Real games: stills YouTube makes of public videos, always with the channel's name; the drawings are ours. To change one: id, which still (maxres1 to 3) and lines on 1280 x 720.
+- No TikTok: mohammed asked to take it out (2027-01-01).
+- No Twitch: its player stops as soon as anything lies on it (tested 2026-12-31) and its rules forbid it, so nobody could draw. No Kick: no official player for past streams. Both links get a message that says what to do instead.
+- One player can be paused or played alone (`held` in useVods.ts; button on each picture, a click on the big one, key K). Playing it again brings it back to the others. Space, the bar and every jump are for all.
+- With a mouse the pictures get the whole window. Where the tools lie on them (Frame `under`), they step aside while the video plays and the mouse rests, and while you draw under them (data-idle in globals.css). Touch keeps room for the tools.
+- No Rivals and no Flight path here (`only` in lib/keymap.ts, `b.has`). mohammed asked for this.
+- A phone plays only the big picture, the others wait.
+- Google Drive needs NEXT_PUBLIC_DRIVE_KEY (free Google Cloud key, Drive API only, limited to our web addresses). Without it Drive links say they are not switched on. Drive's normal download links refuse to play on other sites. media-src in next.config.ts allows every https address, for links to a video file.
+- `only` in lib/keymap.ts is a list of pages: "maps", "feed", "vod".
 
 ## Stats (/stats)
 - Stats.tsx (page and chart), StatsAdd.tsx (screenshots, checking, changing a game), lib/stats.ts (sums, names), lib/readCard.ts (reading). `node scripts/check-stats.mjs` checks them with the example card.
@@ -168,7 +188,7 @@ Read only the part your task touches. Checked against the code on 2026-12-24. If
 - Phones: the three maps on Home are one row to swipe, Saved shows maps as small rows and strategies two in a row. Check 430 x 932, 360 x 740, 932 x 430, 820 x 1180, 1180 x 820, 1500 x 596 and 1920 x 1080.
 - After changing a picture in public/live, make its -small version again; browsers keep the old one for a day.
 - Gliders: data/spawns.json holds community glider spots only. mohammed had the Motorglider (20%) and Esports Motorglider (100%) spots removed; don't add them back.
-- Map Feed: under 800 px the video player is two rows and the tool bar stands higher (the 799px and 800px classes in ClipPlayer.tsx and StreamBoard.tsx belong together).
+- Map Feed: under 800 px the video player is two rows and the tool bar stands higher (the 799px and 800px classes in PlayerBar.tsx and VideoBoard.tsx belong together).
 - The sea of Motivation is drawn with 240,000 points on touch screens (600,000 with a mouse) and gets softer by itself on a slow device (lib/flight.ts).
 
 ## Motivation (/motivation)

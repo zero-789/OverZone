@@ -56,9 +56,9 @@ export function FloatBar({ saveKey, className, children }: { saveKey: string; cl
 // One floating window for Maps and Map Feed: drag the header, foldKey folds it, position saved on this device.
 // The transform is written to the DOM directly, so dragging never re-renders and a remount restores the saved spot.
 // side = the edge it is pinned to (folding keeps that edge still).
-export function FloatWin({ saveKey, side = "right", start, title, actions, open, onToggle, foldKey, foldLabel, openLabel,
+export function FloatWin({ saveKey, side = "right", start, dock, title, actions, open, onToggle, foldKey, foldLabel, openLabel,
   tabs, tab, onTab, children, className = "", bottom = 12 }: {
-  saveKey: string; side?: "left" | "right"; start?: Pos;
+  saveKey: string; side?: "left" | "right"; start?: Pos; dock?: Pos; // dock: it stands here instead of where it was left, and moves along
   title: React.ReactNode; actions?: React.ReactNode;
   open: boolean; onToggle: () => void; foldKey: string; foldLabel: string; openLabel: string;
   tabs: { id: string; label: string }[]; tab: string; onTab: (id: string) => void;
@@ -99,7 +99,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
   // place before paint, then keep it inside whenever the window or the screen changes size
   useLayoutEffect(() => {
     const el = ref.current!;
-    const p = readLocal<Pos | null>(saveKey, null) ?? start ?? { x: side === "right" ? -12 : 12, y: 12 };
+    const p = dock ?? readLocal<Pos | null>(saveKey, null) ?? start ?? { x: side === "right" ? -12 : 12, y: 12 };
     want.current = p;
     place(p.x, p.y);
     let raf = 0; // a frame later: the bars have moved to their new place by then
@@ -110,7 +110,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
     if (keep) ro.observe(keep);
     el.parentElement?.querySelectorAll("[data-bars]").forEach((x) => ro.observe(x));
     return () => { ro.disconnect(); cancelAnimationFrame(raf); };
-  }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps -- place only reads refs and side
+  }, [saveKey, dock?.x, dock?.y]); // eslint-disable-line react-hooks/exhaustive-deps -- place only reads refs and side
 
   const grab = (e: React.PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("a, button, select, input, label")) return;
@@ -129,7 +129,7 @@ export function FloatWin({ saveKey, side = "right", start, title, actions, open,
     delete ref.current!.dataset.drag;
     if (!moved) return;
     want.current = pos.current;
-    writeLocal(saveKey, want.current);
+    if (!dock) writeLocal(saveKey, want.current);
   };
 
   const grip = { onPointerDown: grab, onPointerMove: drag, onPointerUp: drop, onPointerCancel: drop };

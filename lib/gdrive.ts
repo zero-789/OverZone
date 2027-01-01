@@ -1,0 +1,90 @@
+// A video from someone's own Google Drive, for VOD review. Google shows them their files, and we may open only the ones they pick
+// (scope drive.file). A <video> can't send the permission along, so public/drive-sw.js stands between it and Google and asks this page for it.
+// The permission lasts an hour and is never kept: after a reload one click brings it back.
+
+// Made by mohammed in Google Cloud, in the project of the Google login. Both are public by design: they only work on our own addresses
+export const DRIVE_KEY = process.env.NEXT_PUBLIC_DRIVE_KEY ?? "AIzaSyCQf2a-STyMrp8ApuPgYf2TmrPQe0dRJRc";
+const CLIENT = process.env.NEXT_PUBLIC_GOOGLE_CLIENT ?? "640991195891-10uhpe42uf8dmrtqvd6dpi7pbon4cp3n.apps.googleusercontent.com";
+export const mineOn = !!DRIVE_KEY && !!CLIENT;
+
+const SCOPE = "https://www.googleapis.com/auth/drive.file", API = "https://www.googleapis.com/drive/v3/files/";
+type Answer = { access_token?: string; expires_in?: string | number; error?: string };
+type Picked = { action: string; docs?: { id: string }[] };
+type Builder = { [k in "addView" | "enableFeature" | "setOAuthToken" | "setDeveloperKey" | "setAppId" | "setOrigin" | "setMaxItems" | "setCallback"]: (v: unknown) => Builder } & { build(): { setVisible(on: boolean): void } };
+type Google = {
+  accounts: { oauth2: { initTokenClient(o: object): { requestAccessToken(): void }; hasGrantedAllScopes(a: Answer, scope: string): boolean } };
+  picker: { PickerBuilder: new () => Builder; DocsView: new (id: string) => unknown; ViewId: { DOCS_VIDEOS: string }; Feature: { MULTISELECT_ENABLED: string } };
+};
+const win = () => window as unknown as { google: Google; gapi: { load(name: string, o: { callback: () => void; onerror: () => void }): void } };
+
+const scripts = new Map<string, Promise<void>>();
+const script = (src: string) => {
+  const one = scripts.get(src) ?? new Promise<void>((ok, no) => {
+    const el = document.createElement("script");
+    el.src = src; el.async = true; el.onload = () => ok();
+    el.onerror = () => { scripts.delete(src); el.remove(); no(new Error("google")); };
+    document.head.append(el);
+  });
+  scripts.set(src, one);
+  return one;
+};
+// before the click: a browser opens Google's window only right after it
+export const warm = () => Promise.all([script("https://accounts.google.com/gsi/client"), script("https://apis.google.com/js/api.js")]).then(() => {});
+
+// ---------- the permission
+let token = "", until = 0;
+const readers = new Set<() => void>();
+const set = (value: string, sec = 0) => { token = value; until = Date.now() + sec * 1000; readers.forEach((fn) => fn()); };
+export const watchDrive = (fn: () => void) => { readers.add(fn); return () => { readers.delete(fn); }; };
+export const driveReady = () => !!token;
+
+// email: the account they use here, so Google does not ask which one
+export async function connect(email?: string) {
+  await warm();
+  const got = await new Promise<Answer>((ok, no) => win().google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT, scope: SCOPE, login_hint: email, prompt: "", callback: ok, error_callback: (e: { type?: string }) => no(new Error(e.type ?? "google")),
+  }).requestAccessToken());
+  if (!got.access_token || !win().google.accounts.oauth2.hasGrantedAllScopes(got, SCOPE)) throw new Error(got.error ?? "denied");
+  await helper();
+  set(got.access_token, Number(got.expires_in ?? 3600) - 60);
+}
+
+// Their Drive in Google's own window: only videos, up to four
+export async function choose(email?: string): Promise<string[]> {
+  if (!token || Date.now() > until) await connect(email);
+  await new Promise<void>((ok, no) => win().gapi.load("picker", { callback: ok, onerror: () => no(new Error("google")) }));
+  const { picker } = win().google;
+  return new Promise((ok) => new picker.PickerBuilder().addView(new picker.DocsView(picker.ViewId.DOCS_VIDEOS)).enableFeature(picker.Feature.MULTISELECT_ENABLED).setMaxItems(4)
+    .setOAuthToken(token).setDeveloperKey(DRIVE_KEY).setAppId(CLIENT.split("-")[0]).setOrigin(location.origin)
+    .setCallback((m: Picked) => { if (m.action === "picked") ok((m.docs ?? []).map((d) => d.id)); else if (m.action === "cancel") ok([]); }).build().setVisible(true));
+}
+
+// ---------- the helper between <video> and Google
+const sizes = new Map<string, number>();
+async function sizeOf(id: string) {
+  const r = await fetch(`${API}${encodeURIComponent(id)}?fields=size&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(String(r.status));
+  const size = Number(((await r.json()) as { size?: string }).size);
+  if (size) sizes.set(id, size);
+  return size;
+}
+let listening = false;
+async function helper() {
+  const sw = navigator.serviceWorker;
+  if (!listening) {
+    listening = true;
+    sw.addEventListener("message", (e: MessageEvent<{ drive?: string; gone?: boolean }>) => {
+      if (e.data?.gone) return set("");
+      const id = e.data?.drive, port = e.ports[0];
+      if (!id || !port) return;
+      if (!token || Date.now() > until) { set(""); return port.postMessage(null); }
+      void (async () => port.postMessage({ token, size: sizes.get(id) ?? (await sizeOf(id)) }))().catch(() => port.postMessage(null));
+    });
+    sw.startMessages();
+  }
+  await sw.register("/drive-sw.js");
+  const reg = await sw.ready;
+  if (sw.controller) return;
+  // a page that was open before the helper came, or a hard reload
+  await new Promise<void>((ok) => { sw.addEventListener("controllerchange", () => ok(), { once: true }); reg.active?.postMessage("claim"); setTimeout(ok, 3000); });
+}

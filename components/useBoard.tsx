@@ -7,7 +7,7 @@ import {
   BoardState, Obj, Sel, Space, Zone, addSel, copySel, countSel, dropSel, endsAt, inSel, moveSel, nearest, noSel, objectsOf, removeSel, reorder, setGroup, sameSpot, setHidden, square, tipsOf, toSel, withGroups, zid,
 } from "@/lib/board";
 import { t } from "@/lib/i18n";
-import { Page, comboOf, findKey, findMouse } from "@/lib/keymap";
+import { Page, comboOf, findKey, findMouse, has } from "@/lib/keymap";
 import { Marker, MarkerType } from "@/lib/markers";
 import { usePref } from "@/lib/prefs";
 import { ReplayShow, routeTime, routeUp, sameMoment, timeline } from "@/lib/replay";
@@ -33,6 +33,7 @@ type Drag =
   | { kind: "erase" };
 export type LaserDot = Point & { t: number; c: string };
 type History = { past: BoardState[]; now: BoardState; next: BoardState[] };
+type Box = { x: number; y: number; w: number; h: number };
 type Box4 = { x0: number; y0: number; x1: number; y1: number };
 
 const emptyBoard: BoardState = { items: [], pins: [], circles: [], units: [] };
@@ -53,7 +54,7 @@ const whole = (h: History): History => (h.now.circles && h.now.units ? h : { ...
 
 // Everything Maps and Map Feed share: the saved board, tools, selecting, dragging, groups, undo and the keyboard.
 // The page brings the picture under it: how it moves (view, onMove) and what a tap on nothing does (onTap).
-export function useBoard({ page, board, mapId, space = square, metres, view, onMove, onTap, onHover, replay, actions, boxRef }: {
+export function useBoard({ page, board, mapId, space = square, metres, view, onMove, onTap, onHover, replay, actions, boxRef, within }: {
   page: Page;
   board: string; mapId: string; // the name of the saved board, and the map on it
   space?: Space; metres: number; // drawing space, and its real width
@@ -64,6 +65,7 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
   replay?: ReplayShow;
   actions: React.RefObject<Record<string, () => unknown>>; // the page's own actions by name (lib/keymap.ts). "esc" returns true when it used the key
   boxRef: React.RefObject<HTMLDivElement | null>;
+  within?: Box; // only this part of the board is on screen (one player of a VOD review): the rest is not shown, picked or cleared. Keep the same object
 }) {
   const { w: W, h: H } = space;
   const unit = W / metres; // drawing units per metre
@@ -225,17 +227,24 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
 
   // Everything on this map in stack order, bottom first, without what is switched off.
   // While a replay runs, its own switches decide, and things appear when their turn comes.
+  const inside = useCallback((o: Obj) => {
+    if (!within) return true;
+    const now = hist.now, i = o.kind === "items" ? now.items.find((x) => x.id === o.id) : undefined;
+    const q = o.kind === "units" ? now.units.find((x) => x.id === o.id)?.path[0] : o.kind === "pins" ? now.pins.find((x) => x.id === o.id) : undefined;
+    const box = i ? aabbOf(i, unit) : q ? { x: q.x * W, y: q.y * (o.kind === "pins" ? H : W), w: 0, h: 0 } : null;
+    return !box || (box.x < within.x + within.w && box.x + box.w > within.x && box.y < within.y + within.h && box.y + box.h > within.y);
+  }, [within, hist.now, unit, W, H]);
   const objs = useMemo(() => {
     const now = hist.now;
     const kind = new Map(now.units.map((u) => [u.id, u.kind]));
     if (stage === null || !tl || !replay) {
-      return objectsOf(now, mapId).filter((o) =>
-        o.kind === "units" ? (kind.get(o.id) === "player" ? show.crew : show.teams) : o.kind === "items" ? show.drawings : o.kind === "pins" ? show.pins : show.circles);
+      return objectsOf(now, mapId).filter((o) => inside(o) &&
+        (o.kind === "units" ? (kind.get(o.id) === "player" ? show.crew : show.teams) : o.kind === "items" ? show.drawings : o.kind === "pins" ? show.pins : show.circles));
     }
     const [steps, zonesUp] = stage.split(",").map(Number);
     const up = new Set([...tl.steps.slice(0, steps), ...tl.circles.slice(0, zonesUp)].map((x) => x.id));
     return objectsOf(now, mapId).filter((o) => up.has(o.id));
-  }, [hist.now, mapId, show, stage, replay, tl]);
+  }, [hist.now, mapId, show, stage, replay, tl, inside]);
   const on = useMemo(() => new Set(objs.map((o) => o.kind + o.id)), [objs]);
   const items = useMemo(() => draw.items.filter((i) => on.has("items" + i.id)), [draw.items, on]);
   const pins = useMemo(() => hist.now.pins.filter((m) => on.has("pins" + m.id)), [hist.now.pins, on]);
@@ -574,10 +583,16 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
     const put = <T extends { map: string }>(old: T[], add: T[]) => [...old.filter((x) => x.map !== map), ...add];
     apply((s) => ({ items: put(s.items, data.items), pins: put(s.pins, data.pins), circles: put(s.circles, data.circles), units: put(s.units, data.units) }));
   };
+  // everything drawn on one map goes to another (a new bookmark takes the drawings that are on the screen)
+  const moveMap = (from: string, to: string) => {
+    const put = <T extends { map: string }>(l: T[]) => l.map((x) => (x.map === from ? { ...x, map: to } : x));
+    apply((s) => ([s.items, s.pins, s.units].some((l) => l.some((x) => x.map === from)) ? { ...s, items: put(s.items), pins: put(s.pins), units: put(s.units) } : s));
+  };
   // everything on this map: drawings, markers, circles, crew and rivals. One undo brings it all back.
   const clearBoard = () => {
     dropAll(); // also ends the replay
     const now = histRef.current.now;
+    if (within) { const all = objectsOf(now, mapId).filter(inside); if (all.length) apply((s) => removeSel(s, mapId, toSel(all))); return; }
     if ([now.items, now.pins, now.circles, now.units].some((l) => l.some((x) => x.map === mapId))) replaceMap(mapId, { items: [], pins: [], circles: [], units: [] });
   };
   // one step back: Esc, and a right click
@@ -1032,14 +1047,15 @@ export function useBoard({ page, board, mapId, space = square, metres, view, onM
       : draw.tool === "select" ? "cursor-default" : busy ? "cursor-crosshair" : idle);
 
   return {
-    metric: page !== "feed", // a video has no true scale: no distances, angles or times there
+    metric: page === "maps", // a video has no true scale: no distances, angles or times there
+    has: (id: string) => has(page, id), // is this action on this page?
     space, unit, metres, draw, units, player, tl, replaying, hist, runs, items, pins, zones, zonesAll, shownUnits,
     hideSel: (what: Sel, h: boolean) => apply((s) => setHidden(s, mapId, what, h)), // in the replay
     sel, setSel, clearSel, selCount, hasSel, grouped, selItem, selUnit, selBox, deleteSel, duplicateSel, stackSel, groupSel, ungroupSel,
     toolUse, selectable: objs.length > 0,
     show, setShow, reveal, numbers, setNumbers, oneUse, setOneUse, newType, setNewType, carryOn, setCarryOn, carrying,
     mode, setMode, changeMode, points, setPoints, legs, total, resetModes, putAway, busy, using, rest, pickTool, toolOn, run,
-    routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, dropAll,
+    routing, placing, adding, startPlace, startRoute, finishRoute, addUnit, pickUnit, clearBoard, replaceMap, moveMap, dropAll,
     applyCircles, zoneStep, zSteps, cursor, eraseHot, marquee, editor, openEditor, commitEditor, linkAt,
     padProps, wake, cursorClass, hint, fxRef, kickFx, laser, born, keysOpen,
   };

@@ -8,6 +8,7 @@ import { say, t } from "@/lib/i18n";
 import { FeedEvent, inRegion, regionParent, tournaments } from "@/lib/tournaments";
 import EventBlock from "./EventBlock";
 import Icon from "./Icons";
+import { VodShot, colors, credit } from "./VodScene";
 
 const events = [...(feed.events as FeedEvent[])].sort((a, b) => b.date.localeCompare(a.date));
 const select = "h-11 rounded border border-line bg-panel px-3 text-text hover:border-muted";
@@ -49,6 +50,24 @@ export default function FeedList() {
         <h1 className="display text-5xl leading-none max-sm:text-4xl short:text-4xl">{t.feed.title}</h1>
         <p className="mt-3 max-sm:mt-2 text-pretty text-muted md:text-lg">{t.feed.subtitle}</p>
       </header>
+
+      {/* your own recordings, up to four at once. The one you point at grows */}
+      <Link href="/feed/vod" className="group mx-4 mb-8 grid overflow-hidden rounded-xl border border-line bg-panel transition-colors duration-150 hover:border-accent max-sm:mb-5 md:mx-10 md:grid-cols-[1fr_1.2fr] short:mb-5 short:grid-cols-[1fr_1fr]">
+        <span className="flex flex-col justify-center px-5 py-6 md:px-14 short:py-5">
+          <span className="display text-4xl leading-none md:text-5xl short:text-3xl">{t.vod.title}</span>
+          <span className="mt-3 text-pretty text-muted">{t.vod.banner}</span>
+          <span className="mt-1 text-xs text-muted">{credit(0, 1)}</span>
+          <span className="mt-4 flex items-center gap-2 font-semibold text-accent">{t.vod.open} <Icon name="next" className="size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:-scale-x-100" /></span>
+        </span>
+        <span dir="ltr" className="grid h-28 grid-cols-4 gap-1 bg-bg p-1 md:h-60 short:h-44">
+          {colors.map((color, i) => (
+            <span key={color} className="relative overflow-hidden rounded">
+              <VodShot i={i} sizes="(min-width: 768px) 30vw, 50vw" wide={11} />
+              <b aria-hidden className="absolute left-1.5 top-1.5 grid size-6 place-items-center rounded text-sm text-bg" style={{ background: color }}>{i + 1}</b>
+            </span>
+          ))}
+        </span>
+      </Link>
 
       <nav aria-label={t.feed.contents} className="border-b border-line bg-panel">
         <ul data-keys="row" className="flex overflow-x-auto [scrollbar-width:none] md:px-10">

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { t } from "@/lib/i18n";
-import { Action, Changes, Page, Slot, actions, bound, comboOf, keyText, mouseNames, rebind } from "@/lib/keymap";
+import { Action, Changes, Page, Slot, actions, bound, comboOf, keyText, mouseNames, on, rebind } from "@/lib/keymap";
 import { usePref } from "@/lib/prefs";
 import { IconBtn } from "./MapUi";
 import { toolLabel } from "./ToolDock";
@@ -110,7 +110,7 @@ export function KeysWindow({ page, children }: { page: Page; children?: React.Re
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 md:columns-2 md:gap-8">
           {groups.map((g) => {
-            const list = actions.filter((a) => a.group === g && (!a.only || a.only === page));
+            const list = actions.filter((a) => a.group === g && on(a, page));
             return list.length > 0 && (
               <section key={g} className="pt-3">
                 <h3 className="display flex items-end text-lg leading-none">

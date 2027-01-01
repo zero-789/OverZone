@@ -9,6 +9,7 @@ const rows = new Map<string, unknown>();
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const waiting = new Map<string, unknown>();
 let userId: string | null = null;
+let who: { google: boolean; email?: string } = { google: false };
 let loading: Promise<void> | null = null;
 
 // The site open in two browser tabs, or on two devices: a change made in the other one arrives here too,
@@ -86,11 +87,13 @@ export function loadCloud() {
     for (const r of data ?? []) rows.set(r.key as string, r.data);
     // saving is switched on only after a good load, so a failed load can never overwrite saved work
     userId = user.id;
+    who = { google: [user.app_metadata.provider, ...(user.app_metadata.providers ?? [])].includes("google"), email: user.email };
     recall();
   })().catch((e) => { loading = null; throw e; })); // the next page tries again
 }
 
 export const cloudUser = () => userId;
+export const cloudWho = () => who; // google: they can log in with Google, so their own Drive is there
 export const cloudOn = () => userId !== null;
 export const cloudGet = (key: string) => rows.get(key);
 // "waiting" keeps a change until the account has it, so a failed save is never forgotten

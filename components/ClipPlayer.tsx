@@ -4,17 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/i18n";
 import { usePref } from "@/lib/prefs";
 import { useTip } from "./Keymap";
-import { IconBtn } from "./MapUi";
+import PlayerBar from "./PlayerBar";
 
 const YT = "https://www.youtube-nocookie.com";
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const fmt = (sec: number) => {
-  const s = Math.max(0, Math.floor(sec));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-};
 
 // Our own controls for the one game: the bar runs from the game's start to its end.
 // Talks to YouTube through its embed messages (enablejsapi=1), so no YouTube script is loaded.
@@ -135,31 +128,16 @@ export default function ClipPlayer({ frameRef, controlsRef, hidden, start, end, 
   };
 
   if (hidden) return null;
+  const slide = (v: number) => {
+    const now = Date.now();
+    dragging.current = true;
+    setTime(v);
+    if (now - lastSent.current > 200) { lastSent.current = now; send("seekTo", [v, false]); }
+  };
   return (
-    <div data-bars dir="ltr" className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-4xl flex-wrap items-center gap-1 rounded-2xl max-[799px]:justify-between float p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
-      <IconBtn icon="prev" label={tip(t.feed.prevGame, "prevGame")} disabled={!onPrev} onClick={() => onPrev?.()} />
-      <IconBtn icon="rotl" label={tip(t.feed.back10, "back10")} onClick={() => seek(time - 10)} />
-      <IconBtn icon={playing ? "pause" : "play"} active label={tip(playing ? t.replay.pause : t.replay.play, "play")} onClick={toggle} />
-      <IconBtn icon="rotr" label={tip(t.feed.fwd10, "fwd10")} onClick={() => seek(time + 10)} />
-      <IconBtn icon="next" label={tip(t.feed.nextGame, "nextGame")} disabled={!onNext} onClick={() => onNext?.()} />
-      {/* its own row under 800 px (StreamBoard.tsx knows it too), so the player is always two rows there and the tool bar above never covers it */}
-      <div className="order-last flex w-full items-center gap-2 px-1 min-[800px]:order-none min-[800px]:w-auto min-[800px]:flex-1">
-        <span className="w-10 text-end text-xs tabular-nums">{fmt(time - start)}</span>
-        <input type="range" aria-label={t.feed.seek} min={start} max={hi} step={1} value={clamp(time, start, hi)} disabled={!known}
-          onChange={(e) => { dragging.current = true; const v = Number(e.target.value), now = Date.now(); setTime(v); if (now - lastSent.current > 200) { lastSent.current = now; send("seekTo", [v, false]); } }}
-          onPointerUp={(e) => { commit(); e.currentTarget.blur(); }} onKeyUp={commit} onBlur={commit}
-          className="h-6 min-w-0 flex-1 cursor-pointer accent-[#ffb020] disabled:opacity-40" />
-        <span className="w-10 text-xs tabular-nums text-muted">{known ? fmt(hi - start) : "–:––"}</span>
-      </div>
-      <IconBtn icon={silent ? "mute" : "volume"} label={tip(silent ? t.feed.unmute : t.feed.mute, "mute")} onClick={mute} />
-      {/* phones set the loudness with their own buttons */}
-      <input type="range" aria-label={t.feed.volume} data-tip={`${t.feed.volume} ${silent ? 0 : volume}%`} min={0} max={100} step={5} value={silent ? 0 : volume}
-        onChange={(e) => setSound(Number(e.target.value), false)} className="h-6 w-20 cursor-pointer accent-[#ffb020] max-sm:hidden" />
-      <span className="mx-1 h-6 w-px shrink-0 bg-line max-sm:hidden" />
-      {/* phones pinch */}
-      <span className="max-sm:hidden"><IconBtn icon="minus" label={tip(t.map.zoomOut, "zoomOut")} disabled={zoom <= 1} onClick={() => onZoom(1 / 1.25)} /></span>
-      <span className="max-sm:hidden"><IconBtn icon="plus" label={tip(t.map.zoomIn, "zoomIn")} disabled={zoom >= 4} onClick={() => onZoom(1.25)} /></span>
-      <span className="max-[399px]:hidden"><IconBtn icon="home" label={tip(t.map.reset, "fit")} disabled={zoom === 1} onClick={onZoomReset} /></span>
-    </div>
+    <PlayerBar time={time} lo={start} hi={hi} known={known} step={1} playing={playing} onToggle={toggle}
+      onBack={() => seek(time - 10)} onForward={() => seek(time + 10)} onSlide={slide} onSlideEnd={commit}
+      prev={{ label: tip(t.feed.prevGame, "prevGame"), go: onPrev }} next={{ label: tip(t.feed.nextGame, "nextGame"), go: onNext }}
+      sound={{ volume, silent, set: (v) => setSound(v, false), mute }} zoom={zoom} onZoom={onZoom} onZoomReset={onZoomReset} />
   );
 }

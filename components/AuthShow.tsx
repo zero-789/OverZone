@@ -4,14 +4,15 @@ import erangel from "@/public/live/erangel.webp";
 import miramar from "@/public/live/miramar.webp";
 import pochinki from "@/public/live/pochinki.webp";
 import rondo from "@/public/live/rondo.webp";
+import Drawn, { type Line } from "./Drawn";
 import LiveMap from "./LiveMap";
 import StatsShow from "./StatsShow";
+import VodScene from "./VodScene";
 
 const pages = ["maps", "feed", "stats", "saved"] as const;
 // the page someone wants to open after the login
 export const pageOf = (next: string) => pages.find((p) => next === `/${p}` || next.startsWith(`/${p}/`) || next.startsWith(`/${p}?`));
 
-type Line = { d: string; color: string };
 // example drawings only: arrows on Pochinki (1500 x 735), and one plan for each map (1000 x 1000)
 const attack: Line[] = [
   { color: "#ffb020", d: "M500 60C520 180 560 260 668 330" },
@@ -25,29 +26,10 @@ const plans: { art: typeof erangel; name: string; zone: [number, number, number]
   { art: rondo, name: "Rondo", zone: [530, 440, 150], line: { color: "#c98bff", d: "M340 720C420 690 400 610 460 570S520 500 528 455" } },
 ];
 
-// each line draws itself, one after the other, again and again (.self-draw in globals.css)
-function Drawn({ size, lines, wide, children }: { size: string; lines: Line[]; wide: number; children?: React.ReactNode }) {
-  return (
-    <svg aria-hidden viewBox={size} preserveAspectRatio="xMidYMid slice" fill="none" strokeLinecap="round" strokeLinejoin="round" className="absolute inset-0 size-full">
-      {children}
-      {lines.map((l, i) => {
-        const id = `tip-${l.color.slice(1)}`, delay = { animationDelay: `${i * 0.5}s` };
-        return (
-          <g key={l.d} strokeWidth={wide}>
-            <marker id={id} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto"><path d="M0 0 10 5 0 10Z" fill={l.color} /></marker>
-            <path d={l.d} pathLength={1} className="self-draw" stroke="#080a10" strokeOpacity={0.55} strokeWidth={wide * 1.8} style={delay} />
-            <path d={l.d} pathLength={1} className="self-draw" stroke={l.color} style={delay} />
-            <path d={l.d} className="self-tip" stroke="transparent" markerEnd={`url(#${id})`} style={delay} />
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 // The picture beside the login form: what waits behind it, so every page has its own
 export default function AuthShow({ next }: { next: string }) {
   const page = pageOf(next), place = "absolute inset-x-0 top-0 h-[36dvh] overflow-hidden md:start-[28rem] md:h-full";
+  if (next.startsWith("/feed/vod")) return <div key="vod" className={`page-in flex items-center justify-center bg-panel/40 md:px-8 xl:px-12 ${place}`}><VodScene stacked /></div>;
   if (page === "feed") return (
     <div key={page} role="img" aria-label={t.auth.feedAlt} className={`page-in ${place}`}>
       <Image src={pochinki} alt="" fill sizes="(min-width: 768px) 75vw, 100vw" loading="eager" className="object-cover" />

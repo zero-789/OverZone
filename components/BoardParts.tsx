@@ -243,7 +243,7 @@ export function LayersWindow({ b, onClose, circles = true, className }: { b: Boa
         </div>
         {b.metric && <SwitchRow label={t.keys.names.numbers} on={b.numbers} toggle={() => b.setNumbers(!b.numbers)} kbd={key} />}
         {row("crew", t.crew.title)}
-        {row("teams", t.rivals.title)}
+        {b.has("addRival") && row("teams", t.rivals.title)}
         {row("pins", t.map.markerLayer)}
         {row("drawings", t.map.showDrawings)}
         {circles && row("circles", t.map.showCircles)}

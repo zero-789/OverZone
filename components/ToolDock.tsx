@@ -175,7 +175,7 @@ export function ToolDock({ b, pinned, setPinned, lead, tail }: {
   const [sheet, setSheet] = useState(false);
   const tip = useTip();
   const { draw } = b;
-  const tools = toolList.filter((x) => b.metric || x.id !== "ruler");
+  const tools = toolList.filter((x) => b.has(x.id));
   const [touch] = useState(() => matchMedia("(pointer: coarse)").matches);
   const [quick] = useState(() => favourites(b.toolUse, tools.map((x) => x.id))); // picked once: no button changes place while you work
   const rank = (id: string) => (quick.includes(id) ? 0 : 1);
