@@ -21,7 +21,7 @@ import { VodShot, credit } from "./VodScene";
 type Last = { name: string; href: string; at: string };
 const latest = (feed.events as unknown as FeedEvent[]).filter((e) => e.days.length).sort((a, b) => b.date.localeCompare(a.date))[0];
 const video = youtubeId(latest?.days[0].video ?? "");
-const doors = ["/maps", "/feed", "/feed/vod", "/stats", "/saved"];
+const doors = ["/maps", "/feed", "/motivation", "/stats", "/saved"];
 
 // what a saved row is and where it opens
 function lastOf(key: string, at: string): Last | null {
@@ -109,23 +109,26 @@ export default function Start() {
           </div>
         </section>
 
-        <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:min-h-0`}>
-          {video && <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><Cover id={video} /></div>}
-          <div className={shade} />
-          <Name n={1}>{t.nav.feed}</Name>
-          <p className="mt-2">{t.start.feed}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {latest && <Link href={`/feed/${latest.id}`} className={quick}>{latest.name}</Link>}
-            <Link href="/feed/custom" className={quick}>{t.start.own}</Link>
+        <section className={`${door} min-h-60 max-md:min-h-60 max-lg:col-span-2 short:min-h-52 lg:min-h-0`}>
+          <div className="absolute inset-0 -z-20 grid grid-cols-2 gap-px transition-transform duration-300 group-hover:scale-105">
+            <div className="relative overflow-hidden">{video && <Cover id={video} />}</div>
+            <div className="relative overflow-hidden"><VodShot i={0} sizes="(min-width: 1024px) 30vw, 100vw" /></div>
           </div>
+          <div className={`${shade} via-bg/75!`} />
+          <Name n={1}>{t.nav.feed}</Name>
+          <p className="mt-2">{t.nav.about.feed}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link href="/feed" className={`${quick} justify-center text-center leading-tight`}>{t.start.mapFeed}</Link>
+            <Link href="/feed/vod" className={`${quick} justify-center text-center leading-tight`}>{t.start.vod}</Link>
+          </div>
+          <p className="mt-2 text-end text-xs text-muted">{credit(0)}</p>
         </section>
 
         <section className={`${door} min-h-60 max-md:min-h-44 max-lg:col-span-2 short:min-h-44 lg:min-h-0`}>
-          <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><VodShot i={0} sizes="(min-width: 1024px) 30vw, 100vw" /></div>
-          <div className={shade} />
-          <Name n={2}>{t.vod.title}</Name>
-          <p className="mt-2">{t.start.vod}</p>
-          <p className="mt-1 text-xs text-muted">{credit(0)}</p>
+          <div className="absolute inset-0 -z-20 transition-transform duration-300 group-hover:scale-105"><Image src="/hype/pressure.webp" alt="" fill unoptimized className="object-cover" /></div>
+          <div className={`${shade} via-bg/20!`} />
+          <Name n={2}>{t.nav.hype}</Name>
+          <p className="mt-2">{t.nav.about.hype}</p>
         </section>
 
         <section className={`${door} min-h-60 max-md:min-h-48 lg:min-h-0 short:min-h-48`}>

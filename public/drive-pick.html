@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width">
+<title>OverZone</title>
+<body style="margin:0;display:grid;place-items:center;height:100vh;background:#080a10;color:#ffb020;font:700 3rem sans-serif">✓
+<script>
+// Google's file window ends here with what was picked. VOD review (lib/gdrive.ts) is waiting for it in the other window
+const got = location.search.slice(1) + "&" + location.hash.slice(1);
+history.replaceState(null, "", location.pathname); // the permission does not stay in the address
+new BroadcastChannel("drive-pick").postMessage(got);
+setTimeout(() => close(), 100);
+</script>
