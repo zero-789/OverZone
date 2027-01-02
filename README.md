@@ -1,10 +1,10 @@
 # OverZone
 
-PUBG Mobile esports tools: draw on Erangel, Miramar and Rondo, and on top of tournament videos. A one-person project for the community. Live at https://overzone.vercel.app: every push to `main` goes online.
+PUBG Mobile esports tools: draw on Erangel, Miramar and Rondo, and on top of tournament videos. A one-person project for the community. Live at https://overzone.vercel.app: everything merged into `main` goes online.
 
 - `npm run dev`: work on the site at http://localhost:3000
 - `npm run build`, then `npm start`: the real, fast version
-- `npm run lint`, `npx tsc --noEmit` and `node scripts/check-board.mjs`: checks
+- checks: the list is under "Checks" in docs/NOTES.md
 - `node scripts/make-tiles.mjs`: makes the map tiles again (needs internet)
 
 Code notes: [docs/NOTES.md](docs/NOTES.md). The site finds its own address on Vercel; set `NEXT_PUBLIC_SITE_URL` only for an own domain.

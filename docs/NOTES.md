@@ -1,6 +1,6 @@
 # OverZone code notes
 
-Read only the part your task touches. Checked against the code on 2026-12-24. If the code and this file differ, the code wins: fix the line here.
+Read only the part your task touches. File and function names checked against the code on 2027-01-02. If the code and this file differ, the code wins: fix the line here.
 
 ## Look (app/globals.css, app/[lang]/layout.tsx)
 - Fonts through next/font: Barlow (400, 500, 600) for text, Barlow Condensed 700 (`.display`) for headings, names, tabs and numbers. `font-bold` is 600. Sentence case.
